@@ -49,11 +49,12 @@ const daysAgoLocalIso = (days: number) => {
 
 const formatNumber = (n: number) => n.toLocaleString("th-TH");
 
-const formatUsd = (n: number) =>
-  `$${n.toLocaleString("en-US", {
-    minimumFractionDigits: n > 0 && n < 1 ? 4 : 2,
-    maximumFractionDigits: n > 0 && n < 1 ? 4 : 2,
-  })}`;
+ const USD_TO_THB = Number(import.meta.env.VITE_USD_TO_THB) || 36;
+ const formatThb = (usd: number) => {
+   const n = usd * USD_TO_THB;
+   const digits = n > 0 && n < 1 ? 4 : 2;
+   return `฿${n.toLocaleString("th-TH", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+ };
 
 const formatSeconds = (ms: number | null) =>
   ms === null ? "—" : `${(ms / 1000).toLocaleString("th-TH", { maximumFractionDigits: 1 })} วิ`;
@@ -336,7 +337,7 @@ export default function Dashboard() {
         />
         <StatCard
           title="ต้นทุนเฉลี่ยต่อภาพ"
-          value={formatUsd(avgCost)}
+          value={formatThb(avgCost)}
           valueClassName="text-[#3B2C25]"
           hint="ต่อคำขอที่สำเร็จ"
         />
@@ -394,7 +395,7 @@ export default function Dashboard() {
                   <span className="font-medium uppercase text-[#5F5144]">{p.provider}</span>
                   <span className="text-[#928474]">
                     {formatNumber(p.count)} ครั้ง ·{" "}
-                    <span className="font-medium text-[#3B2C25]">{formatUsd(p.cost)}</span>
+                    <span className="font-medium text-[#3B2C25]">{formatThb(p.cost)}</span>
                   </span>
                 </li>
               ))}
@@ -433,7 +434,7 @@ export default function Dashboard() {
                   <div
                     key={point.date}
                     className="flex h-full flex-1 items-end justify-center gap-1"
-                    title={`${point.date}: คำขอ ${formatNumber(point.requests)} · สำเร็จ ${formatNumber(point.success)} · ต้นทุน ${formatUsd(point.cost)}`}
+                    title={`${point.date}: คำขอ ${formatNumber(point.requests)} · สำเร็จ ${formatNumber(point.success)} · ต้นทุน ${formatThb(point.cost)}`}
                   >
                     <div
                       style={{
@@ -651,7 +652,7 @@ export default function Dashboard() {
                         {formatNumber(brand.tryons)}
                       </td>
                       <td className="px-4 py-4 text-right text-[#5F5144]">
-                        {formatUsd(brand.cost)}
+                        {formatThb(brand.cost)}
                       </td>
                       <td className="px-5 py-4 text-right">
                         <Link
