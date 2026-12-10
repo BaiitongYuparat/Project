@@ -21,6 +21,21 @@ import {
   getOwnerTransferRequests,
   decideOwnerTransferRequest,
 } from "../controllers/ownerTransfer";
+import {
+  getPromptsController,
+  getPromptController,
+  savePromptDraftController,
+  publishPromptController,
+  getPromptVersionsController,
+  restorePromptVersionController,
+  activatePromptVersionController,
+  testPromptController,
+} from "../controllers/aiPrompt";
+import { aiTestRateLimit } from "../middlewares/aiTestRateLimit";
+import {
+  aiPromptUpload,
+  handleAiPromptUploadError,
+} from "../middlewares/aiPromptUpload";
 const router = Router();
 
 // ทุก Route ต้องเป็น Super Admin (session ฝั่ง Admin — cookie admin_token)
@@ -58,6 +73,28 @@ router.put("/ai-reports/:id/status", updateAiReportStatus);
 // Owner Transfer Requests (คำขอเปลี่ยน OWNER ของร้าน)
 router.get("/owner-transfer-requests", getOwnerTransferRequests);
 router.post("/owner-transfer-requests/:id/decision", decideOwnerTransferRequest);
+
+// AI Prompt Management (Super Admin แก้ prompt ของฟีเจอร์ AI)
+router.get("/ai-prompts", getPromptsController);
+router.get("/ai-prompts/:id", getPromptController);
+router.put("/ai-prompts/:id/draft", savePromptDraftController);
+router.post("/ai-prompts/:id/publish", publishPromptController);
+router.get("/ai-prompts/:id/versions", getPromptVersionsController);
+router.post(
+  "/ai-prompts/:id/versions/:versionId/restore",
+  restorePromptVersionController
+);
+router.post(
+  "/ai-prompts/:id/versions/:versionId/activate",
+  activatePromptVersionController
+);
+router.post(
+  "/ai-prompts/:id/test",
+  aiTestRateLimit,
+  aiPromptUpload.any(),
+  handleAiPromptUploadError,
+  testPromptController
+);
 
 
 

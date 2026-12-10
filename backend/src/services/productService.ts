@@ -5,7 +5,7 @@ import { deleteImage } from "../utils/s3Utils";
 import { isQualitySystemError } from "./productImageQuality";
 import { ProductImageQualityStatus } from "@prisma/client";
 
-const publicProductImageSelect = {
+export const publicProductImageSelect = {
     where: {
         quality_status: "PASSED"
     },
@@ -65,7 +65,7 @@ const withImageUrls = async (
   );
 };
 
-const withProductImageUrls = async <
+export const withProductImageUrls = async <
   T extends { images: { id: string; s3_key: string; sort_order: number }[] }
 >(
   products: T[]
@@ -144,6 +144,7 @@ export const getPublicProducts = async () => {
       brand_id: true,
       name: true,
       category: true,
+      gender: true,
       price: true,
       description: true,
       created_at: true,
@@ -161,7 +162,12 @@ export const getPublicProducts = async () => {
     ],
   });
 
-  return withProductImageUrls(products);
+  // shop_name = ชื่อร้านแบบแบน — หน้า home ใช้ค้นหา/แสดงชื่อร้าน
+  const withUrls = await withProductImageUrls(products);
+  return withUrls.map((product) => ({
+    ...product,
+    shop_name: product.brand.brand_name,
+  }));
 };
 
 // ดึงรายละเอียดสินค้า 1 รายการ (สำหรับหน้า ProductDetail ฝั่งลูกค้า)

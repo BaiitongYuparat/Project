@@ -605,3 +605,57 @@ model BodyType {
 
   @@map("body_type")
 }
+
+// ---------- AI Prompt Management (Super Admin แก้ prompt ได้เอง) ----------
+
+// สถานะของ prompt — DRAFT = ยังไม่เคยเผยแพร่, PUBLISHED = เคยเผยแพร่แล้วอย่างน้อย 1 ครั้ง
+enum AIPromptStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// prompt ต่อ 1 ความสามารถ AI — key ต้องตรงกับที่ service ฝั่ง runtime เรียกใช้
+// ตัวฟิลด์ system_prompt / user_prompt_template เก็บ "ฉบับร่างปัจจุบัน" ส่วนเวอร์ชันที่ใช้งานจริงอยู่ใน ai_prompt_versions
+model AiPrompt {
+  id                   String          @id @default(uuid())
+  key                  String          @unique
+  name                 String
+  description          String?
+  system_prompt        String
+  user_prompt_template String
+  variables            Json            @default("[]")
+  model                String          @default("gemini-3.5-flash-lite")
+  temperature          Decimal         @default(0.20) @db.Decimal(3, 2)
+  max_output_tokens    Int             @default(2048)
+  response_format      String          @default("JSON") // JSON | TEXT
+  response_schema      Json?
+  status               AIPromptStatus  @default(DRAFT)
+  published_version    Int?
+  // มีการแก้ไขหลังเผยแพร่ครั้งล่าสุดหรือไม่ (ใช้โชว์ badge ในหน้ารายการ)
+  has_unpublished_changes Boolean      @default(false)
+  updated_by           String? // Admin.id — ไม่ผูก FK เพื่อไม่ให้ลบ admin แล้ว prompt หาย
+  created_at           DateTime        @default(now()) @db.Timestamp(6)
+  updated_at           DateTime        @updatedAt @db.Timestamp(6)
+
+  versions AiPromptVersion[]
+
+  @@index([status])
+  @@map("ai_prompts")
+}
+
+// snapshot ของ prompt ตอนกดเผยแพร่ — ใช้ย้อนกลับและเป็นแหล่งข้อมูลของ runtime
+model AiPromptVersion {
+  id          String   @id @default(uuid())
+  prompt_id   String
+  version     Int
+  snapshot    Json
+  change_note String?
+  created_by  String? // Admin.id
+  created_at  DateTime @default(now()) @db.Timestamp(6)
+
+  prompt AiPrompt @relation(fields: [prompt_id], references: [id], onDelete: Cascade)
+
+  @@unique([prompt_id, version])
+  @@index([prompt_id])
+  @@map("ai_prompt_versions")
+}

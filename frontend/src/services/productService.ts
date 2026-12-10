@@ -15,7 +15,7 @@ export interface Product {
     sort_order: number;
     image_url?: string;
   }[];
-  gender?: "MALE" | "FEMALE" | null;
+  gender?: "MALE" | "FEMALE" | "UNISEX" | null;
   color?: string;
   fit?: string;
 }

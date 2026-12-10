@@ -18,6 +18,7 @@ import publicRoutes from "./routes/publicRoutes";
 import adminRoutes from "./routes/adminRoutes";
 import appealRoutes from "./routes/appealRoutes";
 import aiReportRoutes from "./routes/aiReportRoutes";
+import stylistRoutes from "./routes/stylistRoutes";
 
 const app = express();
 app.use(express.json());
@@ -40,6 +41,8 @@ app.use("/userconsent", authMiddleware, userconsentRoutes);
 app.use("/", publicRoutes);
 app.use("/brands", brandRoutes);
 app.use("/body-type", authMiddleware, bodyTypeRoutes);
+// AI Mix & Match — 3 ลุคตามโอกาสจากสินค้าในร้านค้า (หน้า AI Stylist)
+app.use("/stylist", authMiddleware, stylistRoutes);
 // รายงานปัญหาการใช้ AI จาก shopper
 app.use("/ai-reports", authMiddleware, aiReportRoutes);
 app.use("/admin", adminRoutes);

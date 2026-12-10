@@ -1,5 +1,8 @@
-import { Type } from "@google/genai";
-import { ai, GEMINI_MODEL } from "../../lib/gemini";
+import { ai } from "../../lib/gemini";
+import {
+    getPublishedPrompt,
+    renderPromptTemplate,
+} from "./aiPromptRuntime";
 
 interface BodyMeasurements {
     height: number;
@@ -15,36 +18,31 @@ export const analyzeBodyType = async (
 ): Promise<{ body_type: string; description: string }> => {
     const { height, weight, chest, waist, hips, gender } = measurements;
 
+    // prompt มาจาก DB (Super Admin แก้ไขได้) — fallback ค่าเริ่มต้นใน aiPromptDefaults
+    const runtime = await getPublishedPrompt("BODY_TYPE_ANALYSIS");
+    const rendered = renderPromptTemplate(runtime.user_prompt_template, {
+        height: String(height),
+        weight: String(weight),
+        chest: String(chest),
+        waist: String(waist),
+        hips: String(hips),
+        gender,
+    });
+    const promptText = runtime.system_prompt.trim()
+        ? `${runtime.system_prompt.trim()}\n\n${rendered}`
+        : rendered;
+
     const response = await ai.models.generateContent({
-        model: GEMINI_MODEL,
-        contents: [
-            {
-                text:
-                    `Analyze the body type based on these measurements:\n` +
-                    `- Height: ${height} cm\n` +
-                    `- Weight: ${weight} kg\n` +
-                    `- Chest: ${chest} inches\n` +
-                    `- Waist: ${waist} inches\n` +
-                    `- Hips: ${hips} inches\n` +
-                    `- Gender: ${gender}\n\n` +
-                    `For FEMALE: classify as hourglass, pear, apple, rectangle, or inverted_triangle.\n` +
-                    `For MALE: classify as rectangle, inverted_triangle, oval, or trapezoid.\n` +
-                    `Focus mainly on chest/waist/hips ratio to determine body type.\n` +
-                    `Provide a short description in Thai explaining the body type characteristics and clothing recommendations.`,
-            },
-        ],
+        model: runtime.model,
+        contents: [{ text: promptText }],
         config: {
             responseMimeType: "application/json",
-            temperature: 0,
-            responseSchema: {
-                type: Type.OBJECT,
-                properties: {
-                    body_type: { type: Type.STRING },
-                    description: { type: Type.STRING },
-                },
-                required: ["body_type", "description"],
-            },
-        },
+            temperature: runtime.temperature,
+            maxOutputTokens: runtime.max_output_tokens,
+            ...(runtime.response_schema
+                ? { responseSchema: runtime.response_schema }
+                : {}),
+        } as never,
     });
 
     const result = JSON.parse(response.text ?? "{}");

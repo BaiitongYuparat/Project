@@ -5,6 +5,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, ProductGender } from "@prisma/client";
+import { seedAIPrompts } from "./aiPromptSeed";
 
 const connectionString = process.env.DATABASE_URL!.replace(/\?.*$/, "");
 
@@ -220,6 +221,7 @@ async function main() {
   await seedSizeChartTemplates();
   await seedProductOptions("SEASON", seasonOptions);
   await seedProductOptions("OCCASION", occasionOptions);
+  await seedAIPrompts(prisma);
 }
 
 main()

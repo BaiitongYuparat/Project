@@ -23,7 +23,13 @@ const CONFLICTS: Record<GarmentSlot, GarmentSlot[]> = {
 
 export default function TryOnPage() {
   const location = useLocation();
-  const presetProductId = (location.state as { productId?: string } | null)?.productId;
+  // preset จากหน้าอื่น: productId = ชิ้นเดียว (Shop / My Outfit), productIds = ทั้งลุค (AI Stylist)
+  const presetState = location.state as { productId?: string; productIds?: string[] } | null;
+  const presetIds = presetState?.productIds?.length
+    ? presetState.productIds
+    : presetState?.productId
+      ? [presetState.productId]
+      : [];
   const requireAuth = useRequireAuth();
 
   const [subject, setSubject] = useState<TryOnSubject | null>(null);
@@ -31,7 +37,7 @@ export default function TryOnPage() {
 
   const [products, setProducts] = useState<Product[] | null>(null);
   const [productsError, setProductsError] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>(presetProductId ? [presetProductId] : []);
+  const [selectedIds, setSelectedIds] = useState<string[]>(presetIds);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
