@@ -1,4 +1,4 @@
-// AI Mix & Match — จับคู่สินค้าจากร้านค้าเป็น 3 ลุคตามโอกาส + รูปร่างของผู้ใช้
+// AI Mix & Match — จับคู่สินค้าจากร้านค้าเป็นลุคตามโอกาส + รูปร่างของผู้ใช้ (ไม่จำกัดจำนวน — ได้เท่าที่จับคู่ได้จริง, หน้าเว็บแบ่งหน้าละ 6)
 // prompt มาจาก DB (key MIX_AND_MATCH — Super Admin แก้ได้) fallback ค่าเริ่มต้นใน aiPromptDefaults
 import { ai, isGeminiEnabled } from "../../lib/gemini";
 import { prisma } from "../../lib/prisma";
@@ -19,8 +19,10 @@ export const STYLIST_OCCASIONS = Object.keys(OCCASION_MAP);
 const normalizeOccasion = (value: string) =>
   value.normalize("NFC").replace(/ํา/g, "ำ").trim();
 
-const LOOK_COUNT = 3;
-const MAX_CANDIDATES = 60;
+// ไม่จำกัดจำนวนลุค — ได้เท่าที่เสื้อผ้าจับคู่ได้จริงตามโอกาส (หน้าเว็บแบ่งหน้าละ 6 ลุค)
+// AI ตอบได้ครั้งละจำกัด → สินค้าเยอะแบ่งเป็นชุดละ BATCH_SIZE ชิ้น เรียกขนานทีละ BATCH_CONCURRENCY ชุด
+const BATCH_SIZE = 60;
+const BATCH_CONCURRENCY = 3;
 const MAX_ACCESSORIES = 2;
 const CACHE_TTL_MS = 30 * 60_000;
 
@@ -54,7 +56,7 @@ export type StylistLooksResult = {
   occasion: string;
   body_type: string;
   looks: StylistLook[];
-  /** ข้อความแจ้งผู้ใช้ เช่น สินค้าไม่พอจัดครบ 3 ลุค */
+  /** ข้อความแจ้งผู้ใช้ เช่น ยังไม่มีสินค้าที่เหมาะเลย */
   notice: string | null;
 };
 
@@ -94,16 +96,68 @@ const loadCandidates = async (
       brand: { select: { brand_name: true, slug: true } },
     },
     orderBy: [{ created_at: "desc" }, { id: "desc" }],
-    take: 300,
   });
 
-  // สินค้าที่ตรงโอกาสมาก่อน — สินค้าที่ยังไม่ติดแท็กโอกาสใช้เติมเมื่อไม่พอ
+  // สินค้าที่ตรงโอกาส + สินค้าที่ยังไม่ติดแท็กโอกาส (ให้ AI ตัดสินจากชื่อ/คำอธิบาย)
+  // สินค้าที่ติดแท็กโอกาสอื่นไม่เอามา
   const matches = products.filter((p) =>
     p.occasions.some((o) => occasionValues.includes(o))
   );
   const untagged = products.filter((p) => p.occasions.length === 0);
 
-  return [...matches, ...untagged].slice(0, MAX_CANDIDATES);
+  return [...matches, ...untagged];
+};
+
+/** key ของลุคทั้งชุด — ชิ้นเดียวกันใช้ซ้ำข้ามลุคได้ แต่ลุคที่ชิ้นเหมือนกันทั้งชุดนับเป็นลุคเดียว */
+const lookKeyOf = (items: { id: string }[]) =>
+  items
+    .map((item) => item.id)
+    .sort()
+    .join("|");
+
+/**
+ * แบ่งสินค้าเป็นชุดละ ~BATCH_SIZE ชิ้น โดยกระจายแต่ละหมวดเท่าๆ กัน
+ * ให้ทุกชุดมีทั้งเสื้อ/ท่อนล่าง/เดรส/accessories พอจับคู่กันได้
+ */
+const splitIntoBatches = (candidates: Candidate[]): Candidate[][] => {
+  const batchCount = Math.max(1, Math.ceil(candidates.length / BATCH_SIZE));
+  if (batchCount === 1) return [candidates];
+
+  const batches: Candidate[][] = Array.from({ length: batchCount }, () => []);
+  const byCategory = new Map<string, Candidate[]>();
+  for (const product of candidates) {
+    const group = byCategory.get(product.category) ?? [];
+    group.push(product);
+    byCategory.set(product.category, group);
+  }
+
+  // round-robin ทีละหมวด — หมวดที่มีน้อยกว่าจำนวนชุดยังกระจายไปชุดต่างๆ ไม่กองอยู่ชุดแรก
+  let cursor = 0;
+  for (const group of byCategory.values()) {
+    for (const product of group) {
+      batches[cursor % batchCount].push(product);
+      cursor++;
+    }
+  }
+  return batches.filter((batch) => batch.length > 0);
+};
+
+/** รันงานแบบจำกัดจำนวนที่ทำพร้อมกัน — กันยิง AI พร้อมกันทีเดียวหลายสิบครั้ง */
+const runLimited = async <T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> => {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await worker(items[index]);
+    }
+  });
+  await Promise.all(lanes);
+  return results;
 };
 
 /** ตรวจองค์ประกอบลุค: (top + bottom) หรือ (dress/set 1 ชิ้น) + accessories ≤ 2 */
@@ -170,34 +224,18 @@ const askAI = async (
 /**
  * ลุคสำรองตอน AI ใช้งานไม่ได้ (ล่ม/ไม่มี API key) — กฎไม่รู้เรื่องรูปร่าง
  * จึงใช้เฉพาะสินค้าที่ร้านติดแท็กโอกาสตรงเท่านั้น
+ * dress/set 1 ชิ้น = 1 ลุค + เสื้อ × ท่อนล่าง ทุกคู่ (ชิ้นซ้ำข้ามลุคได้)
  */
-const buildRuleLooks = (
-  candidates: Candidate[],
-  occasionValues: string[],
-  used: Set<string>,
-  needed: number
-) => {
-  const free = (category: string) =>
+const buildRuleLooks = (candidates: Candidate[], occasionValues: string[]) => {
+  const tagged = (category: string) =>
     candidates.filter(
-      (p) =>
-        p.category === category &&
-        !used.has(p.id) &&
-        p.occasions.some((o) => occasionValues.includes(o))
+      (p) => p.category === category && p.occasions.some((o) => occasionValues.includes(o))
     );
-  const looks: Candidate[][] = [];
+  const looks: Candidate[][] = [...tagged("dress"), ...tagged("set")].map((piece) => [piece]);
 
-  for (const piece of [...free("dress"), ...free("set")]) {
-    if (looks.length >= needed) break;
-    looks.push([piece]);
-    used.add(piece.id);
-  }
-
-  const tops = free("top");
-  const bottoms = free("bottom");
-  for (let i = 0; i < Math.min(tops.length, bottoms.length) && looks.length < needed; i++) {
-    looks.push([tops[i], bottoms[i]]);
-    used.add(tops[i].id);
-    used.add(bottoms[i].id);
+  const bottoms = tagged("bottom");
+  for (const top of tagged("top")) {
+    for (const bottom of bottoms) looks.push([top, bottom]);
   }
 
   return looks;
@@ -237,8 +275,11 @@ export const getStylistLooks = async (
     cache.set(cacheKey, { picked, expiresAt: Date.now() + CACHE_TTL_MS });
   }
 
-  // สร้าง URL รูปเฉพาะสินค้าที่ถูกเลือก (รูปแรกที่ผ่าน QC)
-  const withUrls = await withProductImageUrls(picked.flatMap((look) => look.items));
+  // สร้าง URL รูปเฉพาะสินค้าที่ถูกเลือก (รูปแรกที่ผ่าน QC) — ชิ้นเดียวอยู่หลายลุค presign ครั้งเดียว
+  const uniqueProducts = [
+    ...new Map(picked.flatMap((look) => look.items).map((p) => [p.id, p])).values(),
+  ];
+  const withUrls = await withProductImageUrls(uniqueProducts);
   const imageById = new Map(withUrls.map((p) => [p.id, p.images[0]?.image_url ?? null]));
 
   const looks: StylistLook[] = picked.map((look) => ({
@@ -255,16 +296,14 @@ export const getStylistLooks = async (
     notice:
       looks.length === 0
         ? `ยังไม่มีสินค้าที่เหมาะกับโอกาส${occasion}และรูปร่างของคุณ${brandId ? "ในร้านนี้" : "ในร้านค้า"}`
-        : looks.length < LOOK_COUNT
-          ? `สินค้าที่เหมาะกับคุณ${brandId ? "ในร้านนี้" : ""}ยังไม่พอจัดครบ ${LOOK_COUNT} ลุค`
-          : null,
+        : null,
   };
 };
 
 /**
- * ให้ AI จับคู่ → ตรวจผล
- * AI ตั้งใจส่งน้อยกว่า 3 ลุค (สินค้าไม่เหมาะกับรูปร่าง/โอกาส) = ส่งเท่านั้น ไม่เติมของที่ไม่เหมาะ
- * ใช้กฎสำรองเฉพาะตอน AI ใช้งานไม่ได้
+ * ให้ AI จับคู่ทุกลุคที่เหมาะจริง (ไม่จำกัดจำนวน) → ตรวจผล → ตัดลุคที่ซ้ำทั้งชุด
+ * สินค้าเยอะ → แบ่งชุดเรียก AI หลายครั้ง ชุดไหนล่มข้ามชุดนั้น
+ * ใช้กฎสำรองเฉพาะตอน AI ใช้งานไม่ได้ทุกชุด
  */
 const pickLooks = async (
   occasion: string,
@@ -277,28 +316,44 @@ const pickLooks = async (
   if (candidates.length === 0) return [];
   const byId = new Map(candidates.map((p) => [p.id, p]));
 
-  const used = new Set<string>();
+  const seen = new Set<string>();
   const picked: PickedLook[] = [];
-  let aiAvailable = isGeminiEnabled;
+  const vars = {
+    occasion,
+    gender: gender ?? "ไม่ระบุ",
+    body_type: bodyType.body_type,
+    body_description: bodyType.description ?? "",
+  };
 
-  try {
-    const aiLooks = await askAI(candidates, {
-      occasion,
-      gender: gender ?? "ไม่ระบุ",
-      body_type: bodyType.body_type,
-      body_description: bodyType.description ?? "",
-    });
+  let anyBatchSucceeded = false;
+  if (isGeminiEnabled) {
+    const batchResults = await runLimited(
+      splitIntoBatches(candidates),
+      BATCH_CONCURRENCY,
+      async (batch) => {
+        try {
+          const looks = await askAI(batch, vars);
+          anyBatchSucceeded = true;
+          return looks;
+        } catch (error) {
+          // AI ล่ม/ตอบไม่ครบ (เช่น เกิน output tokens) เฉพาะชุดนี้ → ข้าม ชุดอื่นยังใช้ได้
+          console.error("[mixAndMatch] AI batch failed:", error);
+          return [];
+        }
+      }
+    );
 
-    for (const look of aiLooks) {
-      if (picked.length >= LOOK_COUNT) break;
+    for (const look of batchResults.flat()) {
       const ids: string[] = Array.isArray(look?.product_ids) ? look.product_ids : [];
       const items = [...new Set(ids)]
         .map((id) => byId.get(id))
         .filter((p): p is Candidate => !!p);
 
-      if (!isValidLook(items) || items.some((p) => used.has(p.id))) continue;
+      if (!isValidLook(items)) continue;
+      const key = lookKeyOf(items);
+      if (seen.has(key)) continue;
 
-      items.forEach((p) => used.add(p.id));
+      seen.add(key);
       picked.push({
         name: String(look.name ?? "").trim() || `ลุค${occasion}`,
         reason: String(look.reason ?? "").trim(),
@@ -306,22 +361,16 @@ const pickLooks = async (
         source: "ai",
       });
     }
-  } catch (error) {
-    // AI ล่ม/ตอบผิดรูปแบบ → ใช้กฎสำรองแทน ไม่ให้หน้าเว็บพัง
-    console.error("[mixAndMatch] AI failed, falling back to rules:", error);
-    aiAvailable = false;
   }
 
-  if (aiAvailable) return picked;
+  // AI ตอบได้อย่างน้อย 1 ชุด = เชื่อผล AI (ได้น้อย/ไม่ได้เลย = ไม่มีของที่เหมาะจริง ไม่เติมของไม่เหมาะ)
+  if (anyBatchSucceeded) return picked;
 
-  for (const items of buildRuleLooks(candidates, occasionValues, used, LOOK_COUNT - picked.length)) {
-    picked.push({
-      name: `ลุค${occasion} ${picked.length + 1}`,
-      reason: `จับคู่จากสินค้าที่ร้านระบุว่าเหมาะกับโอกาส${occasion} (ระบบ AI ไม่พร้อมใช้งานชั่วคราว)`,
-      items,
-      source: "rule",
-    });
-  }
-
-  return picked;
+  // AI ใช้ไม่ได้ทั้งหมด → กฎสำรอง
+  return buildRuleLooks(candidates, occasionValues).map((items, index) => ({
+    name: `ลุค${occasion} ${index + 1}`,
+    reason: `จับคู่จากสินค้าที่ร้านระบุว่าเหมาะกับโอกาส${occasion} (ระบบ AI ไม่พร้อมใช้งานชั่วคราว)`,
+    items,
+    source: "rule" as const,
+  }));
 };

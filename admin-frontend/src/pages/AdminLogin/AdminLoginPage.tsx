@@ -88,9 +88,25 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <div className="flex justify-center">
+        <div className="flex min-h-[44px] justify-center">
           {isLoading ? (
-            <div className="text-blue-500">กำลังเข้าสู่ระบบ...</div>
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex flex-col items-center gap-2 text-secondary"
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="h-5 w-5 animate-spin rounded-full border-2
+                             border-current border-t-transparent"
+                  aria-hidden="true"
+                />
+                <span className="font-medium">กำลังเข้าสู่ระบบ...</span>
+              </div>
+              <span className="text-sm text-gray-500">
+                กำลังตรวจสอบบัญชีของคุณ กรุณารอสักครู่
+              </span>
+            </div>
           ) : (
             <GoogleLogin
               onSuccess={async (response) => {

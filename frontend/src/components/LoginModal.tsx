@@ -17,10 +17,12 @@ type LoginModalProps = {
 
 export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const dispatch = useDispatch();
 
   async function handleGoogleLogin(idToken: string) {
     setIsLoading(true);
+    setErrorMessage(null);
     try {
       const result = await loginWithGoogle(idToken);
       console.log("ข้อมูลที่ได้จาก Backend:", result)
@@ -35,6 +37,10 @@ export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
         dispatch(setSuspendedAppeal(appeal));
         dispatch(closeLogin());
         dispatch(openSuspended());
+      } else if (!error?.response) {
+        setErrorMessage("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง");
+      } else {
+        setErrorMessage("เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง");
       }
     } finally {
       setIsLoading(false);
@@ -46,7 +52,7 @@ export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
       className="fixed inset-0 z-50 flex items-center justify-center
                  bg-black/50 p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
+        if (event.target === event.currentTarget && !isLoading) {
           dispatch(closeLogin());
         }
       }}
@@ -58,16 +64,6 @@ export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
         className="relative w-full max-w-md rounded-2xl
                    bg-white p-8 text-gray-900 shadow-xl"
       >
-        <button
-          type="button"
-          onClick={() => dispatch(closeLogin())}
-          aria-label="ปิดหน้าต่าง"
-          className="absolute right-4 top-4 text-2xl text-gray-500
-                     hover:text-black"
-        >
-          ×
-        </button>
-
         <h2
           id="login-title"
           className="mb-2 text-center text-secondary text-2xl font-bold"
@@ -79,9 +75,31 @@ export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
           ใช้บัญชี Google เพื่อเข้าสู่ระบบหรือสร้างบัญชีในขั้นตอนเดียว
         </p>
 
-        <div className="flex justify-center">
+        {errorMessage && (
+          <p role="alert" className="mb-4 text-center text-sm text-red-600">
+            {errorMessage}
+          </p>
+        )}
+
+        <div className="flex min-h-[44px] justify-center">
           {isLoading ? (
-            <div className="text-blue-500"> กำลังเข้าสู่ระบบ... </div>
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex flex-col items-center gap-2 text-secondary"
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="h-5 w-5 animate-spin rounded-full border-2
+                             border-current border-t-transparent"
+                  aria-hidden="true"
+                />
+                <span className="font-medium">กำลังเข้าสู่ระบบ...</span>
+              </div>
+              <span className="text-sm text-gray-500">
+                กำลังตรวจสอบบัญชีของคุณ กรุณารอสักครู่
+              </span>
+            </div>
           ) : (
             <GoogleLogin
               onSuccess={async (response) => {
@@ -92,6 +110,7 @@ export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
               }}
               onError={() => {
                 console.error("Google Login failed");
+                setErrorMessage("เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง");
               }}
               text="continue_with"
               theme="outline"
