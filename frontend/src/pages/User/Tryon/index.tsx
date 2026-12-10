@@ -42,12 +42,20 @@ const NO_LOOKS: SavedLook[] = [];
 export default function TryOnPage() {
   const location = useLocation();
   // preset จากหน้าอื่น: productId = ชิ้นเดียว (Shop / My Outfit), productIds = ทั้งลุค (AI Stylist)
-  const presetState = location.state as { productId?: string; productIds?: string[] } | null;
-  const presetIds = presetState?.productIds?.length
-    ? presetState.productIds
-    : presetState?.productId
-      ? [presetState.productId]
+  // lookId = ลุคที่บันทึกไว้ (My Outfit), colorId = สีที่เลือกมากับ productId
+  const preset = location.state as {
+    productId?: string;
+    productIds?: string[];
+    colorId?: string;
+    lookId?: string;
+  } | null;
+  const presetIds = preset?.productIds?.length
+    ? preset.productIds
+    : preset?.productId
+      ? [preset.productId]
       : [];
+  // มี preset สินค้ามา → ไม่เอา selection เดิมจาก session มาทับ
+  const presetProductId = presetIds[0];
   const requireAuth = useRequireAuth();
   const dispatch = useDispatch();
   const store = useStore<RootState>();

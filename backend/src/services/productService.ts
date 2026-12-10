@@ -63,7 +63,8 @@ const shopProductColorSelect = {
 type RawImage = { id: string; s3_key: string; sort_order: number };
 
 export const withProductImageUrls = async <
-  T extends { images: { id: string; s3_key: string; sort_order: number }[] }
+  I extends RawImage,
+  T extends { images: I[]; colors?: { images?: I[]; [key: string]: unknown }[] }
 >(
   products: T[]
 ) => {
@@ -83,10 +84,11 @@ export const withProductImageUrls = async <
       images: await toPublic(product.images),
       ...(product.colors && {
         colors: await Promise.all(
-          product.colors.map(async (color) => ({
-            ...color,
-            images: await toPublic(color.images),
-          }))
+          product.colors.map(async (color) =>
+            color.images
+              ? { ...color, images: await toPublic(color.images) }
+              : color
+          )
         ),
       }),
     }))
@@ -159,6 +161,7 @@ const publicProductSelect = {
   brand_id: true,
   name: true,
   category: true,
+  gender: true,
   price: true,
   description: true,
   created_at: true,
@@ -177,33 +180,6 @@ export const getPublicProducts = async () => {
   const products = await prisma.product.findMany({
     where: PUBLIC_PRODUCT_WHERE,
     select: publicProductSelect,
-    where: {
-      is_active: true,
-      brand: {
-        status: "APPROVED",
-      },
-      // สินค้าจะถูกแสดงหากมีอย่างน้อย 1 รูปผ่าน QC (แสดงเฉพาะรูปที่ PASSED)
-      images: {
-        some: { quality_status: "PASSED" },
-      }
-    },
-    select: {
-      id: true,
-      brand_id: true,
-      name: true,
-      category: true,
-      gender: true,
-      price: true,
-      description: true,
-      created_at: true,
-      images: publicProductImageSelect,
-      brand: {
-        select: {
-          brand_name: true,
-          slug: true,
-        },
-      },
-    },
     orderBy: [
       { created_at: "desc" },
       { id: "desc" },
