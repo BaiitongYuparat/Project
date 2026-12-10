@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { isAxiosError } from "axios";
 import { IonIcon } from "@ionic/react";
 import { personOutline, bodyOutline } from "ionicons/icons";
 
@@ -10,6 +12,12 @@ import { setBody } from "../../../store/bodySlice";
 import { setBodyType } from "../../../store/bodyTypeSlice";
 import Button from "../../../components/Button";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
+import { getStylistLooks } from "../../../services/stylistService";
+import type { StylistLooksResult } from "../../../types/stylist";
+import LookCard from "./components/LookCard";
+import ShopFilter from "../../../components/shop/ShopFilter";
+import { getShops, type Shop } from "../../../services/shopService";
+import { setSelectedShop } from "../../../store/uiSlice";
 
 const BODY_TYPE_LABELS: Record<string, string> = {
   hourglass: "หุ่นนาฬิกาทราย · Hourglass",
@@ -17,6 +25,9 @@ const BODY_TYPE_LABELS: Record<string, string> = {
   apple: "ทรงแอปเปิ้ล · Apple",
   rectangle: "ทรงสี่เหลี่ยม · Rectangle",
   inverted_triangle: "ทรงสามเหลี่ยมกลับหัว · Inverted Triangle",
+  // รูปร่างผู้ชาย (ผลจาก prompt BODY_TYPE_ANALYSIS)
+  oval: "ทรงวงรี · Oval",
+  trapezoid: "ทรงคางหมู · Trapezoid",
 };
 
 const OCCASIONS = ["ทํางาน", "เดท", "งานแต่ง", "เที่ยว"];
@@ -34,6 +45,82 @@ export default function AIStylistPage() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [analyzeLoading, setAnalyzeLoading] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+
+  const navigate = useNavigate();
+  const [looks, setLooks] = useState<StylistLooksResult | null>(null);
+  const [looksLoading, setLooksLoading] = useState(false);
+  const [looksError, setLooksError] = useState<string | null>(null);
+  const canLoadLooks = !!bodyType && !!user;
+  const bodyTypeKey = bodyType?.body_type;
+
+  // ร้านที่เลือกไว้ในหน้า home ("all" = ทุกร้าน) — เปลี่ยนจากหน้านี้ได้ด้วย
+  const selectedShop = useSelector((state: RootState) => state.ui.selectedShopId);
+  const brandId = selectedShop === "all" ? null : selectedShop;
+  const [shops, setShops] = useState<Shop[]>([]);
+
+  useEffect(() => {
+    getShops()
+      .then((data) => {
+        setShops(data);
+        // ร้านที่จำไว้ไม่มีแล้ว → กลับไปดูทุกร้าน
+        if (selectedShop !== "all" && !data.some((shop) => shop.id === selectedShop)) {
+          dispatch(setSelectedShop("all"));
+        }
+      })
+      .catch((err) => console.error("Load shops failed:", err));
+    // โหลดรายชื่อร้านครั้งเดียวตอนเข้าหน้า
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 3 ลุคจาก AI — โหลดใหม่เมื่อเปลี่ยนโอกาสหรือผลวิเคราะห์รูปร่าง (backend cache ไว้ 30 นาที)
+  // สลับโอกาสเร็วๆ — ใช้เฉพาะผลของคำขอล่าสุด ไม่ให้ผลเก่าที่ตอบช้ามาทับ
+  const latestRequest = useRef(0);
+  const fetchLooks = useCallback(
+    (refresh: boolean) => {
+      const requestId = ++latestRequest.current;
+      const isLatest = () => requestId === latestRequest.current;
+      return getStylistLooks(selectedOccasion, { brandId, refresh })
+        .then((result) => {
+          if (!isLatest()) return;
+          setLooks(result);
+          setLooksError(null);
+        })
+        .catch((err: unknown) => {
+          if (!isLatest()) return;
+          setLooks(null);
+          setLooksError(
+            (isAxiosError(err) && err.response?.data?.message) ||
+              "โหลดลุคแนะนําไม่สําเร็จ กรุณาลองใหม่",
+          );
+        })
+        .finally(() => {
+          if (isLatest()) setLooksLoading(false);
+        });
+    },
+    [selectedOccasion, brandId],
+  );
+
+  const loadLooks = (refresh = false) => {
+    setLooksLoading(true);
+    setLooksError(null);
+    fetchLooks(refresh);
+  };
+
+  useEffect(() => {
+    if (!canLoadLooks) return;
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) setLooksLoading(true);
+    });
+    fetchLooks(false);
+    return () => {
+      ignore = true;
+    };
+  }, [canLoadLooks, bodyTypeKey, fetchLooks]);
+
+  const handleTryOn = (productIds: string[]) => {
+    navigate("/tryon", { state: { productIds } });
+  };
 
   // โหลดข้อมูลสัดส่วนและผลวิเคราะห์ล่าสุดตอนเข้าหน้า — แสดงหน้าจริงเมื่อพร้อม
   // ยังไม่ login: ข้ามการโหลด แสดงหน้าเริ่มต้นได้เลย (กดใช้งานค่อยเด้งให้ login)
@@ -237,42 +324,90 @@ export default function AIStylistPage() {
         {/* Outfit Section */}
         {bodyType && (
           <section className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-[#49352D] md:text-2xl">
-                3 ลุค{selectedOccasion}ที่คัดให้คุณ
-              </h2>
-              <p className="text-sm text-secondary/60 mt-0.5">
-                จากร้านค้า · เน้นช่วงเอวและบาลานซ์สัดส่วน
-              </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-[#49352D] md:text-2xl">
+                  3 ลุค{selectedOccasion}ที่คัดให้คุณ
+                </h2>
+                <p className="text-sm text-secondary/60 mt-0.5">
+                  {brandId
+                    ? `จากร้าน ${shops.find((shop) => shop.id === brandId)?.brand_name ?? "ที่เลือก"}`
+                    : "จากทุกร้านค้า"}{" "}
+                  · เหมาะกับโอกาส{selectedOccasion}และรูปร่าง{" "}
+                  {BODY_TYPE_LABELS[bodyType.body_type] ?? bodyType.body_type}
+                </p>
+              </div>
+              {user && (
+                <div className="flex shrink-0 items-center gap-2">
+                  <ShopFilter
+                    shops={shops}
+                    selectedShop={selectedShop}
+                    onChange={(shopId) => dispatch(setSelectedShop(shopId))}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 rounded-full"
+                    onClick={() => loadLooks(true)}
+                    disabled={looksLoading}
+                  >
+                    {looksLoading ? "กําลังจัดลุค..." : "สุ่มลุคใหม่"}
+                  </Button>
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="rounded-xl border border-[#DCC3B3] overflow-hidden bg-white flex flex-col"
-                >
-                  <div className="h-56 bg-primary flex items-center justify-center">
-                    <span className="text-sm text-secondary/30">
-                      ภาพชุดแนะนํา
-                    </span>
+            {!user ? (
+              <p className="rounded-xl border border-[#DCC3B3] bg-primary px-4 py-6 text-center text-sm text-[#685246]">
+                เข้าสู่ระบบเพื่อดูลุคที่คัดให้คุณ
+              </p>
+            ) : looksLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="rounded-xl border border-[#DCC3B3] overflow-hidden bg-white animate-pulse"
+                  >
+                    <div className="h-56 bg-primary" />
+                    <div className="p-4 flex flex-col gap-2">
+                      <div className="h-4 w-32 rounded bg-primary" />
+                      <div className="h-3 w-24 rounded bg-primary" />
+                      <div className="h-3 w-full rounded bg-primary" />
+                      <div className="h-8 w-full rounded-lg bg-primary mt-2" />
+                    </div>
                   </div>
-                  <div className="p-4 flex flex-col gap-2">
-                    <p className="font-semibold text-[#49352D]">ชื่อลุค</p>
-                    <p className="text-xs text-secondary/60">
-                      เหมาะกับ {BODY_TYPE_LABELS[bodyType.body_type]}
-                    </p>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="mt-2 w-full rounded-lg"
-                    >
-                      ลองใส่ชุดนี้
-                    </Button>
+                ))}
+              </div>
+            ) : looksError ? (
+              <div className="flex flex-col items-center gap-3 rounded-xl border border-[#DCC3B3] px-4 py-6">
+                <p className="text-sm font-semibold text-red-600">{looksError}</p>
+                <Button variant="secondary" size="sm" onClick={() => loadLooks()}>
+                  ลองใหม่
+                </Button>
+              </div>
+            ) : (
+              <>
+                {looks?.notice && (
+                  <p className="rounded-xl bg-primary px-4 py-2 text-sm text-[#685246]">
+                    {looks.notice}
+                  </p>
+                )}
+                {!!looks?.looks.length && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {looks.looks.map((look) => (
+                      <LookCard
+                        key={look.items.map((item) => item.id).join("-")}
+                        look={look}
+                        bodyTypeLabel={
+                          BODY_TYPE_LABELS[bodyType.body_type] ?? bodyType.body_type
+                        }
+                        onTryOn={handleTryOn}
+                      />
+                    ))}
                   </div>
-                </div>
-              ))}
-            </div>
+                )}
+              </>
+            )}
           </section>
         )}
       </div>

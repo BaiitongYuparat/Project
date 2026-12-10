@@ -20,7 +20,7 @@ export interface Product {
   }[];
   /** สีของสินค้า + รูปต่อสี (ว่าง = สินค้ายังไม่มีระบบสี) */
   colors?: ProductDetailColor[];
-  gender?: "MALE" | "FEMALE" | null;
+  gender?: "MALE" | "FEMALE" | "UNISEX" | null;
   color?: string;
   fit?: string;
 }

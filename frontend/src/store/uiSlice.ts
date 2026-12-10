@@ -1,6 +1,16 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { AppealSummary } from "../types/appeal";
 
+// ร้านที่เลือกในหน้า home — ใช้ร่วมกับหน้า AI Stylist (จำไว้ตลอด session ของแท็บ)
+const SELECTED_SHOP_KEY = "selectedShopId";
+const loadSelectedShop = () => {
+  try {
+    return sessionStorage.getItem(SELECTED_SHOP_KEY) || "all";
+  } catch {
+    return "all";
+  }
+};
+
 const uiSlice = createSlice({
   name: "ui",
   initialState: {
@@ -11,6 +21,8 @@ const uiSlice = createSlice({
     isAiReportOpen: false,
     // คำร้องล่าสุดของบัญชีที่ถูกระงับ (จาก response ตอน login) — ใช้แสดงแจ้งเตือนบน SuspendedAppealModal
     latestAppeal: null as AppealSummary | null,
+    // "all" = ทุกร้านค้า, อื่นๆ = brand id
+    selectedShopId: loadSelectedShop(),
   },
   reducers: {
     openLogin: (state) => {
@@ -43,6 +55,14 @@ const uiSlice = createSlice({
     clearSuspendedAppeal: (state) => {
       state.latestAppeal = null;
     },
+    setSelectedShop: (state, action: { payload: string }) => {
+      state.selectedShopId = action.payload || "all";
+      try {
+        sessionStorage.setItem(SELECTED_SHOP_KEY, state.selectedShopId);
+      } catch {
+        // sessionStorage ใช้ไม่ได้ (เช่น private mode) — จำแค่ใน memory
+      }
+    },
   },
 });
 
@@ -57,6 +77,7 @@ export const {
   closeAiReport,
   setSuspendedAppeal,
   clearSuspendedAppeal,
+  setSelectedShop,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

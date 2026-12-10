@@ -48,7 +48,7 @@ export interface TryOnState {
 
 export const MAX_LOOKS_PER_USER = 30;
 
-const initialState: TryOnState = { session: null, looksByUser: {} };
+export const initialState: TryOnState = { session: null, looksByUser: {} };
 
 const tryonSlice = createSlice({
   name: "tryon",

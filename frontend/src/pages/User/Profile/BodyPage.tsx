@@ -37,8 +37,8 @@ export default function BodyPage() {
       try {
         const latestBody = await getBody();
         dispatch(setBody(latestBody));
-        setIsEditing(false);
-      } catch (err) {
+        // ไม่ปิดฟอร์มถ้าผู้ใช้กดแก้ไขอยู่ — effect นี้รันซ้ำได้ทุกครั้งที่ user เปลี่ยน
+      } catch {
         dispatch(setBody(null));
         setIsEditing(true);
       }

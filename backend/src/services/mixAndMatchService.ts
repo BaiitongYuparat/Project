@@ -1,0 +1,327 @@
+// AI Mix & Match — จับคู่สินค้าจากร้านค้าเป็น 3 ลุคตามโอกาส + รูปร่างของผู้ใช้
+// prompt มาจาก DB (key MIX_AND_MATCH — Super Admin แก้ได้) fallback ค่าเริ่มต้นใน aiPromptDefaults
+import { ai, isGeminiEnabled } from "../../lib/gemini";
+import { prisma } from "../../lib/prisma";
+import { composePromptText, getPublishedPrompt } from "./aiPromptRuntime";
+import { publicProductImageSelect, withProductImageUrls } from "./productService";
+
+/** โอกาสที่หน้า AI Stylist ให้เลือก → ค่า occasions ของสินค้า (ProductOption OCCASION) */
+// key ใช้สระ "ำ" (U+0E33) — normalizeOccasion แปลง "ํา" (นิคหิต+สระอา ที่บางที่พิมพ์มา) ให้ตรงกัน
+export const OCCASION_MAP: Record<string, string[]> = {
+  "ทำงาน": ["Work"], // ทำงาน
+  "เดท": ["Party", "Casual"],
+  "งานแต่ง": ["Formal"],
+  "เที่ยว": ["Travel", "Casual"],
+};
+
+export const STYLIST_OCCASIONS = Object.keys(OCCASION_MAP);
+
+const normalizeOccasion = (value: string) =>
+  value.normalize("NFC").replace(/ํา/g, "ำ").trim();
+
+const LOOK_COUNT = 3;
+const MAX_CANDIDATES = 60;
+const MAX_ACCESSORIES = 2;
+const CACHE_TTL_MS = 30 * 60_000;
+
+// ชิ้นที่ใส่ได้ครบทั้งตัว (ไม่ต้องมี top/bottom)
+const FULL_BODY = new Set(["dress", "set"]);
+
+export class StylistError extends Error {
+  constructor(message: string, public status = 400) {
+    super(message);
+  }
+}
+
+export type StylistLookItem = {
+  id: string;
+  name: string;
+  category: string;
+  price: number | null;
+  image_url: string | null;
+  brand_name: string;
+  brand_slug: string | null;
+};
+
+export type StylistLook = {
+  name: string;
+  reason: string;
+  items: StylistLookItem[];
+  source: "ai" | "rule";
+};
+
+export type StylistLooksResult = {
+  occasion: string;
+  body_type: string;
+  looks: StylistLook[];
+  /** ข้อความแจ้งผู้ใช้ เช่น สินค้าไม่พอจัดครบ 3 ลุค */
+  notice: string | null;
+};
+
+type Candidate = Awaited<ReturnType<typeof loadCandidates>>[number];
+
+type PickedLook = { name: string; reason: string; items: Candidate[]; source: "ai" | "rule" };
+
+// cache เฉพาะผลการจับคู่ — ไม่ cache URL รูป เพราะ presigned URL หมดอายุได้
+const cache = new Map<string, { picked: PickedLook[]; expiresAt: number }>();
+
+const loadCandidates = async (
+  gender: "MALE" | "FEMALE" | null,
+  occasionValues: string[],
+  brandId: string | null
+) => {
+  const products = await prisma.product.findMany({
+    where: {
+      is_active: true,
+      brand: { status: "APPROVED" },
+      // เลือกร้านไว้ (จากหน้า home) → จับคู่เฉพาะสินค้าของร้านนั้น
+      ...(brandId ? { brand_id: brandId } : {}),
+      images: { some: { quality_status: "PASSED" } },
+      ...(gender ? { gender: { in: [gender, "UNISEX"] } } : {}),
+    },
+    select: {
+      id: true,
+      name: true,
+      category: true,
+      gender: true,
+      fabric: true,
+      description: true,
+      occasions: true,
+      seasons: true,
+      price: true,
+      colors: { select: { name: true } },
+      images: publicProductImageSelect,
+      brand: { select: { brand_name: true, slug: true } },
+    },
+    orderBy: [{ created_at: "desc" }, { id: "desc" }],
+    take: 300,
+  });
+
+  // สินค้าที่ตรงโอกาสมาก่อน — สินค้าที่ยังไม่ติดแท็กโอกาสใช้เติมเมื่อไม่พอ
+  const matches = products.filter((p) =>
+    p.occasions.some((o) => occasionValues.includes(o))
+  );
+  const untagged = products.filter((p) => p.occasions.length === 0);
+
+  return [...matches, ...untagged].slice(0, MAX_CANDIDATES);
+};
+
+/** ตรวจองค์ประกอบลุค: (top + bottom) หรือ (dress/set 1 ชิ้น) + accessories ≤ 2 */
+const isValidLook = (items: Candidate[]) => {
+  const count = (category: string) =>
+    items.filter((item) => item.category === category).length;
+  const fullBody = items.filter((item) => FULL_BODY.has(item.category)).length;
+  const accessories = count("accessories");
+  const known = fullBody + count("top") + count("bottom") + accessories;
+
+  if (known !== items.length || accessories > MAX_ACCESSORIES) return false;
+  if (fullBody === 1) return count("top") === 0 && count("bottom") === 0;
+  return fullBody === 0 && count("top") === 1 && count("bottom") === 1;
+};
+
+const toItem = (product: Candidate, imageUrl: string | null): StylistLookItem => ({
+  id: product.id,
+  name: product.name,
+  category: product.category,
+  price: product.price === null ? null : Number(product.price),
+  image_url: imageUrl,
+  brand_name: product.brand.brand_name,
+  brand_slug: product.brand.slug,
+});
+
+const askAI = async (
+  candidates: Candidate[],
+  vars: Record<string, string>
+): Promise<{ name: string; reason: string; product_ids: string[] }[]> => {
+  if (!isGeminiEnabled) return [];
+
+  const runtime = await getPublishedPrompt("MIX_AND_MATCH");
+  const products = candidates.map((p) => ({
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    gender: p.gender,
+    colors: p.colors.map((c) => c.name),
+    fabric: p.fabric ?? undefined,
+    // ทรง/คัตติ้งมักอยู่ในคำอธิบาย — AI ใช้ตัดสินว่าเหมาะกับรูปร่างไหม
+    description: p.description?.trim().slice(0, 200) || undefined,
+    occasions: p.occasions,
+    seasons: p.seasons,
+    price: p.price === null ? undefined : Number(p.price),
+  }));
+
+  const response = await ai.models.generateContent({
+    model: runtime.model,
+    contents: [
+      { text: composePromptText(runtime, { ...vars, products: JSON.stringify(products) }) },
+    ],
+    config: {
+      responseMimeType: "application/json",
+      temperature: runtime.temperature,
+      maxOutputTokens: runtime.max_output_tokens,
+      ...(runtime.response_schema ? { responseSchema: runtime.response_schema } : {}),
+    } as never,
+  });
+
+  const parsed = JSON.parse(response.text ?? "{}");
+  return Array.isArray(parsed?.looks) ? parsed.looks : [];
+};
+
+/**
+ * ลุคสำรองตอน AI ใช้งานไม่ได้ (ล่ม/ไม่มี API key) — กฎไม่รู้เรื่องรูปร่าง
+ * จึงใช้เฉพาะสินค้าที่ร้านติดแท็กโอกาสตรงเท่านั้น
+ */
+const buildRuleLooks = (
+  candidates: Candidate[],
+  occasionValues: string[],
+  used: Set<string>,
+  needed: number
+) => {
+  const free = (category: string) =>
+    candidates.filter(
+      (p) =>
+        p.category === category &&
+        !used.has(p.id) &&
+        p.occasions.some((o) => occasionValues.includes(o))
+    );
+  const looks: Candidate[][] = [];
+
+  for (const piece of [...free("dress"), ...free("set")]) {
+    if (looks.length >= needed) break;
+    looks.push([piece]);
+    used.add(piece.id);
+  }
+
+  const tops = free("top");
+  const bottoms = free("bottom");
+  for (let i = 0; i < Math.min(tops.length, bottoms.length) && looks.length < needed; i++) {
+    looks.push([tops[i], bottoms[i]]);
+    used.add(tops[i].id);
+    used.add(bottoms[i].id);
+  }
+
+  return looks;
+};
+
+export const getStylistLooks = async (
+  userId: string,
+  occasion: string,
+  options: { refresh?: boolean; brandId?: string | null } = {}
+): Promise<StylistLooksResult> => {
+  occasion = normalizeOccasion(occasion);
+  const occasionValues = OCCASION_MAP[occasion];
+  if (!occasionValues) {
+    throw new StylistError(`occasion ต้องเป็นหนึ่งใน: ${STYLIST_OCCASIONS.join(", ")}`);
+  }
+
+  const [user, bodyType] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { gender: true } }),
+    prisma.bodyType.findUnique({ where: { user_id: userId } }),
+  ]);
+
+  if (!bodyType) {
+    throw new StylistError("กรุณาวิเคราะห์รูปร่างก่อนรับลุคแนะนำ");
+  }
+
+  const brandId = options.brandId?.trim() || null;
+  const cacheKey = `${userId}:${occasion}:${bodyType.body_type}:${brandId ?? "all"}`;
+  const cached = cache.get(cacheKey);
+  const gender =
+    user?.gender === "MALE" || user?.gender === "FEMALE" ? user.gender : null;
+
+  let picked: PickedLook[];
+  if (!options.refresh && cached && cached.expiresAt > Date.now()) {
+    picked = cached.picked;
+  } else {
+    picked = await pickLooks(occasion, occasionValues, gender, bodyType, brandId);
+    cache.set(cacheKey, { picked, expiresAt: Date.now() + CACHE_TTL_MS });
+  }
+
+  // สร้าง URL รูปเฉพาะสินค้าที่ถูกเลือก (รูปแรกที่ผ่าน QC)
+  const withUrls = await withProductImageUrls(picked.flatMap((look) => look.items));
+  const imageById = new Map(withUrls.map((p) => [p.id, p.images[0]?.image_url ?? null]));
+
+  const looks: StylistLook[] = picked.map((look) => ({
+    name: look.name,
+    reason: look.reason,
+    source: look.source,
+    items: look.items.map((p) => toItem(p, imageById.get(p.id) ?? null)),
+  }));
+
+  return {
+    occasion,
+    body_type: bodyType.body_type,
+    looks,
+    notice:
+      looks.length === 0
+        ? `ยังไม่มีสินค้าที่เหมาะกับโอกาส${occasion}และรูปร่างของคุณ${brandId ? "ในร้านนี้" : "ในร้านค้า"}`
+        : looks.length < LOOK_COUNT
+          ? `สินค้าที่เหมาะกับคุณ${brandId ? "ในร้านนี้" : ""}ยังไม่พอจัดครบ ${LOOK_COUNT} ลุค`
+          : null,
+  };
+};
+
+/**
+ * ให้ AI จับคู่ → ตรวจผล
+ * AI ตั้งใจส่งน้อยกว่า 3 ลุค (สินค้าไม่เหมาะกับรูปร่าง/โอกาส) = ส่งเท่านั้น ไม่เติมของที่ไม่เหมาะ
+ * ใช้กฎสำรองเฉพาะตอน AI ใช้งานไม่ได้
+ */
+const pickLooks = async (
+  occasion: string,
+  occasionValues: string[],
+  gender: "MALE" | "FEMALE" | null,
+  bodyType: { body_type: string; description: string | null },
+  brandId: string | null
+): Promise<PickedLook[]> => {
+  const candidates = await loadCandidates(gender, occasionValues, brandId);
+  if (candidates.length === 0) return [];
+  const byId = new Map(candidates.map((p) => [p.id, p]));
+
+  const used = new Set<string>();
+  const picked: PickedLook[] = [];
+  let aiAvailable = isGeminiEnabled;
+
+  try {
+    const aiLooks = await askAI(candidates, {
+      occasion,
+      gender: gender ?? "ไม่ระบุ",
+      body_type: bodyType.body_type,
+      body_description: bodyType.description ?? "",
+    });
+
+    for (const look of aiLooks) {
+      if (picked.length >= LOOK_COUNT) break;
+      const ids: string[] = Array.isArray(look?.product_ids) ? look.product_ids : [];
+      const items = [...new Set(ids)]
+        .map((id) => byId.get(id))
+        .filter((p): p is Candidate => !!p);
+
+      if (!isValidLook(items) || items.some((p) => used.has(p.id))) continue;
+
+      items.forEach((p) => used.add(p.id));
+      picked.push({
+        name: String(look.name ?? "").trim() || `ลุค${occasion}`,
+        reason: String(look.reason ?? "").trim(),
+        items,
+        source: "ai",
+      });
+    }
+  } catch (error) {
+    // AI ล่ม/ตอบผิดรูปแบบ → ใช้กฎสำรองแทน ไม่ให้หน้าเว็บพัง
+    console.error("[mixAndMatch] AI failed, falling back to rules:", error);
+    aiAvailable = false;
+  }
+
+  if (aiAvailable) return picked;
+
+  for (const items of buildRuleLooks(candidates, occasionValues, used, LOOK_COUNT - picked.length)) {
+    picked.push({
+      name: `ลุค${occasion} ${picked.length + 1}`,
+      reason: `จับคู่จากสินค้าที่ร้านระบุว่าเหมาะกับโอกาส${occasion} (ระบบ AI ไม่พร้อมใช้งานชั่วคราว)`,
+      items,
+      source: "rule",
+    });
+  }
+
+  return picked;
+};
