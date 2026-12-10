@@ -3,7 +3,7 @@ import { getStylistLooks, StylistError } from "../services/mixAndMatchService";
 
 // ────────────────────────────────────────────
 // POST /stylist/looks  { occasion, refresh?, brand_id? }
-// 3 ลุคที่ AI จับคู่จากสินค้าในร้านค้า ตามโอกาส + รูปร่างของผู้ใช้
+// ลุค (ไม่จำกัดจำนวน) ที่ AI จับคู่จากสินค้าในร้านค้า ตามโอกาส + รูปร่างของผู้ใช้
 // ────────────────────────────────────────────
 export const getStylistLooksController = async (req: Request, res: Response) => {
   try {

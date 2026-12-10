@@ -30,6 +30,12 @@ export async function saveAIPromptDraft(
   return response.data;
 }
 
+// ลบฉบับร่าง = ทิ้งการแก้ไขที่ยังไม่เผยแพร่ (กลับไปเท่ากับเวอร์ชันที่ใช้งานอยู่ / ค่าเริ่มต้นถ้ายังไม่เคยเผยแพร่)
+export async function discardAIPromptDraft(id: string): Promise<AIPrompt> {
+  const response = await api.delete<AIPrompt>(`${baseUrl}/${id}/draft`);
+  return response.data;
+}
+
 // เผยแพร่ — snapshot เป็นเวอร์ชันใหม่และมีผลกับ AI ทันที
 export async function publishAIPrompt(
   id: string,

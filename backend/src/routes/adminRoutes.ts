@@ -25,6 +25,7 @@ import {
   getPromptsController,
   getPromptController,
   savePromptDraftController,
+  discardPromptDraftController,
   publishPromptController,
   getPromptVersionsController,
   restorePromptVersionController,
@@ -78,6 +79,7 @@ router.post("/owner-transfer-requests/:id/decision", decideOwnerTransferRequest)
 router.get("/ai-prompts", getPromptsController);
 router.get("/ai-prompts/:id", getPromptController);
 router.put("/ai-prompts/:id/draft", savePromptDraftController);
+router.delete("/ai-prompts/:id/draft", discardPromptDraftController);
 router.post("/ai-prompts/:id/publish", publishPromptController);
 router.get("/ai-prompts/:id/versions", getPromptVersionsController);
 router.post(

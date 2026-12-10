@@ -12,11 +12,16 @@ const formatDateTime = (iso: string) =>
 type PromptCardProps = {
   prompt: AIPrompt;
   onEdit: () => void;
+  /** ลบฉบับร่าง — แสดงปุ่มเฉพาะตอนมีการแก้ไขที่ยังไม่เผยแพร่ */
+  onDiscardDraft: () => void;
+  discarding?: boolean;
 };
 
 export default function PromptCard({
   prompt,
   onEdit,
+  onDiscardDraft,
+  discarding = false,
 }: PromptCardProps) {
   const requiredCount = prompt.variables.filter((v) => v.required).length;
 
@@ -53,7 +58,18 @@ export default function PromptCard({
         </p>
       </div>
 
-      <div className="mt-3 flex items-center justify-end border-t border-stone-100 pt-3">
+      <div className="mt-3 flex items-center justify-end gap-3 border-t border-stone-100 pt-3">
+        {/* ปุ่มลบแบบเดียวกับปุ่มลบสินค้า (ProductTable) — ลบฉบับร่างแทนการลบ prompt */}
+        {prompt.has_unpublished_changes && (
+          <button
+            type="button"
+            onClick={onDiscardDraft}
+            disabled={discarding}
+            className="text-sm font-medium text-red-500 hover:underline disabled:cursor-not-allowed disabled:text-red-300 disabled:no-underline"
+          >
+            {discarding ? "กำลังลบ..." : "ลบฉบับร่าง"}
+          </button>
+        )}
         <Button size="sm" variant="cream-outline" onClick={onEdit}>
           แก้ไข prompt
         </Button>

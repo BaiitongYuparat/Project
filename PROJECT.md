@@ -85,7 +85,7 @@ Roles are two-dimensional (`UserRole` and `BrandMemberRole` in the Prisma schema
 | AI Body-type (shape analysis + recommendations) | Shopper | Gemini (`bodyTypeService`) | ✅ |
 | **VTO generation — single-step, multi-garment** | Shopper | **Flux** | 📝 build next |
 | AI Recommendation (by occasion) | Shopper | TBD | 📝 planned |
-| AI Mix & Match (3 ลุคตามโอกาสจากสินค้าในร้าน — หน้า AI Stylist) | Shopper | Gemini (`mixAndMatchService`, `POST /stylist/looks`) | ✅ |
+| AI Mix & Match (ลุคตามโอกาสจากสินค้าในร้าน ไม่จำกัดจำนวน, ชิ้นซ้ำข้ามลุคได้ — หน้า AI Stylist แสดงหน้าละ 6 + page bar) | Shopper | Gemini (`mixAndMatchService`, `POST /stylist/looks`) | ✅ |
 | Admin-editable AI prompts | Super admin | — | 🚧 UI + API + versioning/test playground (prompt 3 ตัวแรกย้ายมาอยู่ DB แล้ว) |
 | AI rate limiting | Platform | — | 📝 planned |
 | Reports management | Super admin | — | ✅ shopper แจ้ง **ภาพที่ AI สร้างผิดพลาด** จากเมนูโปรไฟล์ (`POST /ai-reports`) + หน้า Super Admin "AI Reports" (`pages/SuperAdmin/reports`, อนุมัติ/ปฏิเสธผ่าน `/admin/ai-reports`; อนุมัติ = คืนเครดิต 1 เครดิต) |
@@ -104,15 +104,17 @@ Prompt ทุกตัวของระบบอยู่ในตาราง 
 - **เผยแพร่ (`POST /admin/ai-prompts/:id/publish`)** — สร้าง `AIPromptVersion` ถัดไปแบบ atomic, อัปเดต `published_version`, ล้าง cache
 - **ย้อนกลับ (`POST /admin/ai-prompts/:id/versions/:versionId/restore`)** — โหลด snapshot ลงฉบับร่าง (ยังไม่ publish)
 - **ทดสอบ (`POST /admin/ai-prompts/:id/test`)** — multipart: `payload` = JSON ของ draft + `values`, ไฟล์รูปใช้ชื่อ field ตรงกับชื่อตัวแปร; เรียก Gemini จริง จำกัด 5 ครั้ง/นาที/admin, ไม่บันทึกผลลง DB
-- Keys ที่ผูกกับ service แล้ว: `BODY_IMAGE_QUALITY`, `PRODUCT_IMAGE_QUALITY`, `BODY_TYPE_ANALYSIS`, `MIX_AND_MATCH`; ที่เตรียมไว้: `VTO_GENERATION`, `RECOMMENDATION`
+- Keys ที่ผูกกับ service แล้ว: `BODY_IMAGE_QUALITY`, `PRODUCT_IMAGE_QUALITY`, `BODY_TYPE_ANALYSIS`, `MIX_AND_MATCH` (prompt ที่ไม่มีฟีเจอร์ใช้และยังไม่เคยเผยแพร่ จะถูกลบออกอัตโนมัติ)
 - Seed: `npx tsx prisma/seed.ts` (idempotent — `upsert by key` ไม่ทับค่าที่แอดมินแก้ไว้)
 - การแก้ prompt / เลือกเวอร์ชันที่ใช้จริง / ย้อนกลับเวอร์ชันแรก ทำที่หน้า Super Admin เท่านั้น — `aiPromptDefaults.ts` เป็นแค่ค่าตั้งต้นตอน seed และ fallback
 
 **หลังดึงโค้ดชุดนี้ไปใช้ ต้องทำ:**
 1. `cd backend && npx prisma migrate dev && npx prisma generate` — สร้างตาราง `ai_prompts` / `ai_prompt_versions`
 2. `npx tsx prisma/seed.ts` — ใส่ prompt เวอร์ชันแรก (ไม่รัน = หน้า AI Prompt Management ว่าง)
-3. `cd admin-frontend && npm install`
-4. รีสตาร์ท backend (route ใหม่ `/stylist`, `/admin/ai-prompts`)
+3. รีสตาร์ท backend (route ใหม่ `/stylist`, `/admin/ai-prompts`)
+4. **ถ้าเคยรัน seed ไปแล้วก่อนหน้านี้** — seed ไม่ทับ prompt เดิม ให้รัน
+   `npx tsx scripts/publishDefaultPrompt.ts MIX_AND_MATCH` เพื่อได้ prompt Mix & Match ใหม่
+   (ไม่จำกัดจำนวนลุค + ใช้ชิ้นซ้ำข้ามลุคได้) — ไม่รันก็ไม่พัง แต่ AI ยังทำตาม prompt เดิม
 
 ## 6. Backend (`backend/`)
 

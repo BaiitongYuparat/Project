@@ -1,82 +1,75 @@
-import Button from "../../../../components/Button";
 import type { StylistLook } from "../../../../types/stylist";
-
-const CATEGORY_LABEL: Record<string, string> = {
-  top: "เสื้อ",
-  bottom: "กางเกง/กระโปรง",
-  dress: "เดรส",
-  set: "ชุดเซ็ต",
-  accessories: "เครื่องประดับ",
-};
-
-const formatPrice = (price: number | null) =>
-  price === null ? null : `฿${price.toLocaleString("th-TH")}`;
+import { CATEGORY_LABEL, formatPrice, lookTotal, mainItemsOf, summarizeItems } from "./lookUtils";
 
 type LookCardProps = {
   look: StylistLook;
-  bodyTypeLabel: string;
+  onOpen: (look: StylistLook) => void;
   onTryOn: (productIds: string[]) => void;
 };
 
-export default function LookCard({ look, bodyTypeLabel, onTryOn }: LookCardProps) {
-  // ชิ้นหลัก (ไม่ใช่ accessories) แสดงเป็นรูปใหญ่ — ชุดชิ้นเดียวเต็มกรอบ, เสื้อ+กางเกงแบ่งครึ่ง
-  const mainItems = look.items.filter((item) => item.category !== "accessories");
-  const accessories = look.items.filter((item) => item.category === "accessories");
-  const total = look.items.reduce((sum, item) => sum + (item.price ?? 0), 0);
+// การ์ดลุค — หน้าตาเดียวกับการ์ดสินค้าหน้า home (components/shop/ProductCard)
+// กดการ์ด = เปิดรายละเอียดลุค, กด "ลองใส่" = ไปหน้า Try-On พร้อมทุกชิ้นในลุค
+export default function LookCard({ look, onOpen, onTryOn }: LookCardProps) {
+  const mainItems = mainItemsOf(look);
+  const total = lookTotal(look);
 
   return (
-    <div className="rounded-xl border border-[#DCC3B3] overflow-hidden bg-white flex flex-col">
-      <div className={`grid h-56 gap-px bg-[#DCC3B3] ${mainItems.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-        {mainItems.map((item) => (
-          <div key={item.id} className="bg-primary flex items-center justify-center overflow-hidden">
-            {item.image_url ? (
-              <img src={item.image_url} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
-            ) : (
-              <span className="text-sm text-secondary/30">ไม่มีรูป</span>
-            )}
-          </div>
-        ))}
-      </div>
-
-      <div className="p-4 flex flex-1 flex-col gap-2">
-        <p className="font-semibold text-[#49352D]">{look.name}</p>
-        <p className="text-xs text-secondary/60">เหมาะกับ {bodyTypeLabel}</p>
-        {look.reason && <p className="text-sm text-[#685246]">{look.reason}</p>}
-
-        <ul className="mt-1 flex flex-col gap-1.5 border-t border-[#DCC3B3]/60 pt-2">
-          {[...mainItems, ...accessories].map((item) => (
-            <li key={item.id} className="flex items-center gap-2 text-xs">
-              {item.category === "accessories" && item.image_url && (
-                <img src={item.image_url} alt="" className="h-8 w-8 rounded object-cover" loading="lazy" />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-[#49352D]">{item.name}</p>
-                <p className="text-secondary/60">
-                  {CATEGORY_LABEL[item.category] ?? item.category} · {item.brand_name}
-                </p>
-              </div>
-              {formatPrice(item.price) && (
-                <span className="shrink-0 text-[#49352D]">{formatPrice(item.price)}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-
-        {total > 0 && (
-          <p className="text-right text-sm font-semibold text-[#49352D]">
-            รวม {formatPrice(total)}
-          </p>
-        )}
-
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-auto w-full rounded-lg"
-          onClick={() => onTryOn(look.items.map((item) => item.id))}
+    <article className="group min-w-0 cursor-pointer" onClick={() => onOpen(look)}>
+      <div className="overflow-hidden rounded-2xl border border-[#DCC3B3] bg-white p-2 transition-all duration-300 hover:-translate-y-1 hover:border-[#C9A98F] hover:shadow-lg hover:shadow-[#3E2C25]/10">
+        {/* Image — ชุดชิ้นเดียวเต็มกรอบ, เสื้อ+กางเกงแบ่งครึ่ง */}
+        <div
+          className={`relative grid aspect-[4/3] gap-px overflow-hidden rounded-xl bg-[#F3E1D4] ${
+            mainItems.length > 1 ? "grid-cols-2" : "grid-cols-1"
+          }`}
         >
-          ลองใส่ชุดนี้
-        </Button>
+          {mainItems.map((item) => (
+            <div key={item.id} className="flex items-center justify-center overflow-hidden bg-[#F3E1D4]">
+              {item.image_url ? (
+                <img
+                  src={item.image_url}
+                  alt={item.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <span className="text-sm text-[#947D6D]">
+                  {CATEGORY_LABEL[item.category] ?? "สินค้า"}
+                </span>
+              )}
+            </div>
+          ))}
+
+          {/* จำนวนชิ้นในลุค */}
+          <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-medium text-[#503C32] backdrop-blur-sm">
+            {look.items.length} ชิ้น
+          </span>
+        </div>
+
+        {/* Information */}
+        <div className="px-1.5 pb-1.5 pt-3">
+          <p className="truncate text-sm font-semibold text-[#49352D]">{look.name}</p>
+
+          <p className="mt-1 truncate text-xs text-[#9A8577]">{summarizeItems(look.items)}</p>
+
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <span className="font-semibold text-[#49352D]">
+              {total > 0 ? formatPrice(total) : "-"}
+            </span>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                // กันการเปิดรายละเอียดลุคตอนกดปุ่มลองใส่
+                e.stopPropagation();
+                onTryOn(look.items.map((item) => item.id));
+              }}
+              className="shrink-0 rounded-full bg-[#3E2C25] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[#5A443A]"
+            >
+              ลองใส่
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

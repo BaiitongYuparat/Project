@@ -5,8 +5,6 @@ export const FEATURE_LABEL: Record<AIPromptFeatureKey, string> = {
   BODY_IMAGE_QUALITY: "ตรวจรูปผู้ใช้",
   PRODUCT_IMAGE_QUALITY: "ตรวจรูปสินค้า",
   BODY_TYPE_ANALYSIS: "วิเคราะห์รูปร่าง",
-  VTO_GENERATION: "สร้างภาพลองชุด",
-  RECOMMENDATION: "แนะนำลุค",
   MIX_AND_MATCH: "Mix & Match",
 };
 
@@ -42,7 +40,7 @@ export const TAB_LABEL: Record<PromptTab, string> = {
 export const STATUS_FILTER_LABEL = {
   ALL: "ทั้งหมด",
   PUBLISHED: "เผยแพร่แล้ว",
-  DRAFT: "มีฉบับร่าง",
+  DRAFT: "ฉบับร่าง",
 } as const;
 
 export type StatusFilter = keyof typeof STATUS_FILTER_LABEL;
