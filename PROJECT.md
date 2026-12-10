@@ -108,14 +108,6 @@ Prompt ทุกตัวของระบบอยู่ในตาราง 
 - Seed: `npx tsx prisma/seed.ts` (idempotent — `upsert by key` ไม่ทับค่าที่แอดมินแก้ไว้)
 - การแก้ prompt / เลือกเวอร์ชันที่ใช้จริง / ย้อนกลับเวอร์ชันแรก ทำที่หน้า Super Admin เท่านั้น — `aiPromptDefaults.ts` เป็นแค่ค่าตั้งต้นตอน seed และ fallback
 
-**หลังดึงโค้ดชุดนี้ไปใช้ ต้องทำ:**
-1. `cd backend && npx prisma migrate dev && npx prisma generate` — สร้างตาราง `ai_prompts` / `ai_prompt_versions`
-2. `npx tsx prisma/seed.ts` — ใส่ prompt เวอร์ชันแรก (ไม่รัน = หน้า AI Prompt Management ว่าง)
-3. รีสตาร์ท backend (route ใหม่ `/stylist`, `/admin/ai-prompts`)
-4. **ถ้าเคยรัน seed ไปแล้วก่อนหน้านี้** — seed ไม่ทับ prompt เดิม ให้รัน
-   `npx tsx scripts/publishDefaultPrompt.ts MIX_AND_MATCH` เพื่อได้ prompt Mix & Match ใหม่
-   (ไม่จำกัดจำนวนลุค + ใช้ชิ้นซ้ำข้ามลุคได้) — ไม่รันก็ไม่พัง แต่ AI ยังทำตาม prompt เดิม
-
 ## 6. Backend (`backend/`)
 
 Layered structure: `routes/` → `controllers/` → `services/`; cross-cutting concerns in `middlewares/` (`auth`, `requireSuperAdmin`, `brandAccess`, `upload` → S3), helpers in `utils/`, shared clients in `lib/`.
