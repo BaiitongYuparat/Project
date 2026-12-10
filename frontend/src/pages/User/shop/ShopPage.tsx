@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "../../../store/store";
+import { setSelectedShop as setSelectedShopAction } from "../../../store/uiSlice";
 
 import type { Shop } from "../../../services/shopService";
 import type { Product } from "../../../services/productService";
@@ -57,7 +60,13 @@ export default function ShopPage() {
   const [shops, setShops] = useState<Shop[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
 
-  const [selectedShop, setSelectedShop] = useState("all");
+  // ร้านที่เลือกเก็บใน redux — หน้า AI Stylist จับคู่ลุคจากร้านเดียวกัน ("all" = ทุกร้าน)
+  const dispatch = useDispatch();
+  const selectedShop = useSelector((state: RootState) => state.ui.selectedShopId);
+  const setSelectedShop = useCallback(
+    (shopId: string) => dispatch(setSelectedShopAction(shopId)),
+    [dispatch],
+  );
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedGender, setSelectedGender] = useState("all");
 
@@ -99,6 +108,12 @@ export default function ShopPage() {
     loadData();
   }, [reloadKey]);
 
+  // ร้านที่จำไว้ไม่มีแล้ว (ถูกระงับ/ไม่มีสินค้า) → กลับไปดูทุกร้าน
+  useEffect(() => {
+    if (isLoading || error || selectedShop === "all") return;
+    if (!shops.some((shop) => shop.id === selectedShop)) setSelectedShop("all");
+  }, [isLoading, error, shops, selectedShop, setSelectedShop]);
+
   // Filter + Search
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
@@ -109,9 +124,11 @@ export default function ShopPage() {
         selectedCategory === "all" ||
         normalizeCategory(product.category) === selectedCategory;
 
-      // สินค้าที่ยังไม่ได้ระบุเพศ (gender = null) จะแสดงเฉพาะตอนเลือก "ทั้งหมด"
+      // UNISEX แสดงทั้งตอนเลือกชายและหญิง; ยังไม่ระบุเพศ (null) แสดงเฉพาะ "ทั้งหมด"
       const matchGender =
-        selectedGender === "all" || product.gender === selectedGender;
+        selectedGender === "all" ||
+        product.gender === selectedGender ||
+        product.gender === "UNISEX";
 
       const keyword = search.trim().toLowerCase();
 
@@ -196,7 +213,7 @@ export default function ShopPage() {
     }
 
     return chips;
-  }, [selectedCategory, selectedGender, selectedShop, search, shops]);
+  }, [selectedCategory, selectedGender, selectedShop, search, shops, setSelectedShop]);
 
   const hasActiveFilters =
     selectedShop !== "all" ||

@@ -5,7 +5,7 @@ import { deleteImage } from "../utils/s3Utils";
 import { isQualitySystemError } from "./productImageQuality";
 import { ProductImageQualityStatus } from "@prisma/client";
 
-const publicProductImageSelect = {
+export const publicProductImageSelect = {
     where: {
         quality_status: "PASSED"
     },
@@ -62,9 +62,8 @@ const shopProductColorSelect = {
 
 type RawImage = { id: string; s3_key: string; sort_order: number };
 
-const withProductImageUrls = async <
-  I extends RawImage,
-  T extends { images: I[]; colors?: { images: I[] }[] }
+export const withProductImageUrls = async <
+  T extends { images: { id: string; s3_key: string; sort_order: number }[] }
 >(
   products: T[]
 ) => {
@@ -178,13 +177,45 @@ export const getPublicProducts = async () => {
   const products = await prisma.product.findMany({
     where: PUBLIC_PRODUCT_WHERE,
     select: publicProductSelect,
+    where: {
+      is_active: true,
+      brand: {
+        status: "APPROVED",
+      },
+      // สินค้าจะถูกแสดงหากมีอย่างน้อย 1 รูปผ่าน QC (แสดงเฉพาะรูปที่ PASSED)
+      images: {
+        some: { quality_status: "PASSED" },
+      }
+    },
+    select: {
+      id: true,
+      brand_id: true,
+      name: true,
+      category: true,
+      gender: true,
+      price: true,
+      description: true,
+      created_at: true,
+      images: publicProductImageSelect,
+      brand: {
+        select: {
+          brand_name: true,
+          slug: true,
+        },
+      },
+    },
     orderBy: [
       { created_at: "desc" },
       { id: "desc" },
     ],
   });
 
-  return withProductImageUrls(products);
+  // shop_name = ชื่อร้านแบบแบน — หน้า home ใช้ค้นหา/แสดงชื่อร้าน
+  const withUrls = await withProductImageUrls(products);
+  return withUrls.map((product) => ({
+    ...product,
+    shop_name: product.brand.brand_name,
+  }));
 };
 
 // ตรวจว่าสินค้ายังมองเห็นได้จากฝั่งลูกค้าหรือไม่ (ใช้ตอนกดรายการโปรด)

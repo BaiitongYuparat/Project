@@ -41,8 +41,13 @@ const NO_LOOKS: SavedLook[] = [];
 
 export default function TryOnPage() {
   const location = useLocation();
-  const preset = location.state as { productId?: string; colorId?: string; lookId?: string } | null;
-  const presetProductId = preset?.productId;
+  // preset จากหน้าอื่น: productId = ชิ้นเดียว (Shop / My Outfit), productIds = ทั้งลุค (AI Stylist)
+  const presetState = location.state as { productId?: string; productIds?: string[] } | null;
+  const presetIds = presetState?.productIds?.length
+    ? presetState.productIds
+    : presetState?.productId
+      ? [presetState.productId]
+      : [];
   const requireAuth = useRequireAuth();
   const dispatch = useDispatch();
   const store = useStore<RootState>();
@@ -64,7 +69,7 @@ export default function TryOnPage() {
 
   const [products, setProducts] = useState<Product[] | null>(null);
   const [productsError, setProductsError] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>(presetProductId ? [presetProductId] : []);
+  const [selectedIds, setSelectedIds] = useState<string[]>(presetIds);
   const [notice, setNotice] = useState("");
   // สีที่เลือกต่อสินค้า (ไม่มี = สีแรก)
   const [colorSelection, setColorSelection] = useState<ColorSelection>(

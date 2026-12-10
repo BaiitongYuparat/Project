@@ -70,6 +70,38 @@ export const getBrands = async (req: Request, res: Response) => {
   }
 };
 
+// GET /shops (public) — ร้านที่อนุมัติแล้วและมีสินค้าแสดงหน้าร้าน สำหรับตัวกรองร้านค้าฝั่งลูกค้า
+// ไม่ส่งข้อมูลติดต่อเจ้าของร้าน (email / owner_name) ออกไป — ต่างจาก /admin/brands
+export const getPublicShops = async (_req: Request, res: Response) => {
+  try {
+    const brands = await prisma.brand.findMany({
+      where: {
+        status: "APPROVED",
+        products: {
+          some: {
+            is_active: true,
+            images: { some: { quality_status: "PASSED" } },
+          },
+        },
+      },
+      select: { id: true, brand_name: true, slug: true, logo_key: true },
+      orderBy: { brand_name: "asc" },
+    });
+
+    const shops = await Promise.all(
+      brands.map(async ({ logo_key, ...brand }) => ({
+        ...brand,
+        logo_url: logo_key ? await getImageUrl(logo_key).catch(() => null) : null,
+      }))
+    );
+
+    res.status(200).json(shops);
+  } catch (error) {
+    console.error("getPublicShops error:", error);
+    res.status(500).json({ error: "Failed to fetch shops" });
+  }
+};
+
 export const registerBrand = async (req: Request, res: Response) => {
   const { brand_name, owner_name, email, phone_number, store_url, ebiz_reg_no } = req.body;
 

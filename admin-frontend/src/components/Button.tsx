@@ -1,7 +1,7 @@
 import React from "react";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'delete' | 'blue' | 'sage' | 'taupe' | 'cream' | 'cream-outline'
+    variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'delete' | 'blue' | 'sage' | 'taupe' | 'cream' | 'cream-outline' | 'ghost' | 'danger-outline'
     size?: 'sm' | 'md' | 'lg';
     children: React.ReactNode;
 }
@@ -77,6 +77,22 @@ const Button: React.FC<ButtonProps> = ({
             hover:bg-admin-600 hover:border-admin-600 hover:text-white
             focus:ring-admin-500
             disabled:hover:bg-transparent disabled:hover:text-admin-800 disabled:text-admin-800/60 disabled:border-admin-300/60
+            `;
+            break;
+        case 'ghost':
+            variantStyles = `
+            bg-transparent text-stone-600 border-transparent
+            hover:bg-stone-100 hover:text-stone-900
+            focus:ring-stone-400
+            disabled:hover:bg-transparent disabled:text-stone-400
+            `;
+            break;
+        case 'danger-outline':
+            variantStyles = `
+            bg-transparent text-red-600 border-red-300
+            hover:bg-red-50 hover:border-red-400 hover:text-red-700
+            focus:ring-red-400
+            disabled:hover:bg-transparent disabled:text-red-600/60 disabled:border-red-300/60
             `;
             break;
         case 'blue':

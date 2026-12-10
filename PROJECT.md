@@ -80,20 +80,39 @@ Roles are two-dimensional (`UserRole` and `BrandMemberRole` in the Prisma schema
 
 | Feature | Side | Engine | Status |
 | --- | --- | --- | --- |
-| Image Quality Check — body photos | Shopper | Gemini (`@google/genai`, structured JSON schema) | ✅ `geminiService.checkBodyImage` |
+| Image Quality Check — body photos | Shopper | Gemini (`@google/genai`, structured JSON schema) | ✅ `bodyImageValidationService.checkBodyImage` (prompt โหลดจาก DB) |
 | Image Quality Check — product photos | Brand | Gemini | ✅ `productImageQuality` |
 | AI Body-type (shape analysis + recommendations) | Shopper | Gemini (`bodyTypeService`) | ✅ |
 | **VTO generation — single-step, multi-garment** | Shopper | **Flux** | 📝 build next |
 | AI Recommendation (by occasion) | Shopper | TBD | 📝 planned |
-| AI Mix & Match | Shopper | TBD | 📝 planned |
-| Admin-editable AI prompts | Super admin | — | 📝 planned |
+| AI Mix & Match (3 ลุคตามโอกาสจากสินค้าในร้าน — หน้า AI Stylist) | Shopper | Gemini (`mixAndMatchService`, `POST /stylist/looks`) | ✅ |
+| Admin-editable AI prompts | Super admin | — | 🚧 UI + API + versioning/test playground (prompt 3 ตัวแรกย้ายมาอยู่ DB แล้ว) |
 | AI rate limiting | Platform | — | 📝 planned |
 | Reports management | Super admin | — | ✅ shopper แจ้ง **ภาพที่ AI สร้างผิดพลาด** จากเมนูโปรไฟล์ (`POST /ai-reports`) + หน้า Super Admin "AI Reports" (`pages/SuperAdmin/reports`, อนุมัติ/ปฏิเสธผ่าน `/admin/ai-reports`; อนุมัติ = คืนเครดิต 1 เครดิต) |
 
 **Conventions for AI work:**
 - Prompts must be **editable from the super-admin panel** [REQ] — keep prompts in DB/config, never hardcoded in service files.
-- Follow the existing pattern in `backend/src/services/geminiService.ts`: force `responseMimeType: "application/json"` with a `responseSchema`, and give structured approve/reject results with reasons.
+- Follow the existing pattern in `backend/src/services/bodyImageValidationService.ts` / `productImageQuality.ts`: force `responseMimeType: "application/json"` with a `responseSchema`, and give structured approve/reject results with reasons.
 - Generation endpoints must create a `TryOnLog` row and update its status on success/failure.
+
+### 5.1 AI prompt registry (`AIPrompt` / `AIPromptVersion`)
+
+Prompt ทุกตัวของระบบอยู่ในตาราง `ai_prompts` (ฉบับร่างปัจจุบัน) + `ai_prompt_versions` (snapshot ที่เผยแพร่แล้ว) และแก้ได้จากหน้า Super Admin **AI Prompt Management** (`admin-frontend/src/pages/SuperAdmin/ai_promptmanagement`).
+
+- **Runtime อ่านเฉพาะเวอร์ชันที่เผยแพร่** — `aiPromptRuntime.getPublishedPrompt(key)` โหลด snapshot ของ `published_version` (cache 60 วินาที, fallback ไปค่าใน `aiPromptDefaults.ts` ถ้า DB ว่าง/ยังไม่ migrate)
+- **บันทึกฉบับร่าง (`PUT /admin/ai-prompts/:id/draft`) ไม่กระทบ AI จริง** — ตั้ง `has_unpublished_changes = true` จนกว่าจะเผยแพร่
+- **เผยแพร่ (`POST /admin/ai-prompts/:id/publish`)** — สร้าง `AIPromptVersion` ถัดไปแบบ atomic, อัปเดต `published_version`, ล้าง cache
+- **ย้อนกลับ (`POST /admin/ai-prompts/:id/versions/:versionId/restore`)** — โหลด snapshot ลงฉบับร่าง (ยังไม่ publish)
+- **ทดสอบ (`POST /admin/ai-prompts/:id/test`)** — multipart: `payload` = JSON ของ draft + `values`, ไฟล์รูปใช้ชื่อ field ตรงกับชื่อตัวแปร; เรียก Gemini จริง จำกัด 5 ครั้ง/นาที/admin, ไม่บันทึกผลลง DB
+- Keys ที่ผูกกับ service แล้ว: `BODY_IMAGE_QUALITY`, `PRODUCT_IMAGE_QUALITY`, `BODY_TYPE_ANALYSIS`, `MIX_AND_MATCH`; ที่เตรียมไว้: `VTO_GENERATION`, `RECOMMENDATION`
+- Seed: `npx tsx prisma/seed.ts` (idempotent — `upsert by key` ไม่ทับค่าที่แอดมินแก้ไว้)
+- การแก้ prompt / เลือกเวอร์ชันที่ใช้จริง / ย้อนกลับเวอร์ชันแรก ทำที่หน้า Super Admin เท่านั้น — `aiPromptDefaults.ts` เป็นแค่ค่าตั้งต้นตอน seed และ fallback
+
+**หลังดึงโค้ดชุดนี้ไปใช้ ต้องทำ:**
+1. `cd backend && npx prisma migrate dev && npx prisma generate` — สร้างตาราง `ai_prompts` / `ai_prompt_versions`
+2. `npx tsx prisma/seed.ts` — ใส่ prompt เวอร์ชันแรก (ไม่รัน = หน้า AI Prompt Management ว่าง)
+3. `cd admin-frontend && npm install`
+4. รีสตาร์ท backend (route ใหม่ `/stylist`, `/admin/ai-prompts`)
 
 ## 6. Backend (`backend/`)
 
@@ -101,7 +120,7 @@ Layered structure: `routes/` → `controllers/` → `services/`; cross-cutting c
 
 Mounted routes (`src/index.ts`): `/auth`, `/user`, `/body`, `/images`, `/clothings`, `/userconsent`, `/body-type`, `/ai-reports`, `/brands`, `/admin`, plus `/` public routes. Port: `PORT` env or **3000**. CORS allows `http://localhost:5173` with credentials (JWT cookies).
 
-Prisma models: `User`, `Body`, `BodyType`, `Image`, `UserConsent`, `Clothing`, `Brand`, `BrandMember`, `BrandInvite`, `BrandCustomer`, `Product`, `ProductSizeChart`, `ProductImage`, `TryOnLog`, `ProductClick`, `Model`.
+Prisma models: `User`, `Body`, `BodyType`, `Image`, `UserConsent`, `Clothing`, `Brand`, `BrandMember`, `BrandInvite`, `BrandCustomer`, `Product`, `ProductSizeChart`, `ProductImage`, `TryOnLog`, `ProductClick`, `Model`, `AIPrompt`, `AIPromptVersion`.
 
 ### Environment variables (`backend/.env` — never commit)
 
