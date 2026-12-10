@@ -46,7 +46,7 @@ app.use("/tryon", authMiddleware, tryonRoutes);
 app.use("/", publicRoutes);
 app.use("/brands", brandRoutes);
 app.use("/body-type", authMiddleware, bodyTypeRoutes);
-// AI Mix & Match — 3 ลุคตามโอกาสจากสินค้าในร้านค้า (หน้า AI Stylist)
+// AI Mix & Match — ลุคตามโอกาส (ไม่จำกัดจำนวน) จากสินค้าในร้านค้า (หน้า AI Stylist)
 app.use("/stylist", authMiddleware, stylistRoutes);
 // รายงานปัญหาการใช้ AI จาก shopper
 app.use("/ai-reports", authMiddleware, aiReportRoutes);

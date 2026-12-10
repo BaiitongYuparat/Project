@@ -1,7 +1,12 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
 import { invalidatePromptCache } from "./aiPromptRuntime";
-import { ensureDefaultPrompts, type AIPromptVariable } from "./aiPromptDefaults";
+import {
+  DEFAULT_AI_PROMPTS,
+  buildPromptSnapshot,
+  ensureDefaultPrompts,
+  type AIPromptVariable,
+} from "./aiPromptDefaults";
 
 // ---------- error ที่ controller เอา statusCode ไปตอบได้ ----------
 export class AIPromptError extends Error {
@@ -404,21 +409,68 @@ export const restoreVersion = async (
 
   if (!version) throw new AIPromptError("ไม่พบเวอร์ชันที่ต้องการ", 404);
 
-  const snapshot = version.snapshot as unknown as Record<string, unknown>;
+  const updated = (await prisma.aiPrompt.update({
+    where: { id },
+    data: {
+      ...draftFieldsFromSnapshot(version.snapshot),
+      has_unpublished_changes: true,
+      updated_by: adminId,
+    },
+  })) as PromptRow;
+
+  const adminNames = await getAdminNames([adminId]);
+  return toDto(updated, adminNames);
+};
+
+/** แปลง snapshot (ของเวอร์ชัน/ค่าเริ่มต้น) เป็นฟิลด์ฉบับร่างใน ai_prompts */
+const draftFieldsFromSnapshot = (value: unknown) => {
+  const snapshot = (value ?? {}) as Record<string, unknown>;
+  return {
+    system_prompt: (snapshot.system_prompt as string) ?? "",
+    user_prompt_template: (snapshot.user_prompt_template as string) ?? "",
+    variables: (snapshot.variables ?? []) as Prisma.InputJsonValue,
+    model: (snapshot.model as string) ?? "gemini-3.5-flash-lite",
+    temperature: Number(snapshot.temperature ?? 0),
+    max_output_tokens: Number(snapshot.max_output_tokens ?? 2048),
+    response_format: snapshot.response_format === "TEXT" ? "TEXT" : "JSON",
+    response_schema: asDbJson(snapshot.response_schema),
+  };
+};
+
+/**
+ * ลบฉบับร่าง = ทิ้งการแก้ไขที่ยังไม่เผยแพร่
+ * - เคยเผยแพร่แล้ว → กลับไปเท่ากับเวอร์ชันที่ AI ใช้งานอยู่ (published_version)
+ * - ยังไม่เคยเผยแพร่ → กลับไปเป็นค่าเริ่มต้นของระบบ (aiPromptDefaults)
+ * prompt ไม่หายจากรายการ และไม่กระทบ AI ที่ใช้งานจริง
+ */
+export const discardDraft = async (
+  id: string,
+  adminId: string
+): Promise<AIPromptDto> => {
+  const row = await findPromptOrThrow(id);
+
+  let snapshot: unknown = null;
+  if (row.published_version !== null) {
+    const version = await prisma.aiPromptVersion.findUnique({
+      where: {
+        prompt_id_version: { prompt_id: id, version: row.published_version },
+      },
+    });
+    snapshot = version?.snapshot ?? null;
+  } else {
+    const fallback = DEFAULT_AI_PROMPTS.find((prompt) => prompt.key === row.key);
+    snapshot = fallback ? buildPromptSnapshot(fallback) : null;
+  }
+
+  if (!snapshot) {
+    throw new AIPromptError("ไม่พบเวอร์ชันที่จะย้อนกลับ — ลบฉบับร่างไม่ได้", 409);
+  }
 
   const updated = (await prisma.aiPrompt.update({
     where: { id },
     data: {
-      system_prompt: (snapshot.system_prompt as string) ?? "",
-      user_prompt_template: (snapshot.user_prompt_template as string) ?? "",
-      variables: (snapshot.variables ?? []) as Prisma.InputJsonValue,
-      model: (snapshot.model as string) ?? "gemini-3.5-flash-lite",
-      temperature: Number(snapshot.temperature ?? 0),
-      max_output_tokens: Number(snapshot.max_output_tokens ?? 2048),
-      response_format:
-        snapshot.response_format === "TEXT" ? "TEXT" : "JSON",
-      response_schema: asDbJson(snapshot.response_schema),
-      has_unpublished_changes: true,
+      ...draftFieldsFromSnapshot(snapshot),
+      has_unpublished_changes: false,
       updated_by: adminId,
     },
   })) as PromptRow;

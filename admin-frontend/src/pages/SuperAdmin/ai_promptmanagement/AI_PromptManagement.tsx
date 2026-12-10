@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Button from "../../../components/Button";
+import ConfirmModal from "../../../components/ConfirmModal";
 import Toast from "../../../components/Toast";
-import { getAIPrompts } from "../../../services/SuperAdmin/promptService";
+import {
+  discardAIPromptDraft,
+  getAIPrompts,
+} from "../../../services/SuperAdmin/promptService";
+import { getApiError } from "./errorMessage";
 import type { AIPrompt } from "../../../types/prompt";
 import AIPromptEditorModal from "./AIPromptEditorModal";
 import PromptCard from "./components/PromptCard";
@@ -72,9 +77,8 @@ export default function AI_PromptManagement() {
     () => ({
       total: prompts.length,
       published: prompts.filter((p) => p.status === "PUBLISHED").length,
-      needsWork: prompts.filter(
-        (p) => p.status === "DRAFT" || p.has_unpublished_changes
-      ).length,
+      // ฉบับร่าง = มีการแก้ไขจาก prompt ที่มีอยู่แล้วแต่ยังไม่เผยแพร่เท่านั้น
+      needsWork: prompts.filter((p) => p.has_unpublished_changes).length,
       features: new Set(prompts.map((p) => p.key)).size,
     }),
     [prompts]
@@ -95,7 +99,7 @@ export default function AI_PromptManagement() {
           ? true
           : filter === "PUBLISHED"
             ? prompt.status === "PUBLISHED"
-            : prompt.status === "DRAFT" || prompt.has_unpublished_changes;
+            : prompt.has_unpublished_changes;
 
       return matchQuery && matchFilter;
     });
@@ -116,6 +120,30 @@ export default function AI_PromptManagement() {
   };
 
   const closeToast = useCallback(() => setToast(null), []);
+
+  // ลบฉบับร่าง: ยืนยันผ่าน ConfirmModal (แบบเดียวกับลบสินค้า) → ทิ้งการแก้ไขที่ยังไม่เผยแพร่
+  const [discardTarget, setDiscardTarget] = useState<AIPrompt | null>(null);
+  const [discardingId, setDiscardingId] = useState<string | null>(null);
+
+  const handleConfirmDiscard = async () => {
+    if (!discardTarget) return;
+    try {
+      setDiscardingId(discardTarget.id);
+      handleUpdated(await discardAIPromptDraft(discardTarget.id));
+      setToast({
+        message:
+          discardTarget.published_version !== null
+            ? `ลบฉบับร่างแล้ว — กลับไปเท่ากับ v${discardTarget.published_version} ที่ใช้งานอยู่`
+            : "ลบฉบับร่างแล้ว — กลับไปเป็นค่าเริ่มต้นของระบบ",
+        tone: "success",
+      });
+    } catch (err) {
+      setToast({ message: getApiError(err, "ลบฉบับร่างไม่สำเร็จ"), tone: "error" });
+    } finally {
+      setDiscardingId(null);
+      setDiscardTarget(null);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -154,7 +182,7 @@ export default function AI_PromptManagement() {
         <StatCard
           title="ต้องตรวจสอบ"
           value={loading ? "-" : formatNumber(stats.needsWork)}
-          caption="ฉบับร่างหรือมีการแก้ไขใหม่"
+          caption="ฉบับร่างที่ยังไม่เผยแพร่"
         />
         <StatCard
           title="ฟีเจอร์ที่ครอบคลุม"
@@ -242,6 +270,8 @@ export default function AI_PromptManagement() {
                 onEdit={() =>
                   setSelected({ promptId: prompt.id, tab: "edit" })
                 }
+                onDiscardDraft={() => setDiscardTarget(prompt)}
+                discarding={discardingId === prompt.id}
               />
             ))}
           </div>
@@ -258,6 +288,32 @@ export default function AI_PromptManagement() {
           onToast={(message, tone = "success") => setToast({ message, tone })}
         />
       )}
+
+      <ConfirmModal
+        open={discardTarget !== null}
+        title="ลบฉบับร่าง?"
+        message={
+          discardTarget ? (
+            <>
+              การแก้ไขที่ยังไม่เผยแพร่ของ{" "}
+              <span className="font-medium">{discardTarget.name}</span> จะหายไป
+              {discardTarget.published_version !== null
+                ? ` และกลับไปเท่ากับ v${discardTarget.published_version} ที่ AI ใช้งานอยู่`
+                : " และกลับไปเป็นค่าเริ่มต้นของระบบ"}{" "}
+              (AI ที่ใช้งานจริงไม่ได้รับผลกระทบ)
+            </>
+          ) : (
+            ""
+          )
+        }
+        confirmLabel="ลบฉบับร่าง"
+        cancelLabel="ยกเลิก"
+        loadingLabel="กำลังลบ..."
+        tone="cream"
+        loading={discardingId !== null}
+        onConfirm={handleConfirmDiscard}
+        onCancel={() => setDiscardTarget(null)}
+      />
 
       <Toast
         message={toast?.message ?? null}

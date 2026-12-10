@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import {
   AIPromptError,
   activateVersion,
+  discardDraft,
   getPrompt,
   listPrompts,
   listVersions,
@@ -89,6 +90,16 @@ export const restorePromptVersionController = async (
       String(req.params.versionId),
       adminId
     );
+    return res.json(prompt);
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+// DELETE /admin/ai-prompts/:id/draft — ลบฉบับร่าง (ทิ้งการแก้ไขที่ยังไม่เผยแพร่)
+export const discardPromptDraftController = async (req: Request, res: Response) => {
+  try {
+    const prompt = await discardDraft(String(req.params.id), req.admin!.id);
     return res.json(prompt);
   } catch (error) {
     return handleError(res, error);

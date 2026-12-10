@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { IonIcon } from "@ionic/react";
 import { personOutline, bodyOutline } from "ionicons/icons";
@@ -13,8 +13,11 @@ import { setBodyType } from "../../../store/bodyTypeSlice";
 import Button from "../../../components/Button";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
 import { getStylistLooks } from "../../../services/stylistService";
-import type { StylistLooksResult } from "../../../types/stylist";
+import type { StylistLook, StylistLooksResult } from "../../../types/stylist";
 import LookCard from "./components/LookCard";
+import LookDetailModal from "./components/LookDetailModal";
+import LookPagination from "./components/LookPagination";
+import { lookKey } from "./components/lookUtils";
 import ShopFilter from "../../../components/shop/ShopFilter";
 import { getShops, type Shop } from "../../../services/shopService";
 import { setSelectedShop } from "../../../store/uiSlice";
@@ -32,6 +35,12 @@ const BODY_TYPE_LABELS: Record<string, string> = {
 
 const OCCASIONS = ["ทํางาน", "เดท", "งานแต่ง", "เที่ยว"];
 
+// แสดงหน้าละ 6 ลุค — เกินนี้มี page bar ใต้การ์ด
+const LOOKS_PER_PAGE = 6;
+
+// เก็บใน history state ตอนกดจาก popup ไปหน้าสินค้า — กดย้อนกลับแล้วเปิด popup ลุคเดิมที่หน้าเดิม
+type ReturnState = { reopenLook?: StylistLook; looksPage?: number; occasion?: string } | null;
+
 export default function AIStylistPage() {
   const dispatch = useDispatch();
   const body = useSelector((state: RootState) => state.body.body);
@@ -40,7 +49,9 @@ export default function AIStylistPage() {
 
   const requireAuth = useRequireAuth();
 
-  const [selectedOccasion, setSelectedOccasion] = useState("ทํางาน");
+  const location = useLocation();
+  const returnState = location.state as ReturnState;
+  const [selectedOccasion, setSelectedOccasion] = useState(returnState?.occasion ?? "ทํางาน");
   const [pageLoading, setPageLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
   const [analyzeLoading, setAnalyzeLoading] = useState(false);
@@ -50,6 +61,11 @@ export default function AIStylistPage() {
   const [looks, setLooks] = useState<StylistLooksResult | null>(null);
   const [looksLoading, setLooksLoading] = useState(false);
   const [looksError, setLooksError] = useState<string | null>(null);
+  const [page, setPage] = useState(returnState?.looksPage ?? 1);
+  const [openLook, setOpenLook] = useState<StylistLook | null>(returnState?.reopenLook ?? null);
+  // หน้าที่ต้องกลับไปหลังโหลดลุคเสร็จ (กลับมาจากหน้าสินค้า) — ใช้ครั้งเดียว
+  const restorePageRef = useRef<number | null>(returnState?.looksPage ?? null);
+  const looksSectionRef = useRef<HTMLElement>(null);
   const canLoadLooks = !!bodyType && !!user;
   const bodyTypeKey = bodyType?.body_type;
 
@@ -72,7 +88,7 @@ export default function AIStylistPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 3 ลุคจาก AI — โหลดใหม่เมื่อเปลี่ยนโอกาสหรือผลวิเคราะห์รูปร่าง (backend cache ไว้ 30 นาที)
+  // ลุคจาก AI (ไม่จำกัดจำนวน — ตามสินค้าที่จับคู่ได้) — โหลดใหม่เมื่อเปลี่ยนโอกาส/ร้าน/ผลวิเคราะห์รูปร่าง (backend cache ไว้ 30 นาที)
   // สลับโอกาสเร็วๆ — ใช้เฉพาะผลของคำขอล่าสุด ไม่ให้ผลเก่าที่ตอบช้ามาทับ
   const latestRequest = useRef(0);
   const fetchLooks = useCallback(
@@ -84,6 +100,11 @@ export default function AIStylistPage() {
           if (!isLatest()) return;
           setLooks(result);
           setLooksError(null);
+          // ผลชุดใหม่ (เปลี่ยนโอกาส/ร้าน/สุ่มใหม่) → กลับไปหน้าแรก
+          // ยกเว้นเพิ่งกลับมาจากหน้าสินค้า → อยู่หน้าเดิม (ไม่เกินจำนวนหน้าที่มี)
+          const lastPage = Math.max(1, Math.ceil(result.looks.length / LOOKS_PER_PAGE));
+          setPage(Math.min(restorePageRef.current ?? 1, lastPage));
+          restorePageRef.current = null;
         })
         .catch((err: unknown) => {
           if (!isLatest()) return;
@@ -120,6 +141,42 @@ export default function AIStylistPage() {
 
   const handleTryOn = (productIds: string[]) => {
     navigate("/tryon", { state: { productIds } });
+  };
+
+  // กดชิ้นใน popup → จด popup/หน้าปัจจุบันไว้ใน history entry นี้ แล้วไปหน้าสินค้า
+  // (ปุ่ม "ย้อนกลับ" ในหน้าสินค้าใช้ navigate(-1) จึงกลับมาที่ entry นี้พร้อม state)
+  const handleOpenProduct = (productId: string) => {
+    if (openLook) {
+      navigate(location.pathname, {
+        replace: true,
+        state: {
+          reopenLook: openLook,
+          looksPage: page,
+          occasion: selectedOccasion,
+        } satisfies ReturnState,
+      });
+    }
+    navigate(`/product/${productId}`);
+  };
+
+  // ปิด popup เอง → ล้าง state ไม่ให้ refresh หน้าแล้ว popup เด้งขึ้นมาอีก
+  // useCallback — popup ผูก Esc/scroll lock กับ onClose ใน useEffect
+  const hasReturnState = !!returnState?.reopenLook;
+  const handleCloseLook = useCallback(() => {
+    setOpenLook(null);
+    if (hasReturnState) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [hasReturnState, navigate, location.pathname]);
+
+  const allLooks = looks?.looks ?? [];
+  const totalPages = Math.max(1, Math.ceil(allLooks.length / LOOKS_PER_PAGE));
+  const pageLooks = allLooks.slice((page - 1) * LOOKS_PER_PAGE, page * LOOKS_PER_PAGE);
+
+  const changePage = (next: number) => {
+    setPage(next);
+    // เลื่อนกลับขึ้นไปหัวข้อลุค ไม่ให้ค้างอยู่ท้ายหน้า
+    looksSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   // โหลดข้อมูลสัดส่วนและผลวิเคราะห์ล่าสุดตอนเข้าหน้า — แสดงหน้าจริงเมื่อพร้อม
@@ -323,11 +380,12 @@ export default function AIStylistPage() {
 
         {/* Outfit Section */}
         {bodyType && (
-          <section className="flex flex-col gap-4">
+          <section ref={looksSectionRef} className="flex scroll-mt-24 flex-col gap-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2 className="text-xl font-bold text-[#49352D] md:text-2xl">
-                  3 ลุค{selectedOccasion}ที่คัดให้คุณ
+                  {!looksLoading && allLooks.length > 0 ? `${allLooks.length} ` : ""}ลุค
+                  {selectedOccasion}ที่คัดให้คุณ
                 </h2>
                 <p className="text-sm text-secondary/60 mt-0.5">
                   {brandId
@@ -362,22 +420,29 @@ export default function AIStylistPage() {
                 เข้าสู่ระบบเพื่อดูลุคที่คัดให้คุณ
               </p>
             ) : looksLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[1, 2, 3].map((i) => (
+              <>
+              <p className="text-sm text-[#9A8577]">
+                AI กำลังจับคู่ทุกลุคที่เหมาะกับคุณ — ถ้าร้านมีสินค้าเยอะอาจใช้เวลาสักครู่
+              </p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10">
+                {Array.from({ length: LOOKS_PER_PAGE }, (_, i) => (
                   <div
                     key={i}
-                    className="rounded-xl border border-[#DCC3B3] overflow-hidden bg-white animate-pulse"
+                    className="animate-pulse rounded-2xl border border-[#DCC3B3] bg-white p-2"
                   >
-                    <div className="h-56 bg-primary" />
-                    <div className="p-4 flex flex-col gap-2">
+                    <div className="aspect-[4/3] rounded-xl bg-primary" />
+                    <div className="flex flex-col gap-2 px-1.5 pb-1.5 pt-3">
                       <div className="h-4 w-32 rounded bg-primary" />
                       <div className="h-3 w-24 rounded bg-primary" />
-                      <div className="h-3 w-full rounded bg-primary" />
-                      <div className="h-8 w-full rounded-lg bg-primary mt-2" />
+                      <div className="mt-1 flex items-center justify-between">
+                        <div className="h-4 w-16 rounded bg-primary" />
+                        <div className="h-7 w-16 rounded-full bg-primary" />
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
+              </>
             ) : looksError ? (
               <div className="flex flex-col items-center gap-3 rounded-xl border border-[#DCC3B3] px-4 py-6">
                 <p className="text-sm font-semibold text-red-600">{looksError}</p>
@@ -392,21 +457,31 @@ export default function AIStylistPage() {
                     {looks.notice}
                   </p>
                 )}
-                {!!looks?.looks.length && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {looks.looks.map((look) => (
+                {pageLooks.length > 0 && (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10">
+                    {pageLooks.map((look) => (
                       <LookCard
-                        key={look.items.map((item) => item.id).join("-")}
+                        key={lookKey(look)}
                         look={look}
-                        bodyTypeLabel={
-                          BODY_TYPE_LABELS[bodyType.body_type] ?? bodyType.body_type
-                        }
+                        onOpen={setOpenLook}
                         onTryOn={handleTryOn}
                       />
                     ))}
                   </div>
                 )}
+                <LookPagination page={page} totalPages={totalPages} onChange={changePage} />
               </>
+            )}
+
+            {openLook && (
+              <LookDetailModal
+                look={openLook}
+                occasion={selectedOccasion}
+                bodyTypeLabel={BODY_TYPE_LABELS[bodyType.body_type] ?? bodyType.body_type}
+                onClose={handleCloseLook}
+                onTryOn={handleTryOn}
+                onOpenProduct={handleOpenProduct}
+              />
             )}
           </section>
         )}

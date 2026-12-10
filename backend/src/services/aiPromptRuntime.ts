@@ -13,8 +13,6 @@ export type AIPromptKey =
   | "BODY_IMAGE_QUALITY"
   | "PRODUCT_IMAGE_QUALITY"
   | "BODY_TYPE_ANALYSIS"
-  | "VTO_GENERATION"
-  | "RECOMMENDATION"
   | "MIX_AND_MATCH";
 
 export type RuntimePrompt = {

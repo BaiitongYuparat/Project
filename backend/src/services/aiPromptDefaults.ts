@@ -173,31 +173,8 @@ For MALE: classify as rectangle, inverted_triangle, oval, or trapezoid.
 Focus mainly on chest/waist/hips ratio to determine body type.
 Provide a short description in Thai explaining the body type characteristics and clothing recommendations.`;
 
-const VTO_GENERATION_PROMPT = `You are a virtual try-on image generator.
-
-Generate a single photorealistic image of the person in the model photo wearing ALL of the provided garments at the same time.
-- Keep the person's body shape, skin tone, pose and background unchanged.
-- Fit every garment naturally to the body, respecting the size information.
-- Do not add or remove garments beyond the provided list.
-- Preserve fabric color, pattern and texture from the product photos.
-
-Model photo: {{model_image}}
-Garments: {{garments}}
-Size information: {{size_info}}
-`;
-
-const RECOMMENDATION_PROMPT = `You are a fashion stylist for a virtual try-on application.
-
-Recommend outfits for the shopper based on the occasion and profile below.
-Return 3 ranked recommendations with a short reason (Thai) and the product ids that belong to each look.
-
-Occasion: {{occasion}}
-Shopper profile: {{user_profile}}
-Available products: {{products}}
-`;
-
 const MIX_AND_MATCH_PROMPT = `คุณคือสไตลิสต์แฟชั่นของแอปลองเสื้อผ้าเสมือนจริง
-หน้าที่: จับคู่สินค้าจากร้านค้าในรายการด้านล่างให้เป็น 3 ลุคสำหรับโอกาส "{{occasion}}"
+หน้าที่: จับคู่สินค้าจากร้านค้าในรายการด้านล่างให้เป็นลุคสำหรับโอกาส "{{occasion}}" — จัดให้ครบทุกลุคที่เหมาะจริง ไม่จำกัดจำนวน
 ทุกชิ้นที่เลือกต้องผ่านทั้ง 2 เงื่อนไขพร้อมกัน: (1) เหมาะกับโอกาส และ (2) เหมาะกับรูปร่างของผู้ใช้
 เลือกได้เฉพาะสินค้าที่อยู่ในรายการเท่านั้น
 
@@ -228,17 +205,17 @@ const MIX_AND_MATCH_PROMPT = `คุณคือสไตลิสต์แฟ�
    - top 1 ชิ้น + bottom 1 ชิ้น
    - dress หรือ set 1 ชิ้น (ใส่ได้ครบทั้งตัวแล้ว ห้ามเพิ่ม top/bottom)
 2. เพิ่ม accessories ได้ไม่เกิน 2 ชิ้นต่อลุค (ไม่บังคับ)
-3. ห้ามใช้สินค้าชิ้นเดียวกันซ้ำข้ามลุค
+3. สินค้าชิ้นเดียวกันใช้ซ้ำในหลายลุคได้ (เช่น เสื้อตัวเดียวกับท่อนล่างคนละตัว) แต่ห้ามส่งลุคที่ชิ้นเหมือนกันทั้งชุดซ้ำ
 4. ดูความเหมาะกับรูปร่างและโอกาสจาก name, category, description, fabric, colors และ occasions ของสินค้า
    ถ้า occasions ของสินค้าว่าง ให้ตัดสินจากชื่อและคำอธิบาย
-5. สินค้าที่ขัดกับหลักการด้านบน (อยู่ในหัวข้อ "เลี่ยง") ห้ามเลือก แม้จะทำให้ได้ไม่ครบ 3 ลุค
+5. สินค้าที่ขัดกับหลักการด้านบน (อยู่ในหัวข้อ "เลี่ยง") ห้ามเลือก แม้จะทำให้ได้ลุคน้อยลง
 6. สีและสไตล์ของชิ้นในลุคเดียวกันต้องเข้ากัน
 7. product_ids ต้องเป็นค่า id ที่อยู่ในรายการสินค้าเท่านั้น ห้ามแต่ง id ขึ้นเอง
-8. ถ้าสินค้าที่เหมาะจริงไม่พอจัดครบ 3 ลุค ให้ส่งเท่าที่จัดได้จริง
+8. ส่งเฉพาะลุคที่เหมาะจริงทั้งหมด — มีกี่ลุคส่งเท่านั้น ถ้าไม่มีลุคที่เหมาะเลยให้ส่ง looks เป็นรายการว่าง
 
 รูปแบบคำตอบ
 - name: ชื่อลุคภาษาไทยสั้นๆ ไม่เกิน 30 ตัวอักษร
-- reason: เหตุผลภาษาไทย 1–2 ประโยค ต้องบอกทั้งว่าเหมาะกับโอกาส "{{occasion}}" อย่างไร และช่วยเสริมรูปร่าง {{body_type}} อย่างไร
+- reason: เหตุผลภาษาไทยสั้นๆ 1 ประโยค ต้องบอกทั้งว่าเหมาะกับโอกาส "{{occasion}}" อย่างไร และช่วยเสริมรูปร่าง {{body_type}} อย่างไร
 - product_ids: id ของสินค้าทุกชิ้นในลุค
 
 รายการสินค้า (JSON):
@@ -421,43 +398,10 @@ export const DEFAULT_AI_PROMPTS: AIPromptDefault[] = [
     status: "PUBLISHED",
   },
   {
-    key: "VTO_GENERATION",
-    name: "VTO Generation (Flux)",
-    description:
-      "prompt สำหรับสร้างภาพลองชุดหลายชิ้นในขั้นตอนเดียว — ยังอยู่ระหว่างพัฒนา",
-    system_prompt: "",
-    user_prompt_template: VTO_GENERATION_PROMPT,
-    variables: [
-      { name: "model_image", label: "รูปโมเดล", required: true, type: "image" },
-      { name: "garments", label: "รายการเสื้อผ้า", required: true, example: "[]", type: "text" },
-      { name: "size_info", label: "ข้อมูลไซส์", required: true, example: "M", type: "text" },
-    ],
-    temperature: 0.4,
-    max_output_tokens: 2048,
-    response_format: "TEXT",
-    status: "DRAFT",
-  },
-  {
-    key: "RECOMMENDATION",
-    name: "AI Recommendation ตามโอกาส",
-    description: "แนะนำลุคจากโอกาสที่ผู้ใช้เลือก — ยังอยู่ระหว่างพัฒนา",
-    system_prompt: "",
-    user_prompt_template: RECOMMENDATION_PROMPT,
-    variables: [
-      { name: "occasion", label: "โอกาส", required: true, example: "ไปทำงาน", type: "text" },
-      { name: "user_profile", label: "โปรไฟล์ผู้ใช้", required: true, example: "{}", type: "text" },
-      { name: "products", label: "สินค้าที่มี", required: true, example: "[]", type: "text" },
-    ],
-    temperature: 0.7,
-    max_output_tokens: 2048,
-    response_format: "JSON",
-    status: "DRAFT",
-  },
-  {
     key: "MIX_AND_MATCH",
     name: "AI Mix & Match",
     description:
-      "จับคู่สินค้าจากร้านค้าเป็น 3 ลุคตามโอกาสและรูปร่าง (หน้า AI Stylist — \"3 ลุค...ที่คัดให้คุณ\")",
+      "จับคู่สินค้าจากร้านค้าเป็นลุคตามโอกาสและรูปร่าง ไม่จำกัดจำนวน (หน้า AI Stylist — แสดงหน้าละ 6 ลุค)",
     system_prompt: "",
     user_prompt_template: MIX_AND_MATCH_PROMPT,
     variables: [
@@ -482,7 +426,8 @@ export const DEFAULT_AI_PROMPTS: AIPromptDefault[] = [
       },
     ],
     temperature: 0.7,
-    max_output_tokens: 2048,
+    // ไม่จำกัดจำนวนลุค — สินค้าชุดละ ~60 ชิ้นจับคู่ได้หลายสิบลุคต่อครั้ง
+    max_output_tokens: 32768,
     response_format: "JSON",
     response_schema: MIX_AND_MATCH_SCHEMA,
     status: "PUBLISHED",
@@ -549,4 +494,13 @@ export async function ensureDefaultPrompts(prisma: PrismaClient) {
       },
     });
   }
+
+  // ลบ prompt ที่ไม่มีฟีเจอร์ใช้แล้ว (เช่น VTO_GENERATION, RECOMMENDATION ที่เคย seed ไว้)
+  // เฉพาะตัวที่ยังไม่เคยเผยแพร่ — ถ้าเคยเผยแพร่แล้วถือว่ามีคนใช้ ไม่แตะ
+  await prisma.aiPrompt.deleteMany({
+    where: {
+      key: { notIn: DEFAULT_AI_PROMPTS.map((prompt) => prompt.key) },
+      published_version: null,
+    },
+  });
 }
