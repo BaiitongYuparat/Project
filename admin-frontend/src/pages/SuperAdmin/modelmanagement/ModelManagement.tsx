@@ -9,6 +9,7 @@ import {
 import type { Model, Gender } from "../../../types/model";
 import Switch from "../../../components/Switch";
 import Button from "../../../components/Button";
+
 import ConfirmModal from "../../../components/ConfirmModal";
 import ModelFormModal from "./ModelFormModal";
 import type { ModelFormData } from "../../../types/model";
@@ -372,9 +373,9 @@ export default function ModelManagement() {
         {!loading && error && (
           <div className="py-16 text-center text-red-600">
             {error}{" "}
-            <button type="button" onClick={fetchModels} className="text-stone-700 underline">
+            <Button variant="outline" size="sm" className="ml-2" onClick={fetchModels}>
               ลองใหม่
-            </button>
+            </Button>
           </div>
         )}
 
@@ -433,29 +434,35 @@ export default function ModelManagement() {
                   </div>
 
                   {/* Actions */}
-                  <div className="mt-3 flex items-center justify-between border-t border-stone-100 px-1 pt-3">
-                    <Switch
-                      checked={model.is_selectable}
-                      onChange={(checked) => handleToggleSelectable(model, checked)}
-                      label="เปิดใช้สำหรับลูกค้า"
-                      disabled={toggleLoadingId === model.id}
-                      color="sage"
-                    />
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
+                  <div className="mt-3 space-y-3 border-t border-stone-100 px-1 pt-3">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 py-2">
+                      <span className="text-sm text-stone-600">
+                        {model.is_selectable ? "ลูกค้าเลือกใช้ได้" : "ซ่อนจากลูกค้า"}
+                      </span>
+                      <Switch
+                        checked={model.is_selectable}
+                        onChange={(checked) => handleToggleSelectable(model, checked)}
+                        disabled={toggleLoadingId === model.id}
+                        color="sage"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="cream-outline"
+                        size="sm"
+                        className="w-full"
                         onClick={() => openEdit(model)}
-                        className="rounded-lg px-2 py-1.5 text-sm font-medium text-admin-700 hover:bg-admin-100"
                       >
                         แก้ไข
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        className="w-full"
                         onClick={() => setDeleteTarget(model)}
-                        className="rounded-lg px-2 py-1.5 text-sm font-medium text-stone-500 hover:bg-red-50 hover:text-red-600"
                       >
                         ลบ
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

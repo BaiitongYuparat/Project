@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Button from "../../../../components/Button";
+
 import type { AIPromptVersion } from "../../../../types/prompt";
 
 const formatDateTime = (iso: string) =>
@@ -45,9 +46,9 @@ export default function PromptVersionHistory({
     return (
       <div className="py-12 text-center text-sm text-red-600">
         {error}{" "}
-        <button type="button" onClick={onRetry} className="underline">
+        <Button variant="outline" size="sm" className="ml-2" onClick={onRetry}>
           ลองใหม่
-        </button>
+        </Button>
       </div>
     );
   }

@@ -9,6 +9,7 @@ import StepSizeChart from "../../components/shopadmin/product/wizard/StepSizeCha
 import StepImages from "../../components/shopadmin/product/wizard/StepImages";
 import StepReview from "../../components/shopadmin/product/wizard/StepReview";
 import Button from "../../components/Button";
+
 import { WIZARD_STEPS, useProductForm } from "./useProductForm";
 
 type Toast = { type: "success" | "error"; message: string };
@@ -130,30 +131,25 @@ export default function ProductWizard() {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
+            <Button
+              variant={confirmReset ? "danger" : "ghost"}
               onClick={handleResetClick}
               aria-label="ล้างทั้ง wizard แล้วเริ่มกรอกใหม่จากขั้นที่ 1"
-              className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm transition-colors ${
-                confirmReset
-                  ? "bg-red-50 text-red-600 hover:bg-red-100"
-                  : "text-[#8B806E] hover:bg-[#F8F4EA]"
-              }`}
             >
               <IonIcon icon={refreshOutline} />
               {confirmReset ? "ยืนยันเริ่มใหม่?" : "เริ่มใหม่"}
-            </button>
+            </Button>
 
             <div className="flex items-center gap-3">
               {ctl.step > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="md"
                   onClick={ctl.goBack}
-                  className="flex items-center gap-2 rounded-lg border border-[#E9DFC9] px-4 py-2 text-sm text-[#332F29] hover:bg-[#F8F4EA]"
                 >
                   <IonIcon icon={arrowBackOutline} />
                   ย้อนกลับ
-                </button>
+                </Button>
               )}
 
               {isReview ? (

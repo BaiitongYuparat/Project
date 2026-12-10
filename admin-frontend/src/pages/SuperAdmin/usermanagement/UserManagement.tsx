@@ -211,9 +211,9 @@ export default function UserManagement() {
                 {!loading && error && (
                     <div className="border-t border-stone-200 px-4 py-10 text-center text-red-600">
                         {error}{" "}
-                        <button type="button" onClick={fetchUsers} className="text-stone-700 underline">
+                        <Button variant="outline" size="sm" className="ml-2" onClick={fetchUsers}>
                             ลองใหม่
-                        </button>
+                        </Button>
                     </div>
                 )}
 
@@ -245,7 +245,7 @@ export default function UserManagement() {
                                         <div className="ml-auto flex gap-2">
                                             <Button
                                                 size="sm"
-                                                variant="cream-outline"
+                                                variant="warning"
                                                 disabled={actionLoadingId === user.id || user.status === "suspended"}
                                                 onClick={() => handleAction("suspend", user)}
                                             >
@@ -296,7 +296,7 @@ export default function UserManagement() {
                                                 <div className="flex justify-end gap-2">
                                                     <Button
                                                         size="sm"
-                                                        variant="cream-outline"
+                                                        variant="warning"
                                                         disabled={actionLoadingId === user.id || user.status === "suspended"}
                                                         onClick={() => handleAction("suspend", user)}
                                                     >

@@ -175,7 +175,7 @@ export default function StoreDetail() {
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {brand.status !== "REJECTED" && (
              <Button
-  variant="danger"
+  variant={brand.status === "APPROVED" ? "warning" : "danger"}
   onClick={() => handleStatusChange("REJECTED")}
   disabled={updating || deleting}
 >
@@ -184,7 +184,7 @@ export default function StoreDetail() {
             )}
             {brand.status !== "APPROVED" && (
              <Button
-  variant="cream-outline"
+  variant="success"
   onClick={() => handleStatusChange("APPROVED")}
   disabled={updating || deleting}
 >

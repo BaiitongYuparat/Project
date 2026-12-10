@@ -13,6 +13,8 @@ import type {
   ProductPiece,
 } from "../../../types/product";
 
+import Button from "../../Button";
+
 interface ProductColorsEditorProps {
   colors: ProductColorForm[];
   // หมวดสินค้า — ใช้แสดงตัวเลือกชนิดรูปของสินค้าแบบชุด เช่น set
@@ -483,14 +485,14 @@ export default function ProductColorsEditor({
               {/* Remove color */}
               {!activeColor.legacy && (
                 <div className="flex justify-end">
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={() => onRemoveColor(activeColorIndex)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-500 hover:bg-red-50"
                   >
                     <IonIcon icon={trashOutline} />
                     ลบสีนี้
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

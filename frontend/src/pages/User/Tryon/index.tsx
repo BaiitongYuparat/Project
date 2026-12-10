@@ -29,6 +29,8 @@ import {
   waitForTryOn,
 } from "../../../services/tryonService";
 
+import Button from "../../../components/Button";
+
 // ช่องที่ชนกัน: เลือกเดรส/ชุดเซ็ต จะเอาเสื้อ+กางเกงออก และกลับกัน
 const CONFLICTS: Record<GarmentSlot, GarmentSlot[]> = {
   top: ["top", "full"],
@@ -432,26 +434,28 @@ export default function TryOnPage() {
             }
           />
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="lg"
+            className="mt-5 w-full"
             onClick={handleGenerate}
             disabled={!canGenerate}
-            className="mt-5 w-full rounded-full bg-[#3B2C25] py-4 text-lg font-semibold text-white transition hover:bg-[#2A1F1A] disabled:cursor-not-allowed disabled:bg-[#B0AAA6]"
           >
             {generating ? "กำลังสร้างภาพ..." : resultUrl ? "สร้างภาพใหม่ (AI)" : "สร้างภาพสวมใส่ (AI)"}
-          </button>
+          </Button>
           {resultUrl && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} />}
           {canSaveLook && (
             <div className="mt-3">
               {savingName === null ? (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="md"
+                  className="w-full"
                   onClick={() => setSavingName(`ลุค ${looks.length + 1}`)}
                   disabled={alreadySaved}
-                  className="w-full rounded-full border border-[#3B2C25] bg-white py-3 text-sm font-semibold text-[#3B2C25] transition hover:bg-[#3B2C25] hover:text-white disabled:cursor-not-allowed disabled:border-[#D9CFC2] disabled:text-[#B0AAA6] disabled:hover:bg-white disabled:hover:text-[#B0AAA6]"
                 >
                   {alreadySaved ? "บันทึกลุคนี้แล้ว" : "บันทึกเป็นลุค/ชุด"}
-                </button>
+                </Button>
               ) : (
                 <form
                   onSubmit={(e) => {
@@ -468,16 +472,16 @@ export default function TryOnPage() {
                     placeholder="ตั้งชื่อลุค"
                     className="min-w-0 flex-1 rounded-full border border-[#D9CFC2] bg-white px-4 py-2.5 text-sm text-[#332F29] outline-none focus:border-[#3B2C25]"
                   />
-                  <button type="submit" className="rounded-full bg-[#3B2C25] px-5 py-2.5 text-sm font-semibold text-white">
+                  <Button variant="primary" size="md" type="submit">
                     บันทึก
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="md"
                     onClick={() => setSavingName(null)}
-                    className="rounded-full border border-[#D9CFC2] bg-white px-4 py-2.5 text-sm text-[#332F29]"
                   >
                     ยกเลิก
-                  </button>
+                  </Button>
                 </form>
               )}
             </div>

@@ -233,7 +233,7 @@ export default function Dashboard() {
     : "—";
 
   return (
-    <div className="-m-5 min-h-screen bg-[#FBF7EC] p-5 text-left text-[#5F5144] md:-m-8 md:p-8">
+    <div className="-m-5 min-h-screen  p-5 text-left text-[#5F5144] md:-m-8 md:p-8">
       {/* Header + ช่วงเวลา */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
@@ -244,11 +244,30 @@ export default function Dashboard() {
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <span className="inline-flex w-fit items-center rounded-full bg-[#E8EDFB] px-4 py-2 text-sm font-medium text-[#2F4BD0]">
+          {/* ป้ายช่วงวันที่ปัจจุบัน */}
+          <span className="inline-flex h-11 w-fit items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-[#3B2C25] shadow-[0_1px_2px_rgba(59,44,37,0.06)] ring-1 ring-inset ring-[#3B2C25]/10">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4 w-4 text-admin-600"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+              <path d="M8 3v4M16 3v4M3.5 10h17" />
+            </svg>
             {rangeLabel}
           </span>
 
-          <div className="flex flex-wrap gap-2">
+          {/* เลือกช่วงเวลา — segmented control */}
+          <div
+            role="group"
+            aria-label="เลือกช่วงเวลา"
+            className="inline-flex w-fit max-w-full overflow-x-auto rounded-full bg-[#F1EADC] p-1 ring-1 ring-inset ring-[#3B2C25]/[0.06]"
+          >
             {RANGE_TABS.map((tab) => {
               const active = tab.value === range;
               return (
@@ -257,10 +276,10 @@ export default function Dashboard() {
                   type="button"
                   onClick={() => setRange(tab.value)}
                   aria-pressed={active}
-                  className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-300 ${
                     active
-                      ? "bg-[#2F4BD0] text-white"
-                      : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                      ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] font-medium text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                      : "text-[#8A7B6B] hover:bg-white/70 hover:text-[#3B2C25]"
                   }`}
                 >
                   {tab.label}
@@ -273,8 +292,8 @@ export default function Dashboard() {
 
       {/* เลือกช่วงวันที่เอง */}
       {range === "custom" && (
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#EADFC9] bg-[#F5EFDF] px-4 py-3 sm:flex-row sm:items-center">
-          <span className="text-sm text-[#928474]">ช่วงวันที่</span>
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_1px_2px_rgba(59,44,37,0.05)] ring-1 ring-inset ring-[#3B2C25]/[0.08] sm:flex-row sm:items-center">
+          <span className="text-sm font-medium text-[#8A7B6B]">ช่วงวันที่</span>
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="date"
@@ -282,16 +301,16 @@ export default function Dashboard() {
               max={to}
               onChange={(e) => setFrom(e.target.value)}
               aria-label="วันที่เริ่มต้น"
-              className="rounded-lg border border-[#EADFC9] bg-white px-3 py-2 text-sm text-[#3B2C25] focus:outline-none focus:ring-2 focus:ring-[#2F4BD0]/30"
+              className="h-10 rounded-full border-0 bg-[#FAF6EE] px-4 text-sm text-[#3B2C25] ring-1 ring-inset ring-[#3B2C25]/10 transition hover:ring-[#3B2C25]/20 focus:outline-none focus:ring-2 focus:ring-admin-300"
             />
-            <span className="text-sm text-[#928474]">ถึง</span>
+            <span className="text-sm text-[#B3A897]">—</span>
             <input
               type="date"
               value={to}
               min={from}
               onChange={(e) => setTo(e.target.value)}
               aria-label="วันที่สิ้นสุด"
-              className="rounded-lg border border-[#EADFC9] bg-white px-3 py-2 text-sm text-[#3B2C25] focus:outline-none focus:ring-2 focus:ring-[#2F4BD0]/30"
+              className="h-10 rounded-full border-0 bg-[#FAF6EE] px-4 text-sm text-[#3B2C25] ring-1 ring-inset ring-[#3B2C25]/10 transition hover:ring-[#3B2C25]/20 focus:outline-none focus:ring-2 focus:ring-admin-300"
             />
           </div>
         </div>
@@ -313,7 +332,7 @@ export default function Dashboard() {
         <StatCard
           title="ผู้ใช้ที่ลองสินค้า"
           value={data?.totals.users ?? 0}
-          valueClassName="text-[#2F4BD0]"
+          valueClassName="text-[#3B2C25]"
         />
         <StatCard
           title="คำขอลองสินค้า"
@@ -350,7 +369,7 @@ export default function Dashboard() {
         <StatCard
           title="ผลที่คืนจากแคช"
           value={data?.totals.cacheHits ?? 0}
-          valueClassName="text-[#2F4BD0]"
+          valueClassName="text-[#3B2C25]"
           hint="ไม่เสียค่า AI"
         />
       </div>
@@ -413,7 +432,7 @@ export default function Dashboard() {
             </h2>
             <Link
               to="/superadmin/ai-reports"
-              className="whitespace-nowrap text-sm text-[#2F4BD0] hover:underline"
+              className="whitespace-nowrap text-sm font-medium text-admin-700 underline-offset-4 transition hover:text-admin-800 hover:underline"
             >
               ดูรายงานทั้งหมด
             </Link>
@@ -453,7 +472,7 @@ export default function Dashboard() {
                             ? 0
                             : `${Math.max((point.success / maxSeriesValue) * 100, 2)}%`,
                       }}
-                      className="w-2.5 rounded-t bg-[#3B5BDB] md:w-3"
+                      className="w-2.5 rounded-t bg-[#3B2C25] md:w-3"
                     />
                   </div>
                 ))}
@@ -476,7 +495,7 @@ export default function Dashboard() {
                   คำขอลองสินค้า
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm bg-[#3B5BDB]" />
+                  <span className="h-3 w-3 rounded-sm bg-[#3B2C25]" />
                   ประมวลผลสำเร็จ
                 </span>
               </div>
@@ -529,7 +548,7 @@ export default function Dashboard() {
           </h2>
           <Link
             to="/superadmin/store-management"
-            className="text-sm text-[#2F4BD0] hover:underline"
+            className="text-sm font-medium text-admin-700 underline-offset-4 transition hover:text-admin-800 hover:underline"
           >
             ไปที่ Store Management
           </Link>
@@ -544,10 +563,10 @@ export default function Dashboard() {
                 resetPage();
               }}
               aria-pressed={filter === "ALL"}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+              className={`h-9 rounded-full px-4 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-300 ${
                 filter === "ALL"
-                  ? "bg-[#2F4BD0] text-white"
-                  : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                  ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  : "bg-white text-[#5F5144] ring-1 ring-inset ring-[#3B2C25]/10 hover:text-[#3B2C25] hover:ring-[#3B2C25]/25"
               }`}
             >
               ทั้งหมด {formatNumber(data?.totals.brands ?? 0)}
@@ -559,10 +578,10 @@ export default function Dashboard() {
                 resetPage();
               }}
               aria-pressed={filter === "PENDING"}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+              className={`h-9 rounded-full px-4 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-300 ${
                 filter === "PENDING"
-                  ? "bg-[#2F4BD0] text-white"
-                  : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                  ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  : "bg-white text-[#5F5144] ring-1 ring-inset ring-[#3B2C25]/10 hover:text-[#3B2C25] hover:ring-[#3B2C25]/25"
               }`}
             >
               รอตรวจสอบ {String(pendingCount).padStart(2, "0")}
@@ -589,7 +608,7 @@ export default function Dashboard() {
                 resetPage();
               }}
               placeholder="ค้นหาชื่อร้านค้า หรืออีเมล..."
-              className="w-full rounded-full border border-[#EADFC9] bg-white py-2.5 pl-11 pr-4 text-sm text-[#3B2C25] placeholder:text-[#B3A897] focus:outline-none focus:ring-2 focus:ring-[#2F4BD0]/30"
+              className="w-full rounded-full border border-[#EADFC9] bg-white py-2.5 pl-11 pr-4 text-sm text-[#3B2C25] placeholder:text-[#B3A897] focus:outline-none focus:ring-2 focus:ring-admin-300"
             />
           </div>
         </div>
@@ -657,7 +676,7 @@ export default function Dashboard() {
                       <td className="px-5 py-4 text-right">
                         <Link
                           to={`/superadmin/store-management/${brand.id}`}
-                          className="text-sm text-[#2F4BD0] hover:underline"
+                          className="text-sm font-medium text-admin-700 underline-offset-4 transition hover:text-admin-800 hover:underline"
                         >
                           แก้ไข
                         </Link>
@@ -712,8 +731,8 @@ export default function Dashboard() {
                       aria-current={item === currentPage ? "page" : undefined}
                       className={`flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm transition ${
                         item === currentPage
-                          ? "bg-[#2F4BD0] text-white"
-                          : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                          ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)] font-medium"
+                          : "bg-white text-[#5F5144] ring-1 ring-inset ring-[#3B2C25]/10 hover:text-[#3B2C25] hover:ring-[#3B2C25]/25"
                       }`}
                     >
                       {item}

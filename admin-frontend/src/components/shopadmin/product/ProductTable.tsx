@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 
 import type { ProductSummary } from "../../../types/product";
 
+import Button from "../../Button";
+
 interface ProductTableProps {
   products: ProductSummary[];
   selectedProductId: string | null;
@@ -127,23 +129,23 @@ export default function ProductTable({
               เลือกแล้ว {selectedCount} รายการ
             </span>
 
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={onClearSelection}
               disabled={selectionDisabled}
-              className="text-xs font-medium text-[#8B806E] hover:text-[#332F29] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
               ยกเลิกการเลือก
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="sm"
               onClick={onBulkDelete}
               disabled={selectionDisabled}
-              className="rounded-lg bg-red-500 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-red-300"
             >
               ลบที่เลือก
-            </button>
+            </Button>
           </div>
         ) : (
           <span className="hidden text-xs text-[#8B806E] sm:block">
@@ -276,22 +278,22 @@ export default function ProductTable({
                       className="flex justify-end gap-3"
                       onClick={(event) => event.stopPropagation()}
                     >
-                      <button
-                        type="button"
+                      <Button
+                        variant="cream-outline"
+                        size="sm"
                         onClick={() => onEdit(product)}
-                        className="font-medium text-[#6B7A5E] hover:underline"
                       >
                         แก้ไข
-                      </button>
+                      </Button>
 
-                      <button
-                        type="button"
+                      <Button
+                        variant="danger"
+                        size="sm"
                         onClick={() => onDelete(product.id)}
                         disabled={deletingId === product.id}
-                        className="font-medium text-red-500 hover:underline disabled:cursor-not-allowed disabled:text-red-300 disabled:no-underline"
                       >
                         {deletingId === product.id ? "กำลังลบ..." : "ลบ"}
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>

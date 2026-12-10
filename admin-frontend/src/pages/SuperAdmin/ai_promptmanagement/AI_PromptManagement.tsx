@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Button from "../../../components/Button";
+
 import Toast from "../../../components/Toast";
 import { getAIPrompts } from "../../../services/SuperAdmin/promptService";
 import type { AIPrompt } from "../../../types/prompt";
@@ -214,9 +215,9 @@ export default function AI_PromptManagement() {
       {!loading && error && (
         <div className="rounded-2xl border border-stone-200 bg-white py-16 text-center text-red-600">
           {error}{" "}
-          <button type="button" onClick={fetchPrompts} className="underline">
+          <Button variant="outline" size="sm" className="ml-2" onClick={fetchPrompts}>
             ลองใหม่
-          </button>
+          </Button>
         </div>
       )}
 

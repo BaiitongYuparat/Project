@@ -4,6 +4,8 @@ import { getBrands } from "../../../services/SuperAdmin/brandService";
 import type { Brand, BrandStatus } from "../../../types/brand";
 
 
+import Button from "../../../components/Button";
+
 const statusLabel: Record<BrandStatus, { label: string; className: string }> = {
   APPROVED: { label: "ใช้งานอยู่", className: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
   PENDING: { label: "รอดำเนินการ", className: "bg-amber-50 text-amber-700 ring-amber-200" },
@@ -202,9 +204,9 @@ export default function StoreManagement() {
         {!loading && error && (
           <div className="border-t border-stone-200 px-4 py-10 text-center text-red-600">
             {error}{" "}
-            <button type="button" onClick={fetchStores} className="text-stone-700 underline">
+            <Button variant="outline" size="sm" className="ml-2" onClick={fetchStores}>
               ลองใหม่
-            </button>
+            </Button>
           </div>
         )}
 

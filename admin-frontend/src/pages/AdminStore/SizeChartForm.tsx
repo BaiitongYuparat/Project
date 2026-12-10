@@ -491,13 +491,14 @@ export default function SizeChartForm() {
                 })}
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
                 onClick={handlePresetSet}
-                className="mt-3 rounded-lg border border-[#DCCFB8] px-3 py-2 text-xs font-medium text-[#6B7A5E] transition-colors hover:bg-[#F8F4EA]"
               >
                 + ตาราง set (เปิด top + bottom ครบทั้งคู่)
-              </button>
+              </Button>
             </div>
 
             {/* Per-category editors */}
@@ -517,13 +518,13 @@ export default function SizeChartForm() {
                     ตารางไซส์ — {entry.category}
                   </p>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => applyStandardTemplate(entry.category)}
-                    className="rounded-lg border border-[#E9DFC9] px-3 py-2 text-xs font-medium text-[#6B7A5E] transition-colors hover:border-[#DCCFB8] hover:bg-[#F8F4EA]"
                   >
                     เริ่มจากตาราง standard
-                  </button>
+                  </Button>
                 </div>
 
                 {/* Rows */}

@@ -23,6 +23,8 @@ import type {
   SizeChartTemplate,
 } from "../../../../types/product";
 
+import Button from "../../../Button";
+
 interface StepSizeChartProps {
   ctl: ProductFormController;
 }
@@ -760,14 +762,14 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               </div>
 
               <div className="mt-3">
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={handleCombineToChart}
                   disabled={!splitReady}
-                  className="rounded-lg bg-[#3B2C25] px-4 py-2 text-xs font-medium text-white hover:bg-[#2A201B] disabled:opacity-40"
                 >
                   สร้างตารางชุดจากทั้งสองตาราง
-                </button>
+                </Button>
               </div>
 
               <p className="mt-2 text-xs text-[#A39988]">
@@ -796,16 +798,17 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
 
               {renderPreviewTable(ctl.selectedEntry.rows)}
 
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
                 onClick={() => {
                   ctl.handleOverrideFromChart(ctl.form.size_chart_id ?? "");
                   setMode("custom");
                 }}
-                className="mt-3 rounded-lg border border-[#E9DFC9] px-3 py-2 text-xs text-[#6B7A5E] hover:bg-[#F8F4EA]"
               >
                 คัดลอกตารางนี้มาแก้เฉพาะตัว (override)
-              </button>
+              </Button>
 
               <p className="mt-1.5 text-xs text-[#A39988]">
                 จะกลายเป็นตารางของสินค้านี้เท่านั้น ตารางกลางไม่ถูกแก้
@@ -936,13 +939,14 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                   })}
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
                   onClick={handlePresetSet}
-                  className="mt-3 rounded-lg border border-[#DCCFB8] px-3 py-2 text-xs font-medium text-[#6B7A5E] transition-colors hover:bg-[#F8F4EA]"
                 >
                   + ตาราง set (เปิด top + bottom ครบทั้งคู่)
-                </button>
+                </Button>
               </div>
 
               {/* ④ ตารางต่อหมวด */}
@@ -966,13 +970,13 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                           ตารางไซส์ — {entry.category}
                         </p>
 
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => applyStandardTemplate(entry.category)}
-                          className="rounded-lg border border-[#E9DFC9] px-3 py-2 text-xs text-[#6B7A5E] hover:bg-[#F8F4EA]"
                         >
                           เริ่มจากตาราง standard
-                        </button>
+                        </Button>
                       </div>
 
                       {renderRowsEditor(
@@ -992,33 +996,33 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               )}
 
               <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="md"
                   onClick={() => {
                     setChartForm(emptyChartForm(ctl.form.gender));
                     setChartError("");
                   }}
-                  className="rounded-lg px-4 py-2 text-sm text-[#8B806E] hover:bg-[#F8F4EA]"
                 >
                   ล้างและเริ่มใหม่
-                </button>
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="md"
                   onClick={() => ctl.setShowChartCreator(false)}
-                  className="rounded-lg px-4 py-2 text-sm text-[#8B806E] hover:bg-[#F8F4EA]"
                 >
                   ปิด
-                </button>
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={submitChart}
                   disabled={creatingChart || creatorHint !== null}
-                  className="rounded-lg bg-[#3B2C25] px-4 py-2 text-sm font-medium text-white hover:bg-[#2A201B] disabled:opacity-60"
                 >
                   {creatingChart ? "กำลังสร้าง..." : "สร้างตาราง"}
-                </button>
+                </Button>
               </div>
 
               {creatorHint && (
@@ -1028,18 +1032,19 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               )}
             </div>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
               onClick={() => {
                 setChartForm(emptyChartForm(ctl.form.gender));
                 setChartError("");
                 ctl.setShowChartCreator(true);
               }}
-              className="mt-4 flex items-center gap-1 rounded-lg border border-[#87947A] px-3 py-2 text-xs text-[#6B7A5E] hover:bg-[#F8F4EA]"
             >
               <IonIcon icon={addOutline} />
               สร้างตารางใหม่
-            </button>
+            </Button>
           )}
         </div>
       ) : (

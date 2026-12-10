@@ -7,6 +7,8 @@ import { listTryOns, type TryOnJob } from "../../services/tryonService";
 import { ANGLES } from "../tryon/types";
 import ResultActions from "../tryon/ResultActions";
 
+import Button from "../Button";
+
 const angleLabel = (view: TryOnJob["view"]) => ANGLES.find((a) => a.key === view)?.label ?? "-";
 
 const formatDate = (iso: string) =>
@@ -49,13 +51,14 @@ export default function TryOnHistory() {
     return (
       <div className="py-20 text-center text-secondary/60">
         <p>เข้าสู่ระบบเพื่อดูประวัติการลอง</p>
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
+          className="mt-4"
           onClick={() => requireAuth()}
-          className="mt-4 rounded-full bg-secondary px-6 py-2.5 text-sm font-semibold text-white"
         >
           เข้าสู่ระบบ
-        </button>
+        </Button>
       </div>
     );
   }
@@ -118,13 +121,14 @@ export default function TryOnHistory() {
               มุม{angleLabel(active.view)} · {formatDate(active.created_at)}
             </p>
             <ResultActions jobId={active.id} url={active.image_url!} label={`history-${angleLabel(active.view)}`} />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="md"
+              className="mt-3 w-full"
               onClick={() => setActive(null)}
-              className="mt-3 w-full rounded-full py-2 text-sm text-secondary/70 hover:text-secondary"
             >
               ปิด
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -295,13 +295,14 @@ export default function AiReports() {
         {!loading && error && (
           <div className="border-t border-stone-200 px-4 py-10 text-center text-red-600">
             {error}{" "}
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-2"
               onClick={retryLoad}
-              className="text-stone-700 underline"
             >
               ลองใหม่
-            </button>
+            </Button>
           </div>
         )}
 

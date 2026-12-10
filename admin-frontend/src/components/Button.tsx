@@ -1,164 +1,118 @@
 import React from "react";
 
+/**
+ * ปุ่มสไตล์ลักชูรี่/โมเดิร์น
+ *
+ * เลือกสีตาม "หน้าที่" ของปุ่ม:
+ *  - primary      ปุ่มหลักของหน้า (น้ำตาลเข้ม gradient)
+ *  - cream        ปุ่มหลักฝั่ง Super Admin (ทอง gradient)
+ *  - secondary    ปุ่มรอง พื้นครีม
+ *  - outline / cream-outline  ปุ่มรองแบบเส้น / ทองอ่อน
+ *  - ghost        ปุ่มข้อความ ไม่มีพื้น
+ *  - success      อนุมัติ / ยืนยัน / เปิดใช้งาน
+ *  - warning      ระงับ / พักการใช้งาน / ต้องระวัง
+ *  - info         ดูรายละเอียด / ข้อมูลทั่วไป
+ *  - danger / danger-outline  ลบ / ปฏิเสธ (แดงอ่อน)
+ *  - delete       ลบถาวร (ทึบเข้ม)
+ */
+export type ButtonVariant =
+    | 'primary' | 'secondary' | 'outline' | 'ghost'
+    | 'cream' | 'cream-outline'
+    | 'success' | 'warning' | 'info'
+    | 'danger' | 'danger-outline' | 'delete'
+    // ชื่อเดิม คงไว้เพื่อความเข้ากันได้
+    | 'blue' | 'sage' | 'taupe';
+
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'delete' | 'blue' | 'sage' | 'taupe' | 'cream' | 'cream-outline' | 'ghost' | 'danger-outline'
+    variant?: ButtonVariant;
     size?: 'sm' | 'md' | 'lg';
+    /** แสดงวงหมุนและปิดการกดระหว่างทำงาน */
+    loading?: boolean;
     children: React.ReactNode;
 }
+
+const solid = 'shadow-[0_1px_2px_rgba(28,20,16,0.18),inset_0_1px_0_rgba(255,255,255,0.14)] hover:-translate-y-px';
+const soft = 'ring-1 ring-inset';
+
+const VARIANTS: Record<ButtonVariant, string> = {
+    primary: `bg-gradient-to-b from-[#4F3D34] to-secondary text-[#F7F1E6] ${solid}
+        hover:shadow-[0_8px_20px_-8px_rgba(59,44,37,0.55)] focus-visible:ring-secondary/30`,
+    cream: `bg-gradient-to-b from-admin-500 to-admin-600 text-white ${solid}
+        hover:shadow-[0_8px_20px_-8px_rgba(171,125,51,0.6)] focus-visible:ring-admin-300`,
+    secondary: `bg-primary text-secondary ${soft} ring-secondary/10
+        hover:bg-[#EAE1D2] hover:ring-secondary/20 focus-visible:ring-secondary/30`,
+    outline: `bg-white/70 backdrop-blur text-secondary ${soft} ring-secondary/15 shadow-sm
+        hover:bg-white hover:ring-secondary/35 focus-visible:ring-secondary/30`,
+    'cream-outline': `bg-admin-50 text-admin-800 ${soft} ring-admin-200/70
+        hover:bg-admin-100 hover:ring-admin-300 focus-visible:ring-admin-300`,
+    ghost: `bg-transparent text-stone-600 hover:bg-stone-100 hover:text-stone-900 focus-visible:ring-stone-300`,
+    success: `bg-emerald-50 text-emerald-800 ${soft} ring-emerald-600/15
+        hover:bg-emerald-100 hover:ring-emerald-600/25 focus-visible:ring-emerald-300`,
+    warning: `bg-amber-50 text-amber-800 ${soft} ring-amber-600/20
+        hover:bg-amber-100 hover:ring-amber-600/30 focus-visible:ring-amber-300`,
+    info: `bg-slate-50 text-slate-700 ${soft} ring-slate-500/15
+        hover:bg-slate-100 hover:ring-slate-500/25 focus-visible:ring-slate-300`,
+    danger: `bg-rose-50 text-rose-700 ${soft} ring-rose-600/15
+        hover:bg-rose-100 hover:ring-rose-600/25 focus-visible:ring-rose-300`,
+    'danger-outline': `bg-white text-rose-700 ${soft} ring-rose-200
+        hover:bg-rose-50 hover:ring-rose-300 focus-visible:ring-rose-300`,
+    delete: `bg-gradient-to-b from-stone-700 to-stone-900 text-white ${solid}
+        hover:shadow-[0_8px_20px_-8px_rgba(28,25,23,0.6)] focus-visible:ring-stone-400`,
+    blue: '',
+    sage: '',
+    taupe: '',
+};
+VARIANTS.blue = VARIANTS.primary;
+VARIANTS.sage = VARIANTS.success;
+VARIANTS.taupe = VARIANTS.secondary;
+
+const SIZES = {
+    sm: 'h-8 px-4 text-[13px] gap-1.5',
+    md: 'h-10 px-5 text-sm gap-2',
+    lg: 'h-12 px-7 text-base gap-2',
+};
+
+const Spinner = () => (
+    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+        <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+);
 
 const Button: React.FC<ButtonProps> = ({
     children,
     variant = 'primary',
     size = 'md',
+    loading = false,
     className,
     disabled,
     ...props
 }) => {
-    const baseStyles: string = `
-    font-semibold rounded-lg focus:outline-none
-    focus:ring-2 focus:ring-offset-2 focus:ring-opacity-75
-    transition-all duration-150 ease-in-out
-    border
-    disabled:opacity-60 disabled:cursor-not-allowed
+    const base = `
+    inline-flex items-center justify-center whitespace-nowrap
+    rounded-full font-medium select-none
+    transition-all duration-200 ease-out active:translate-y-0 active:scale-[0.98]
+    focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+    disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none
+    disabled:hover:translate-y-0 disabled:active:scale-100
     `;
-    let variantStyles: string;
-    switch (variant) {
-        case 'primary':
-            variantStyles = `
-            bg-primary text-secondary border-secondary
-            hover:bg-secondary hover:text-white
-            focus:ring-secondary
-            disabled:hover:bg-gray-600 disabled:hover:border-gray-600
-            `;
-            break;
-        case 'secondary':
-            variantStyles = `
-            bg-secondary text-white 
-            hover:bg-primary hover:text-secondary hover:border-secondary
-            focus:ring-secondary
-            disabled:hover:bg-gray-600 disabled:hover:border-gray-600
-            `;
-            break;
-        case 'danger':
-            variantStyles = `
-            bg-red-600 text-white border-red-600
-            hover:bg-red-700 hover:border-red-700
-            focus:ring-red-500
-            disabled:hover:bg-red-600 disabled:hover:border-red-600
-            `;
-            break;
-        case 'outline':
-            variantStyles = `
-            bg-transparent text-secondary border-secondary
-            hover:bg-secondary hover:text-white
-            focus:ring-secondary
-            disabled:hover:bg-transparent disabled:hover:text-blue-600 disabled:text-blue-600/60 disabled:border-blue-600/60 
-            `;
-            break;
-        case 'delete':
-            variantStyles = `
-            bg-admin-900 text-white
-            hover:bg-admin-950 hover:border-admin-950
-            focus:ring-admin-500
-            disabled:hover:bg-admin-900 disabled:hover:border-admin-900
-            `;
-            break;
-        case 'cream':
-            variantStyles = `
-            bg-admin-600 text-white border-admin-600
-            hover:bg-admin-700 hover:border-admin-700
-            focus:ring-admin-500
-            disabled:hover:bg-admin-600 disabled:hover:border-admin-600
-            `;
-            break;
-        case 'cream-outline':
-            variantStyles = `
-            bg-transparent text-admin-800 border-admin-300
-            hover:bg-admin-600 hover:border-admin-600 hover:text-white
-            focus:ring-admin-500
-            disabled:hover:bg-transparent disabled:hover:text-admin-800 disabled:text-admin-800/60 disabled:border-admin-300/60
-            `;
-            break;
-        case 'ghost':
-            variantStyles = `
-            bg-transparent text-stone-600 border-transparent
-            hover:bg-stone-100 hover:text-stone-900
-            focus:ring-stone-400
-            disabled:hover:bg-transparent disabled:text-stone-400
-            `;
-            break;
-        case 'danger-outline':
-            variantStyles = `
-            bg-transparent text-red-600 border-red-300
-            hover:bg-red-50 hover:border-red-400 hover:text-red-700
-            focus:ring-red-400
-            disabled:hover:bg-transparent disabled:text-red-600/60 disabled:border-red-300/60
-            `;
-            break;
-        case 'blue':
-            variantStyles = `
-            bg-blue-700 text-white border-blue-700
-            hover:bg-blue-800 hover:border-blue-800
-            focus:ring-blue-500
-            disabled:hover:bg-blue-700 disabled:hover:border-blue-700
-            `;
-            break;
-        case 'sage':
-            variantStyles = `
-            bg-[#87947A] text-white border-[#87947A]
-            hover:bg-[#767F6B] hover:border-[#767F6B]
-            focus:ring-[#87947A]
-            disabled:hover:bg-[#87947A] disabled:hover:border-[#87947A]
-            `;
-            break;
-        case 'taupe':
-            variantStyles = `
-            bg-[#8B806E] text-white border-[#8B806E]
-            hover:bg-[#7A7060] hover:border-[#7A7060]
-            focus:ring-[#8B806E]
-            disabled:hover:bg-[#8B806E] disabled:hover:border-[#8B806E]
-            `;
-            break;
 
+    const combinedClassName = `${base} ${VARIANTS[variant] ?? VARIANTS.primary} ${SIZES[size] ?? SIZES.md} ${className ?? ''}`
+        .replace(/\s+/g, ' ')
+        .trim();
 
-        default:
-            variantStyles = `
-            bg-transparent text-secondary text-bold 
-            hover:bg-secondary hover:text-white
-            focus:ring-secondary
-            `;
-    }
-    let sizeStyles: string;
-    switch (size) {
-        case 'sm':
-            sizeStyles = 'px-3 py-1.5 text-sm';
-            break;
-        case 'md':
-            sizeStyles = 'px-4 py-2 text-base';
-            break;
-        case 'lg':
-            sizeStyles = 'px-6 py-3 text-lg';
-            break;
-        default:
-            sizeStyles = 'px-4 py-2 text-base';
-
-    }
-    const combinedClassName: string = `
-    ${baseStyles}
-    ${variantStyles}
-    ${sizeStyles}
-    ${className || ''}
-    `.replace(/\s+/g, ' ').trim();
     return (
         <button
             type="button"
             className={combinedClassName}
-            disabled={disabled}
+            disabled={disabled || loading}
+            aria-busy={loading || undefined}
             {...props}
         >
+            {loading && <Spinner />}
             {children}
         </button>
-    )
-}
+    );
+};
 
 export default Button;

@@ -15,6 +15,7 @@ import type {
 } from "../../types/brand";
 
 import Button from "../../components/Button";
+
 import AddMemberForm from "../../components/shopadmin/admin/AddMemberForm";
 import MemberTable from "../../components/shopadmin/admin/MemberTable";
 import ConfirmRemoveModal from "../../components/shopadmin/admin/ConfirmRemoveModal";
@@ -286,12 +287,11 @@ export default function ShopAdminManagement() {
           <div className="bg-white rounded-xl p-8 text-center">
             <p className="text-red-600 mb-4">{error}</p>
 
-            <button
+            <Button variant="outline" size="sm"
               onClick={() => fetchMembers({ force: true, showSkeleton: true })}
-              className="text-blue-700 font-medium hover:underline"
             >
               ลองอีกครั้ง
-            </button>
+            </Button>
           </div>
         ) : (
           <MemberTable

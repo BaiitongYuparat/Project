@@ -9,6 +9,8 @@ import { logout } from "../../store/userSlice";
 import { clearUserData } from "../../store/tryonSlice";
 import { deleteMyAccount } from "../../services/userService";
 
+import Button from "../Button";
+
 const CONFIRM_TEXT = "ลบบัญชี";
 
 // ปุ่ม + modal ยืนยันให้ shopper ลบบัญชีของตัวเอง (ลบข้อมูลทั้งหมด กู้คืนไม่ได้)
@@ -54,14 +56,15 @@ export default function DeleteAccount() {
         <p className="mt-1 text-xs leading-relaxed text-red-600/80">
           ลบบัญชีและข้อมูลทั้งหมดของคุณอย่างถาวร
         </p>
-        <button
-          type="button"
+        <Button
+          variant="danger"
+          size="md"
+          className="mt-3 w-full"
           onClick={() => setOpen(true)}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700"
         >
           <IonIcon icon={trashOutline} className="text-base" />
           ลบบัญชี
-        </button>
+        </Button>
       </div>
 
       {open && (
@@ -105,22 +108,22 @@ export default function DeleteAccount() {
             {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="md"
                 onClick={close}
                 disabled={loading}
-                className="rounded-lg px-4 py-2 text-sm text-[#928474] hover:bg-[#F7F4EE] disabled:opacity-50"
               >
                 ยกเลิก
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="delete"
+                size="md"
                 onClick={handleDelete}
                 disabled={confirmText.trim() !== CONFIRM_TEXT || loading}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? "กำลังลบ..." : "ลบบัญชีถาวร"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

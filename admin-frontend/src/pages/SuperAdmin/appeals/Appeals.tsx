@@ -8,6 +8,7 @@ import type { Appeal, AppealStatus } from "../../../types/appeal";
 import { fetchPendingCounts } from "../../../store/pendingRequestsSlice";
 import type { AppDispatch } from "../../../store/store";
 import Button from "../../../components/Button";
+
 import { IonIcon } from "@ionic/react";
 import {
     closeOutline,
@@ -277,9 +278,9 @@ export default function Appeals() {
                 {!loading && error && (
                     <div className="border-t border-stone-200 px-4 py-10 text-center text-red-600">
                         {error}{" "}
-                        <button type="button" onClick={fetchAppeals} className="text-stone-700 underline">
+                        <Button variant="outline" size="sm" className="ml-2" onClick={fetchAppeals}>
                             ลองใหม่
-                        </button>
+                        </Button>
                     </div>
                 )}
 

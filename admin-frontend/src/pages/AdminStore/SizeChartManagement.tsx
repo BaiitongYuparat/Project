@@ -145,14 +145,15 @@ export default function SizeChartManagement() {
               สร้างตารางไซส์แรกเพื่อใช้กับสินค้าของร้านคุณ
             </p>
 
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="md"
+              className="mt-5"
               onClick={() => navigate("new")}
-              className="mt-5 flex items-center gap-2 rounded-lg bg-[#3B2C25] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#2A201B]"
             >
               <IonIcon icon={addOutline} />
               สร้างตารางแรกของคุณ
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -233,8 +234,9 @@ export default function SizeChartManagement() {
                     แก้ไข
                   </Link>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={() => handleDelete(chart)}
                     disabled={!!chart.product_count}
                     title={
@@ -242,11 +244,10 @@ export default function SizeChartManagement() {
                         ? "ห้ามลบตารางที่มีสินค้าใช้อ้างอิงอยู่"
                         : undefined
                     }
-                    className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                   >
                     <IonIcon icon={trashOutline} className="text-sm" />
                     ลบ
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}

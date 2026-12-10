@@ -23,9 +23,12 @@ import {
   heartOutline,
   imageOutline,
   searchOutline,
-  alertCircleOutline
+  alertCircleOutline,
+  swapVerticalOutline,
 } from "ionicons/icons";
 import HeroBannerCarousel from "../../../components/shop/HeroBannerCarousel";
+
+import Button from "../../../components/Button";
 
 // แปล label ภาษาไทยของ category — ค่าที่ไม่อยู่ในลิสต์จะแสดงค่าดิบจาก DB
 const categoryLabels: Record<string, string> = {
@@ -55,6 +58,16 @@ const genders = [
   { value: "MALE", label: "ชาย" },
   { value: "FEMALE", label: "หญิง" },
 ];
+
+// สไตล์ชิปตัวกรอง — โทนเดียวกับ Button (primary / outline)
+const chipBase =
+  "h-9 shrink-0 rounded-full px-4 text-sm transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary/30";
+const chipActive =
+  "bg-gradient-to-b from-[#4F3D34] to-secondary font-medium text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.18),inset_0_1px_0_rgba(255,255,255,0.14)]";
+const chipIdle =
+  "bg-white text-secondary/70 ring-1 ring-inset ring-secondary/10 hover:text-secondary hover:ring-secondary/25";
+const selectClass =
+  "h-10 w-full cursor-pointer appearance-none rounded-full border-0 bg-white pl-10 pr-9 text-sm text-secondary outline-none ring-1 ring-inset ring-secondary/10 transition hover:ring-secondary/25 focus:ring-2 focus:ring-secondary/30";
 
 export default function ShopPage() {
   const [shops, setShops] = useState<Shop[]>([]);
@@ -295,13 +308,13 @@ export default function ShopPage() {
               {error} กรุณาลองใหม่อีกครั้ง
             </p>
 
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="md"
               onClick={handleRetry}
-              className="rounded-full bg-secondary px-6 py-2.5 text-sm font-medium text-white transition hover:bg-secondary/90"
             >
               ลองใหม่
-            </button>
+            </Button>
           </div>
         </div>
       </main>
@@ -315,10 +328,10 @@ export default function ShopPage() {
 
         {/* Search toolbar */}
         <section className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
+          <div className="group relative min-w-0 flex-1">
             <IonIcon
               icon={searchOutline}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg text-secondary/50"
+              className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-lg text-secondary/40 transition-colors group-focus-within:text-secondary"
             />
 
             <input
@@ -326,7 +339,7 @@ export default function ShopPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า สไตล์ หรือสิ่งที่ชอบ"
-              className="w-full rounded-full border border-[#DCC3B3] bg-white py-3 pl-11 pr-10 text-sm outline-none transition placeholder:text-secondary/50 focus:border-secondary"
+              className="h-12 w-full rounded-full border-0 bg-white pl-12 pr-11 text-sm text-secondary shadow-[0_1px_2px_rgba(59,44,37,0.06),0_8px_24px_-12px_rgba(59,44,37,0.18)] outline-none ring-1 ring-inset ring-secondary/10 transition placeholder:text-secondary/40 hover:ring-secondary/20 focus:ring-2 focus:ring-secondary/30"
             />
 
             {search && (
@@ -334,7 +347,7 @@ export default function ShopPage() {
                 type="button"
                 aria-label="ล้างคำค้นหา"
                 onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-secondary/50 transition hover:bg-primary hover:text-secondary"
+                className="absolute right-4 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-secondary/50 transition hover:bg-primary hover:text-secondary"
               >
                 <IonIcon icon={closeCircleOutline} />
               </button>
@@ -342,27 +355,33 @@ export default function ShopPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#DCC3B3] bg-primary px-6 py-3 text-sm font-medium text-secondary transition hover:bg-[#E8CEBD] lg:flex-none"
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1 lg:flex-none"
             >
-              <IonIcon icon={imageOutline} className="text-base" />
+              <IonIcon icon={imageOutline} className="text-lg" />
               ค้นหาด้วยรูป
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1 lg:flex-none"
               onClick={() => navigate("/my-outfit")}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#DCC3B3] bg-primary px-6 py-3 text-sm font-medium text-secondary transition hover:bg-[#E8CEBD] lg:flex-none"
             >
-              <IonIcon icon={heartOutline} className="text-base" />
-              รายการโปรด ({favorites.length})
-            </button>
+              <IonIcon icon={heartOutline} className="text-lg" />
+              รายการโปรด
+              <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 text-[11px] font-semibold leading-none text-[#F7F1E6]">
+                {favorites.length}
+              </span>
+            </Button>
           </div>
         </section>
 
         {/* Filter card */}
-        <section className="mb-6 rounded-2xl border border-[#DCC3B3] bg-primary p-4 md:p-5">
+        <section className="mb-8 rounded-[28px] bg-white/80 p-4 shadow-[0_1px_2px_rgba(59,44,37,0.05),0_12px_32px_-16px_rgba(59,44,37,0.22)] ring-1 ring-secondary/[0.07] backdrop-blur md:p-6">
+          <p className="mb-3 text-xs font-medium text-secondary/50">หมวดหมู่</p>
           {/* Category chips — เลื่อนแนวนอนได้บนมือถือ */}
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-x-visible">
             {availableCategories.map((value) => (
@@ -370,36 +389,40 @@ export default function ShopPage() {
                 key={value}
                 type="button"
                 onClick={() => setSelectedCategory(value)}
-                className={`shrink-0 rounded-full border px-4 py-2 text-sm transition ${selectedCategory === value
-                  ? "border-secondary bg-secondary text-white"
-                  : "border-[#DCC3B3] bg-white text-secondary hover:bg-primary"
-                  }`}
+                aria-pressed={selectedCategory === value}
+                className={`${chipBase} ${selectedCategory === value ? chipActive : chipIdle}`}
               >
                 {value === "all" ? "ทั้งหมด" : categoryLabel(value)}
               </button>
             ))}
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 border-t border-[#E2CDBB] pt-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Gender chips */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-medium text-secondary/60">
-                เพศ
-              </span>
+          <div className="mt-5 flex flex-col gap-4 border-t border-secondary/[0.08] pt-5 lg:flex-row lg:items-center lg:justify-between">
+            {/* Gender — segmented control */}
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-medium text-secondary/50">เพศ</span>
+
+              <div
+                role="group"
+                aria-label="กรองตามเพศ"
+                className="inline-flex rounded-full bg-primary/70 p-1 ring-1 ring-inset ring-secondary/[0.06]"
+              >
 
               {genders.map((gender) => (
                 <button
                   key={gender.value}
                   type="button"
                   onClick={() => setSelectedGender(gender.value)}
-                  className={`rounded-full border px-4 py-2 text-sm transition ${selectedGender === gender.value
-                    ? "border-secondary bg-secondary text-white"
-                    : "border-[#DCC3B3] bg-white text-secondary hover:bg-primary"
+                  aria-pressed={selectedGender === gender.value}
+                  className={`h-8 rounded-full px-5 text-sm transition-all duration-200 ${selectedGender === gender.value
+                    ? "bg-white font-medium text-secondary shadow-[0_1px_3px_rgba(59,44,37,0.15)]"
+                    : "text-secondary/60 hover:text-secondary"
                     }`}
                 >
                   {gender.label}
                 </button>
               ))}
+              </div>
             </div>
 
             {/* Shop + Sort */}
@@ -415,7 +438,7 @@ export default function ShopPage() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   aria-label="เรียงสินค้าตาม"
-                  className="w-full appearance-none rounded-full border border-[#DCC3B3] bg-white py-2.5 pl-4 pr-9 text-sm text-secondary outline-none transition focus:border-secondary sm:w-auto"
+                  className={`${selectClass} sm:w-44`}
                 >
                   <option value="recommended">แนะนำ</option>
                   <option value="price-low">ราคาต่ำไปสูง</option>
@@ -424,8 +447,12 @@ export default function ShopPage() {
                 </select>
 
                 <IonIcon
+                  icon={swapVerticalOutline}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-secondary/50"
+                />
+                <IonIcon
                   icon={chevronDownOutline}
-                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-secondary/60"
+                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-secondary/50"
                 />
               </div>
             </div>
@@ -464,13 +491,14 @@ export default function ShopPage() {
               </button>
             ))}
 
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-1"
               onClick={clearFilters}
-              className="ml-1 text-xs font-medium text-[#C2645A] underline-offset-2 transition hover:underline"
             >
               ล้างทั้งหมด
-            </button>
+            </Button>
           </div>
         )}
 
@@ -497,13 +525,14 @@ export default function ShopPage() {
             </p>
 
             {hasActiveFilters && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
+                className="mt-5"
                 onClick={clearFilters}
-                className="mt-5 rounded-full bg-secondary px-6 py-2.5 text-sm font-medium text-white transition hover:bg-secondary/90"
               >
                 ล้างตัวกรองทั้งหมด
-              </button>
+              </Button>
             )}
           </div>
         )}

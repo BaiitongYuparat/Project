@@ -22,6 +22,8 @@ import { categoryLabel, genderLabel } from "../../../components/shop/detail/labe
 import { useFavorites } from "../../../context/useFavorites";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
 
+import Button from "../../../components/Button";
+
 // ราคาอาจถูกส่งมาเป็น string (Prisma Decimal) — แปลงเป็นตัวเลขก่อนฟอร์แมต
 const formatPrice = (price?: number | string | null) => {
 const value = Number(price);
@@ -269,22 +271,14 @@ if (error || !product) {
 
           <div className="flex flex-wrap justify-center gap-3">
             {error && (
-              <button
-                type="button"
-                onClick={handleRetry}
-                className={`rounded-full bg-[#3E2C25] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#5A443A] ${focusRing}`}
-              >
+              <Button variant="primary" onClick={handleRetry}>
                 ลองใหม่อีกครั้ง
-              </button>
+              </Button>
             )}
 
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className={`rounded-full border border-[#DCC3B3] bg-[#FAF5EF] px-6 py-2.5 text-sm font-medium text-[#49352D] transition hover:bg-[#EFE3D6] ${focusRing}`}
-            >
+            <Button variant="secondary" onClick={() => navigate("/")}>
               กลับหน้าหลัก
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -306,16 +300,12 @@ return (
         aria-label="Breadcrumb"
         className="mb-7 flex flex-wrap items-center justify-between gap-4"
       >
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className={`group inline-flex items-center gap-2 rounded-full border border-[#DCC3B3] bg-white/90 px-4 py-2 text-sm font-medium text-[#49352D] shadow-sm backdrop-blur transition hover:border-[#3E2C25]/40 hover:bg-[#F4EAE0] ${focusRing}`}
-        >
+        <Button variant="outline" size="sm" className="group" onClick={() => navigate(-1)}>
           <span className="transition-transform duration-200 group-hover:-translate-x-0.5">
             <ArrowLeftIcon />
           </span>
           ย้อนกลับ
-        </button>
+        </Button>
 
         <ol className="hidden items-center gap-2 text-xs text-[#947D6D] sm:flex">
           <li>

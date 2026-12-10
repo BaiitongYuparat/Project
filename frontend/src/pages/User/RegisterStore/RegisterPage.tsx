@@ -172,16 +172,15 @@ export default function RegisterPage() {
 
 
             </form>
-             <button
-                type="button"
+             <Button
+                variant="ghost"
+                size="md"
+                className="mt-6"
                 onClick={() => navigate(-1)}
-                className="mt-6 inline-flex items-center gap-2 rounded-full
-                px-4 py-2 text-sm font-medium text-[#806B5E]
-                transition-all hover:bg-[#F3E1D4] hover:text-[#49352D]"
             >
                 <span className="text-lg">←</span>
                 ย้อนกลับ
-            </button>
+            </Button>
             {showSuccess && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
                     <div
