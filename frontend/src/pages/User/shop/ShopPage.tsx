@@ -115,10 +115,11 @@ export default function ShopPage() {
 
       const keyword = search.trim().toLowerCase();
 
+      // shop_name/description อาจไม่มีใน response ของ backend → กันไม่ให้ค้นหาแล้วหน้าพัง
       const matchSearch =
         !keyword ||
-        product.name.toLowerCase().includes(keyword) ||
-        product.shop_name.toLowerCase().includes(keyword) ||
+        product.name?.toLowerCase().includes(keyword) ||
+        product.shop_name?.toLowerCase().includes(keyword) ||
         product.description?.toLowerCase().includes(keyword);
 
       return matchShop && matchCategory && matchGender && matchSearch;

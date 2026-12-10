@@ -3,12 +3,12 @@ import bodyReducer from "./bodySlice";
 import userReducer from "./userSlice";
 import uiReducer from './uiSlice'
 import bodyTypeReducer from './bodyTypeSlice';
-import tryonReducer, { type TryOnState } from './tryonSlice';
+import tryonReducer, { initialState as initialTryOn, type TryOnState } from './tryonSlice';
 
 // เก็บ tryon slice ลง localStorage เพื่อคงสถานะหลัง refresh / ลุคที่บันทึกไว้
 const TRYON_STORAGE_KEY = 'vto:tryon:v1';
 
-const loadTryOn = (): TryOnState | undefined => {
+const loadTryOn = (): TryOnState => {
   try {
     const parsed = JSON.parse(localStorage.getItem(TRYON_STORAGE_KEY) ?? 'null');
     if (parsed && typeof parsed === 'object' && parsed.looksByUser && typeof parsed.looksByUser === 'object') {
@@ -17,7 +17,7 @@ const loadTryOn = (): TryOnState | undefined => {
   } catch {
     // อ่านไม่ได้/ข้อมูลเสีย → เริ่มใหม่
   }
-  return undefined;
+  return initialTryOn;
 };
 
 

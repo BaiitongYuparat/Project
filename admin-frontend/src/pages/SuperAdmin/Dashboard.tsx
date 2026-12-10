@@ -330,7 +330,7 @@ export default function Dashboard() {
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="ต้นทุน AI รวม"
-          value={formatUsd(data?.totals.cost ?? 0)}
+          value={formatThb(data?.totals.cost ?? 0)}
           valueClassName="text-[#8D6428]"
           hint="เฉพาะ Virtual Try-On · ไม่รวมค่า Gemini"
         />
