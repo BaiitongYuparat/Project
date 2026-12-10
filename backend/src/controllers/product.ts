@@ -465,8 +465,11 @@ export const createProductController = async (
     }
 
     // ตารางไซส์กลางของร้าน (สำคัญกว่า size_chart rows ถ้าส่งมาพร้อมกัน)
+    // หมวดที่ไม่ต้องมีตารางไซส์ (accessories) → ไม่สนตารางที่ส่งมา (เช่น ค้างจากหมวดก่อนหน้าในฟอร์ม)
     const parsedSizeChartId =
-      typeof size_chart_id === "string" && size_chart_id.trim()
+      requiresSizeChart(category.trim()) &&
+      typeof size_chart_id === "string" &&
+      size_chart_id.trim()
         ? size_chart_id.trim()
         : null;
 
@@ -579,10 +582,10 @@ export const createProductController = async (
       }
     }
 
-    // สินค้าชุด (set): ทุกสีต้องมีรูปด้านหน้าของ SET / TOP / BOTTOM ครบ
-    // (create บังคับเคร่งครัด — ชนิดรูปต้องระบุครบ เพราะ frontend wizard ส่ง pieces มาเสมอ)
+    // สินค้าชุด (set): ทุกสีต้องมีรูปด้านหน้าของ SET (รูปเต็มชุด) — TOP / BOTTOM เป็นรูปเสริม ไม่บังคับ
+    // (create บังคับเคร่งครัด — ชนิดรูปต้องระบุ เพราะ frontend wizard ส่ง pieces มาเสมอ)
     if (category.trim() === "set") {
-      const requiredPieces: PieceValue[] = ["SET", "TOP", "BOTTOM"];
+      const requiredPieces: PieceValue[] = ["SET"];
 
       for (const [colorIndex, color] of parsedColors.entries()) {
         const frontPieces = files
@@ -603,7 +606,7 @@ export const createProductController = async (
 
         if (missing.length > 0) {
           return res.status(400).json({
-            message: `สี "${color.name}" ต้องมีรูปด้านหน้าของทั้ง SET, TOP และ BOTTOM (ขาด: ${missing.join(", ")})`,
+            message: `สี "${color.name}" ต้องมีรูปด้านหน้าของ SET (รูปเต็มชุด) (ขาด: ${missing.join(", ")})`,
           });
         }
       }
@@ -640,7 +643,11 @@ export const createProductController = async (
       // อ้างอิงตารางกลาง = ไม่สร้างตารางเฉพาะตัว
       ...(parsedSizeChartId
         ? { size_chart_id: parsedSizeChartId }
-        : { size_chart: sizeChartRows ?? [] }),
+        : {
+            size_chart: requiresSizeChart(category.trim())
+              ? sizeChartRows ?? []
+              : [],
+          }),
       colors: colorsWithImages,
     });
 
@@ -836,7 +843,7 @@ export const updateProductController = async (
     }
 
     // ตารางไซส์กลาง (สำคัญกว่า size_chart rows ถ้าส่งมาพร้อมกัน)
-    const parsedSizeChartId =
+    const rawSizeChartId =
       typeof size_chart_id === "string" && size_chart_id.trim()
         ? size_chart_id.trim()
         : null;
@@ -851,6 +858,11 @@ export const updateProductController = async (
         effectiveCategory = existing.category;
       }
     }
+
+    // หมวดที่ไม่ต้องมีตารางไซส์ (accessories) → ไม่สนตารางที่ส่งมา (เช่น ค้างจากหมวดก่อนหน้าในฟอร์ม)
+    const skipSizeChart =
+      !!effectiveCategory && !requiresSizeChart(effectiveCategory);
+    const parsedSizeChartId = skipSizeChart ? null : rawSizeChartId;
 
     if (
       effectiveCategory &&
@@ -1030,7 +1042,7 @@ export const updateProductController = async (
       }
     }
 
-    // สินค้าชุด (set): ตรวจสถานะรวมหลังบันทึกว่าทุกสีมีรูปด้านหน้าของ SET / TOP / BOTTOM ครบ
+    // สินค้าชุด (set): ตรวจสถานะรวมหลังบันทึกว่าทุกสีมีรูปเต็มชุดด้านหน้า (SET) — TOP / BOTTOM ไม่บังคับ
     // (รูปเดิมที่ยังไม่ระบุชนิด piece = null นับเป็นตัวรองทุกชนิด เพื่อไม่บล็อกสินค้าเก่าที่แก้ไข)
     if (effectiveCategory === "set") {
       const existingProduct = await getProductById(brandId, id);
@@ -1038,7 +1050,7 @@ export const updateProductController = async (
       if (existingProduct) {
         type SetColorCheck = { name: string; pieces: (PieceValue | null)[] };
 
-        const requiredPieces: PieceValue[] = ["SET", "TOP", "BOTTOM"];
+        const requiredPieces: PieceValue[] = ["SET"];
 
         // รูปเดิมของแต่ละสี (หักรูปที่ขอลบ) — เฉพาะสีที่ยังไม่ถูกลบ
         const frontPiecesByColorId = new Map<string, (PieceValue | null)[]>();
@@ -1116,7 +1128,7 @@ export const updateProductController = async (
 
           if (missing.length > 0) {
             return res.status(400).json({
-              message: `สี "${color.name}" ต้องมีรูปด้านหน้าของทั้ง SET, TOP และ BOTTOM (ขาด: ${missing.join(", ")})`,
+              message: `สี "${color.name}" ต้องมีรูปด้านหน้าของ SET (รูปเต็มชุด) (ขาด: ${missing.join(", ")})`,
             });
           }
         }
@@ -1194,7 +1206,7 @@ export const updateProductController = async (
         removeImageIds,
         removeColorIds: parsedRemoveColorIds,
         ...(sizeChartRows !== undefined && {
-          size_chart: sizeChartRows,
+          size_chart: skipSizeChart ? [] : sizeChartRows,
         }),
       }
     );

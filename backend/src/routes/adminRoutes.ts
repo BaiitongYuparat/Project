@@ -15,12 +15,14 @@ import {
   getAdminProductStatsController,
 } from "../controllers/product";
 import { deleteUser , updateUserStatus , getUsers } from "../controllers/user";
+import { getTryOnConfigAdmin, updateTryOnConfigAdmin } from "../controllers/tryon";
 import { getAppeals, decideAppeal } from "../controllers/appeal";
 import { getAiReports, updateAiReportStatus } from "../controllers/aiReport";
 import {
   getOwnerTransferRequests,
   decideOwnerTransferRequest,
 } from "../controllers/ownerTransfer";
+import { getDashboard } from "../controllers/dashboard";
 import {
   getPromptsController,
   getPromptController,
@@ -42,12 +44,19 @@ const router = Router();
 // ทุก Route ต้องเป็น Super Admin (session ฝั่ง Admin — cookie admin_token)
 router.use(adminAuthMiddleware, requireSuperAdmin);
 
+// Dashboard (ภาพรวมแพลตฟอร์ม)
+router.get("/dashboard", getDashboard);
+
 // Brand Management
 router.get("/brands", getBrands);
 router.get("/brands/members", getAllBrandMembers);
 router.get("/brands/:id", getBrandById);
 router.put("/brands/:id/status", updateBrandStatus);
 router.delete("/brands/:id", deleteBrand);
+
+// AI config (try-on provider / prompt)
+router.get("/ai-config/tryon", getTryOnConfigAdmin);
+router.put("/ai-config/tryon", updateTryOnConfigAdmin);
 
 // Model Management
 router.get("/models", getModels);

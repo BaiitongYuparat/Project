@@ -28,7 +28,7 @@ export default function BodyForm({
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<BodyFormValues>({
     defaultValues: {
       height: initialData?.height ?? undefined,
@@ -39,15 +39,20 @@ export default function BodyForm({
     },
   });
 
+  // body ใน store ถูกโหลดซ้ำได้ (AppContent / BodyPage) และได้ object ใหม่ทุกครั้ง
+  // → reset เฉพาะเมื่อค่าเปลี่ยนจริง และไม่ทับสิ่งที่ผู้ใช้กำลังพิมพ์
+  const { height, weight, chest, waist, hips } = initialData ?? {};
+
   useEffect(() => {
+    if (isDirty) return;
     reset({
-      height: initialData?.height ?? undefined,
-      weight: initialData?.weight ?? undefined,
-      chest: initialData?.chest ?? null,
-      waist: initialData?.waist ?? null,
-      hips: initialData?.hips ?? null,
+      height: height ?? undefined,
+      weight: weight ?? undefined,
+      chest: chest ?? null,
+      waist: waist ?? null,
+      hips: hips ?? null,
     });
-  }, [initialData, reset]);
+  }, [height, weight, chest, waist, hips, isDirty, reset]);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">

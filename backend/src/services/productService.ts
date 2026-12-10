@@ -11,6 +11,7 @@ export const publicProductImageSelect = {
     },
   select: {
     id: true,
+    color_id: true,
     s3_key: true,
     sort_order: true,
     piece: true,
@@ -19,6 +20,17 @@ export const publicProductImageSelect = {
   orderBy: [{ sort_order: "asc" }, { id: "asc" }],
   take: 10,
 } satisfies Prisma.ProductImageFindManyArgs;
+
+// สีของสินค้า + รูปต่อสี (หน้า Try-On ใช้เลือกสี) — แยก take ต่อสี ไม่ให้สีหลัง ๆ ถูกตัดทิ้ง
+const publicProductColorSelect = {
+  orderBy: { created_at: "asc" as const },
+  select: {
+    id: true,
+    name: true,
+    hex: true,
+    images: { ...publicProductImageSelect, take: 4 },
+  },
+};
 
 const shopProductImageSelect = {
   select: {
@@ -48,32 +60,37 @@ const shopProductColorSelect = {
   },
 };
 
-type PublicImage = { id: string; sort_order: number; image_url: string | null };
-
-const withImageUrls = async (
-  images: { id: string; s3_key: string; sort_order: number, }[]
-): Promise<PublicImage[]> => {
-   return Promise.all(
-    images.map(async ({ id, s3_key, sort_order }) => {
-      try {
-        return { id, sort_order, image_url: await getImageUrl(s3_key) };
-      } catch (error) {
-        console.error("Failed to build image url:", id, error);
-        return { id, sort_order, image_url: null };
-      }
-    })
-  );
-};
+type RawImage = { id: string; s3_key: string; sort_order: number };
 
 export const withProductImageUrls = async <
-  T extends { images: { id: string; s3_key: string; sort_order: number }[] }
+  I extends RawImage,
+  T extends { images: I[]; colors?: { images?: I[]; [key: string]: unknown }[] }
 >(
   products: T[]
 ) => {
+  // presign ครั้งเดียวต่อ s3_key — รูปเดียวกันอยู่ทั้งใน images และ colors[].images
+  const resolveUrl = createImageUrlResolver();
+  const toPublic = (images: I[]) =>
+    Promise.all(
+      images.map(async ({ s3_key, ...rest }) => ({
+        ...rest,
+        image_url: await resolveUrl(s3_key),
+      }))
+    );
+
   return Promise.all(
     products.map(async (product) => ({
       ...product,
-      images: await withImageUrls(product.images),
+      images: await toPublic(product.images),
+      ...(product.colors && {
+        colors: await Promise.all(
+          product.colors.map(async (color) =>
+            color.images
+              ? { ...color, images: await toPublic(color.images) }
+              : color
+          )
+        ),
+      }),
     }))
   );
 };
@@ -126,36 +143,43 @@ const assertOwnKeys = (brandId: string, images: { s3_key: string}[]) => {
 
 
 //------------------------------------------- Public (สำหรับลูกค้า)
+
+// เงื่อนไขสินค้าที่ลูกค้ามองเห็นได้ — ใช้ร่วมกันระหว่าง list ปกติกับรายการโปรด
+const PUBLIC_PRODUCT_WHERE = {
+  is_active: true,
+  brand: {
+    status: "APPROVED",
+  },
+  // สินค้าจะถูกแสดงหากมีอย่างน้อย 1 รูปผ่าน QC (แสดงเฉพาะรูปที่ PASSED)
+  images: {
+    some: { quality_status: "PASSED" },
+  },
+} satisfies Prisma.ProductWhereInput;
+
+const publicProductSelect = {
+  id: true,
+  brand_id: true,
+  name: true,
+  category: true,
+  gender: true,
+  price: true,
+  description: true,
+  created_at: true,
+  images: publicProductImageSelect,
+  colors: publicProductColorSelect,
+  brand: {
+    select: {
+      brand_name: true,
+      slug: true,
+    },
+  },
+} satisfies Prisma.ProductSelect;
+
 // ดึงสินค้าทั้งหมดที่ลูกค้าสามารถมองเห็นได้
 export const getPublicProducts = async () => {
   const products = await prisma.product.findMany({
-    where: {
-      is_active: true,
-      brand: {
-        status: "APPROVED",
-      },
-      // สินค้าจะถูกแสดงหากมีอย่างน้อย 1 รูปผ่าน QC (แสดงเฉพาะรูปที่ PASSED)
-      images: {
-        some: { quality_status: "PASSED" },
-      }
-    },
-    select: {
-      id: true,
-      brand_id: true,
-      name: true,
-      category: true,
-      gender: true,
-      price: true,
-      description: true,
-      created_at: true,
-      images: publicProductImageSelect,
-      brand: {
-        select: {
-          brand_name: true,
-          slug: true,
-        },
-      },
-    },
+    where: PUBLIC_PRODUCT_WHERE,
+    select: publicProductSelect,
     orderBy: [
       { created_at: "desc" },
       { id: "desc" },
@@ -168,6 +192,30 @@ export const getPublicProducts = async () => {
     ...product,
     shop_name: product.brand.brand_name,
   }));
+};
+
+// ตรวจว่าสินค้ายังมองเห็นได้จากฝั่งลูกค้าหรือไม่ (ใช้ตอนกดรายการโปรด)
+export const isPublicProductVisible = async (productId: string) => {
+  const product = await prisma.product.findFirst({
+    where: { id: productId, ...PUBLIC_PRODUCT_WHERE },
+    select: { id: true },
+  });
+
+  return !!product;
+};
+
+// ดึงรายการโปรดของผู้ใช้ (เรียงตามเวลาที่กดล่าสุด) — เฉพาะสินค้าที่ยังมองเห็นได้
+export const getFavoriteProducts = async (userId: string) => {
+  const favorites = await prisma.favorite.findMany({
+    where: {
+      user_id: userId,
+      product: PUBLIC_PRODUCT_WHERE,
+    },
+    orderBy: { created_at: "desc" },
+    select: { product: { select: publicProductSelect } },
+  });
+
+  return withProductImageUrls(favorites.map((favorite) => favorite.product));
 };
 
 // ดึงรายละเอียดสินค้า 1 รายการ (สำหรับหน้า ProductDetail ฝั่งลูกค้า)
