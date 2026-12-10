@@ -33,9 +33,9 @@ export default function BodyForm({
     defaultValues: {
       height: initialData?.height ?? undefined,
       weight: initialData?.weight ?? undefined,
-      chest: initialData?.chest ?? null,
-      waist: initialData?.waist ?? null,
-      hips: initialData?.hips ?? null,
+      chest: initialData?.chest ?? undefined,
+      waist: initialData?.waist ?? undefined,
+      hips: initialData?.hips ?? undefined,
     },
   });
 
@@ -48,9 +48,9 @@ export default function BodyForm({
     reset({
       height: height ?? undefined,
       weight: weight ?? undefined,
-      chest: chest ?? null,
-      waist: waist ?? null,
-      hips: hips ?? null,
+      chest: chest ?? undefined,
+      waist: waist ?? undefined,
+      hips: hips ?? undefined,
     });
   }, [height, weight, chest, waist, hips, isDirty, reset]);
 
@@ -136,7 +136,7 @@ export default function BodyForm({
       <Input
         label="รอบสะโพก"
         type="number"
-        placeholder="ไม่บังคับ"
+        placeholder="เช่น 34"
         suffix="นิ้ว"
         disabled={isLoading}
         {...register("hips", {
