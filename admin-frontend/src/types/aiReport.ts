@@ -17,7 +17,9 @@ export type AiReport = {
   title: string;
   message: string;
   page_url: string | null;
-  image_url: string | null; // presigned URL จาก backend
+  image_url: string | null; // ภาพหน้าจอแนบ (รายงานเก่า) — presigned URL จาก backend
+  try_on_log_id: string | null;
+  try_on_image_url: string | null; // ภาพที่ถูกรายงาน — presigned URL จาก backend
   status: AiReportStatus;
   admin_note: string | null;
   handled_by: string | null;

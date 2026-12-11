@@ -1,24 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { IonIcon } from "@ionic/react";
 import {
   alertCircleOutline,
   checkmarkCircleOutline,
   closeOutline,
-  imageOutline,
-  trashOutline,
 } from "ionicons/icons";
 
 import Button from "./Button";
 import type { RootState } from "../store/store";
-import { closeAiReport } from "../store/uiSlice";
+import { closeAiReport, markTryOnReported } from "../store/uiSlice";
 import { submitAiReport } from "../services/aiReportService";
+import { getTryOn, listReportableTryOns, type ReportableTryOn } from "../services/tryonService";
 
 // Modal แจ้งภาพที่ AI สร้างผิดพลาด — เปิดจากเมนูโปรไฟล์ (Navbar)
-// shopper อธิบายปัญหา + แนบภาพหน้าจอ → แอดมินตรวจสอบ → อนุมัติแล้วคืนโควตา gen รูป 1 รูป (ถ้าเปิดจากปุ่ม "รายงานภาพนี้")
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+// shopper เลือกภาพที่ผิดพลาด + อธิบายปัญหา → แอดมินตรวจสอบ → อนุมัติแล้วคืนโควตา gen รูป 1 รูป
 
 const inputClass =
   "w-full rounded-xl border border-secondary/20 bg-white px-3 py-2.5 text-sm text-secondary placeholder:text-secondary/40 focus:outline-none focus:ring-2 focus:ring-primary";
@@ -41,26 +38,38 @@ const getErrorResponse = (
 
 function AIReportDialog() {
   const dispatch = useDispatch();
-  const tryOnId = useSelector((state: RootState) => state.ui.aiReportTryOnId);
+  const presetTryOnId = useSelector((state: RootState) => state.ui.aiReportTryOnId);
+
+  // ภาพที่รายงาน: เปิดจากปุ่มใต้ผลลัพธ์ = ผูกไว้แล้ว (อ่านอย่างเดียว) / เปิดจาก Navbar = ให้ผู้ใช้เลือก
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [options, setOptions] = useState<ReportableTryOn[]>([]);
+  const [presetImage, setPresetImage] = useState<string | null>(null);
+  const [imagesLoading, setImagesLoading] = useState(true);
+  const [imagesError, setImagesError] = useState(false);
+  const tryOnId = presetTryOnId ?? pickedId;
+
+  useEffect(() => {
+    let cancelled = false;
+    const request = presetTryOnId
+      ? getTryOn(presetTryOnId).then((job) => setPresetImage(job.image_url))
+      : listReportableTryOns().then(setOptions);
+    request
+      .catch((err) => {
+        console.error("Failed to load report images:", err);
+        if (!cancelled) setImagesError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setImagesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [presetTryOnId]);
 
   const [message, setMessage] = useState("");
-  const [image, setImage] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // preview ภาพที่เลือก — สร้าง object URL ใหม่เมื่อไฟล์เปลี่ยน และคืน memory ตอน unmount
-  const previewUrl = useMemo(
-    () => (image ? URL.createObjectURL(image) : null),
-    [image]
-  );
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
 
   const close = () => {
     if (submitting) return;
@@ -77,26 +86,14 @@ function AIReportDialog() {
   }, [submitting, dispatch]);
 
   const messageLength = message.trim().length;
-  const canSubmit = !submitting && messageLength >= 10 && messageLength <= 2000;
-
-  const handlePickImage = (file: File | null) => {
-    setError(null);
-    if (!file) {
-      setImage(null);
-      return;
-    }
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      setError("แนบได้เฉพาะไฟล์ JPG, PNG หรือ WEBP");
-      return;
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError("ไฟล์ภาพต้องมีขนาดไม่เกิน 5 MB");
-      return;
-    }
-    setImage(file);
-  };
+  const canSubmit =
+    !submitting && !!tryOnId && messageLength >= 10 && messageLength <= 2000;
 
   const handleSubmit = async () => {
+    if (!tryOnId) {
+      setError("กรุณาเลือกภาพที่ต้องการรายงาน");
+      return;
+    }
     if (!canSubmit) {
       setError("กรุณาอธิบายปัญหาอย่างน้อย 10 ตัวอักษร");
       return;
@@ -108,9 +105,9 @@ function AIReportDialog() {
       await submitAiReport({
         message: message.trim(),
         page_url: window.location.pathname,
-        try_on_log_id: tryOnId ?? undefined,
-        image: image ?? undefined,
+        try_on_log_id: tryOnId,
       });
+      if (tryOnId) dispatch(markTryOnReported(tryOnId));
       setSubmitted(true);
     } catch (err: unknown) {
       const resp = getErrorResponse(err);
@@ -183,6 +180,60 @@ function AIReportDialog() {
         ) : (
           <>
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+              {/* ภาพที่ต้องการรายงาน */}
+              <div>
+                <p className="mb-1 text-sm font-medium text-secondary">
+                  ภาพที่ต้องการรายงาน <span className="text-red-500">*</span>
+                </p>
+                {imagesLoading ? (
+                  <p className="text-sm text-secondary/50">กำลังโหลดภาพ...</p>
+                ) : imagesError ? (
+                  <p className="text-sm text-red-600">โหลดภาพไม่สำเร็จ กรุณาปิดแล้วลองใหม่</p>
+                ) : presetTryOnId ? (
+                  presetImage ? (
+                    <img
+                      src={presetImage}
+                      alt="ภาพที่รายงาน"
+                      className="h-32 w-24 rounded-lg border border-secondary/20 object-cover"
+                    />
+                  ) : (
+                    <p className="text-sm text-secondary/60">ไม่พบภาพที่รายงาน</p>
+                  )
+                ) : options.length === 0 ? (
+                  <p className="rounded-xl bg-secondary/5 px-3 py-3 text-sm text-secondary/70">
+                    ยังไม่มีภาพที่รายงานได้ในวันนี้ — รายงานได้เฉพาะภาพที่สร้างวันนี้
+                    และยังไม่ได้รับโควตาคืน
+                  </p>
+                ) : (
+                  <>
+                    <p className="mb-2 text-xs text-secondary/50">
+                      เลือกภาพที่ AI สร้างผิดพลาด 1 ภาพ (เฉพาะภาพที่สร้างวันนี้)
+                    </p>
+                    <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="เลือกภาพที่ต้องการรายงาน">
+                      {options.map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={pickedId === o.id}
+                          onClick={() => setPickedId(o.id)}
+                          className={`overflow-hidden rounded-lg border-2 transition-colors ${
+                            pickedId === o.id
+                              ? "border-secondary"
+                              : "border-transparent hover:border-secondary/30"
+                          }`}
+                        >
+                          <img src={o.image_url} alt="ภาพผลลัพธ์" className="aspect-[3/4] w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                    {!pickedId && (
+                      <p className="mt-2 text-xs text-red-600">กรุณาเลือกภาพที่ต้องการรายงาน</p>
+                    )}
+                  </>
+                )}
+              </div>
+
               {/* รายละเอียด */}
               <div>
                 <label
@@ -204,63 +255,6 @@ function AIReportDialog() {
                   {messageLength}/2000
                 </p>
               </div>
-
-              {/* แนบภาพ */}
-              <div>
-                <p className="mb-1 text-sm font-medium text-secondary">
-                  ภาพหน้าจอประกอบ{" "}
-                  <span className="font-normal text-secondary/40">(ไม่บังคับ)</span>
-                </p>
-
-                {image && previewUrl ? (
-                  <div className="flex items-center gap-3 rounded-xl border border-secondary/20 bg-primary/30 p-3">
-                    <img
-                      src={previewUrl}
-                      alt="ภาพที่แนบ"
-                      className="h-14 w-14 shrink-0 rounded-lg object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-secondary">{image.name}</p>
-                      <p className="text-xs text-secondary/50">
-                        {(image.size / (1024 * 1024)).toFixed(2)} MB
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImage(null);
-                        if (fileInputRef.current) fileInputRef.current.value = "";
-                      }}
-                      aria-label="ลบภาพที่แนบ"
-                      className="rounded-lg p-2 text-lg text-secondary/60 transition-colors hover:bg-red-50 hover:text-red-600"
-                    >
-                      <IonIcon icon={trashOutline} />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <input
-                      ref={fileInputRef}
-                      id="ai-report-input-image"
-                      type="file"
-                      accept={ALLOWED_IMAGE_TYPES.join(",")}
-                      onChange={(e) =>
-                        handlePickImage(e.target.files?.[0] ?? null)
-                      }
-                      className="sr-only"
-                    />
-                    <label
-                      htmlFor="ai-report-input-image"
-                      className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-secondary/30 bg-white px-3 py-4 text-sm text-secondary/60 transition-colors hover:border-secondary/60 hover:bg-secondary/5"
-                    >
-                      <IonIcon icon={imageOutline} className="text-lg" />
-                      แนบภาพหน้าจอ (JPG, PNG, WEBP · ไม่เกิน 5 MB)
-                    </label>
-                  </>
-                )}
-              </div>
-
-            
 
               {error && (
                 <p className="text-sm text-red-600" role="alert">
@@ -299,5 +293,6 @@ function AIReportDialog() {
 export default function AIReportModal() {
   const open = useSelector((state: RootState) => state.ui.isAiReportOpen);
   if (!open) return null;
-  return <AIReportDialog />;
+  // render ที่ document.body — ไม่ให้ติด stacking context ของ Navbar (z-50) จนไปอยู่หลัง modal อื่น เช่น ประวัติการลอง
+  return createPortal(<AIReportDialog />, document.body);
 }

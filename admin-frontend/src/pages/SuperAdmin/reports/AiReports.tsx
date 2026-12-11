@@ -338,7 +338,7 @@ export default function AiReports() {
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <StatusBadge status={report.status} />
-                      {report.image_url && (
+                      {(report.try_on_image_url || report.image_url) && (
                         <span className="text-xs text-sand-400">มีภาพแนบ</span>
                       )}
                     </div>
@@ -395,7 +395,7 @@ export default function AiReports() {
                       </td>
                       <td className="max-w-xs px-4 py-4">
                         <p className="truncate text-sand-700">{report.message}</p>
-                        {report.image_url && (
+                        {(report.try_on_image_url || report.image_url) && (
                           <p className="mt-0.5 text-xs text-sand-400">มีภาพแนบ</p>
                         )}
                       </td>
@@ -518,6 +518,33 @@ export default function AiReports() {
                   {selected.message}
                 </p>
               </div>
+
+              {selected.try_on_image_url ? (
+                <div className="mt-4">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-sand-400">
+                    ภาพที่ถูกรายงาน
+                  </p>
+                  <a
+                    href={selected.try_on_image_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block overflow-hidden rounded-xl bg-sand-50 ring-1 ring-sand-200"
+                  >
+                    <img
+                      src={selected.try_on_image_url}
+                      alt="ภาพที่ผู้ใช้รายงาน"
+                      className="max-h-80 w-full object-contain"
+                    />
+                  </a>
+                  <p className="mt-1 text-xs text-sand-400">
+                    คลิกที่ภาพเพื่อเปิดขนาดเต็ม (ลิงก์หมดอายุใน 24 ชั่วโมง)
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-4 text-xs text-sand-400">
+                  รายงานนี้ไม่มีภาพผลลัพธ์ที่ผูกไว้ (รายงานเก่าหรือภาพถูกลบแล้ว)
+                </p>
+              )}
 
               {selected.image_url && (
                 <div className="mt-4">

@@ -23,6 +23,8 @@ const uiSlice = createSlice({
     aiReportTryOnId: null as string | null,
     // คำร้องล่าสุดของบัญชีที่ถูกระงับ (จาก response ตอน login) — ใช้แสดงแจ้งเตือนบน SuspendedAppealModal
     latestAppeal: null as AppealSummary | null,
+    // ภาพ try-on ที่เพิ่งรายงานใน session นี้ — ซ่อนปุ่มรายงานทันทีโดยไม่ต้องโหลดใหม่
+    reportedTryOnIds: [] as string[],
     // "all" = ทุกร้านค้า, อื่นๆ = brand id
     selectedShopId: loadSelectedShop(),
   },
@@ -53,6 +55,9 @@ const uiSlice = createSlice({
       state.isAiReportOpen = false;
       state.aiReportTryOnId = null;
     },
+    markTryOnReported: (state, action: PayloadAction<string>) => {
+      if (!state.reportedTryOnIds.includes(action.payload)) state.reportedTryOnIds.push(action.payload);
+    },
     setSuspendedAppeal: (state, action) => {
       state.latestAppeal = action.payload;
     },
@@ -79,6 +84,7 @@ export const {
   closeSuspended,
   openAiReport,
   closeAiReport,
+  markTryOnReported,
   setSuspendedAppeal,
   clearSuspendedAppeal,
   setSelectedShop,

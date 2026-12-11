@@ -5,6 +5,8 @@ import type { AiReportCategory, AiReportStatus } from "@prisma/client";
 
 import { prisma } from "../../lib/prisma";
 import { s3 } from "../middlewares/upload";
+import { getImageUrl } from "../utils/s3Utils";
+import { getDayWindow } from "../services/tryon/quota";
 
 // ตอนนี้รับเฉพาะเรื่อง "AI สร้างภาพผิดพลาด" — หมวดอื่นปิดไว้
 const CATEGORIES: AiReportCategory[] = ["TRY_ON"];
@@ -105,19 +107,44 @@ export const createAiReport = async (req: Request, res: Response) => {
       pageUrl = candidate;
     }
 
-    // ภาพที่ถูกรายงาน (ไม่บังคับ) — ต้องเป็นภาพของผู้ใช้เองที่ gen สำเร็จ ถึงจะคืนโควตาได้เมื่ออนุมัติ
-    let tryOnLogId: string | null = null;
-    if (typeof body.try_on_log_id === "string" && body.try_on_log_id.trim().length > 0) {
-      const log = await prisma.tryOnLog.findFirst({
-        where: { id: body.try_on_log_id.trim(), user_id: user.id, status: "SUCCESS" },
-        select: { id: true },
-      });
-      if (!log) {
-        await removeFromS3(file?.key);
-        return res.status(400).json({ error: "ไม่พบภาพที่ต้องการรายงาน" });
-      }
-      tryOnLogId = log.id;
+    // ภาพที่ถูกรายงาน (บังคับ) — ต้องเป็นภาพของผู้ใช้เองที่ gen สำเร็จและยังไม่คืนโควตา ถึงจะคืนโควตาได้เมื่ออนุมัติ
+    const rawLogId = typeof body.try_on_log_id === "string" ? body.try_on_log_id.trim() : "";
+    if (!rawLogId) {
+      await removeFromS3(file?.key);
+      return res.status(400).json({ error: "กรุณาเลือกภาพที่ต้องการรายงาน" });
     }
+    const log = await prisma.tryOnLog.findFirst({
+      where: { id: rawLogId, user_id: user.id, status: "SUCCESS" },
+      select: { id: true, refunded_at: true, provider: true, created_at: true },
+    });
+    if (!log) {
+      await removeFromS3(file?.key);
+      return res.status(400).json({ error: "ไม่พบภาพที่ต้องการรายงาน" });
+    }
+    if (log.refunded_at) {
+      await removeFromS3(file?.key);
+      return res.status(400).json({ error: "ภาพนี้ได้รับโควตาคืนแล้ว ไม่สามารถรายงานซ้ำได้" });
+    }
+    // ภาพจาก cache ไม่นับโควตา และภาพก่อนวันนี้ (เที่ยงคืนเวลาไทย) ไม่มีผลต่อโควตาแล้ว → ไม่รับรายงาน
+    if (log.provider === "cache") {
+      await removeFromS3(file?.key);
+      return res.status(400).json({ error: "ภาพนี้ไม่ได้นับโควตา จึงไม่สามารถรายงานได้" });
+    }
+    if (log.created_at < getDayWindow().start) {
+      await removeFromS3(file?.key);
+      return res.status(400).json({ error: "รายงานได้เฉพาะภาพที่สร้างในวันนี้" });
+    }
+
+    // ภาพนี้เคยถูกรายงานแล้ว (สถานะใดก็ตาม) → รายงานซ้ำไม่ได้
+    const alreadyReported = await prisma.aiReport.findFirst({
+      where: { try_on_log_id: log.id },
+      select: { id: true },
+    });
+    if (alreadyReported) {
+      await removeFromS3(file?.key);
+      return res.status(400).json({ error: "ภาพนี้เคยถูกรายงานแล้ว ไม่สามารถรายงานซ้ำได้" });
+    }
+    const tryOnLogId = log.id;
 
     // กันสแปม: ส่งซ้ำภายใน 1 นาทีไม่ได้
     const recent = await prisma.aiReport.findFirst({
@@ -174,6 +201,24 @@ const ADMIN_REPORT_SELECT = {
   updated_at: true,
 } as const;
 
+// ภาพผลลัพธ์ที่ถูกรายงาน (private S3) → presigned URL ให้หน้า admin ดูได้ (ซ่อน key ภายใน)
+const REPORTED_LOG_SELECT = { select: { result_s3_key: true } } as const;
+
+const withTryOnImage = async <T extends { tryOnLog: { result_s3_key: string | null } | null }>(
+  report: T
+) => {
+  const { tryOnLog, ...rest } = report;
+  let tryOnImageUrl: string | null = null;
+  if (tryOnLog?.result_s3_key) {
+    try {
+      tryOnImageUrl = await getImageUrl(tryOnLog.result_s3_key, 86400);
+    } catch (err) {
+      console.error("Failed to sign reported try-on image:", err);
+    }
+  }
+  return { ...rest, try_on_image_url: tryOnImageUrl };
+};
+
 const keyFromUrl = (url: string): string | null => {
   try {
     return decodeURIComponent(new URL(url).pathname.slice(1));
@@ -223,11 +268,12 @@ export const getAiReports = async (req: Request, res: Response) => {
       select: {
         ...ADMIN_REPORT_SELECT,
         user: { select: { id: true, name: true, email: true, status: true } },
+        tryOnLog: REPORTED_LOG_SELECT,
       },
     });
 
     const withImages = await Promise.all(
-      reports.map((report) => withSignedImage(report))
+      reports.map(async (report) => withSignedImage(await withTryOnImage(report)))
     );
 
     return res.json(withImages);
@@ -309,11 +355,12 @@ export const updateAiReportStatus = async (req: Request, res: Response) => {
         select: {
           ...ADMIN_REPORT_SELECT,
           user: { select: { id: true, name: true, email: true, status: true } },
+          tryOnLog: REPORTED_LOG_SELECT,
         },
       });
     });
 
-    return res.json({ report: await withSignedImage(updated) });
+    return res.json({ report: await withSignedImage(await withTryOnImage(updated)) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: "Failed to update AI report" });
