@@ -30,6 +30,22 @@ export async function startTryOn(input: StartTryOnInput): Promise<{ id: string; 
   return response.data;
 }
 
+export interface TryOnQuota {
+  unlimited: boolean;
+  /** null = ไม่จำกัด */
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  /** เวลารีเซ็ตโควตา (ISO) — เที่ยงคืนเวลาไทย */
+  resets_at: string;
+}
+
+/** โควตา gen รูปของวันนี้ */
+export async function getTryOnQuota(): Promise<TryOnQuota> {
+  const response = await api.get<TryOnQuota>("/tryon/quota");
+  return response.data;
+}
+
 /** ประวัติการลองที่สำเร็จ (ล่าสุด 20 รายการ) */
 export async function listTryOns(): Promise<TryOnJob[]> {
   const response = await api.get<TryOnJob[]>("/tryon");

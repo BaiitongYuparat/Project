@@ -12,6 +12,7 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { Readable } from "stream";
 import { s3 } from "../middlewares/upload";
 import { getTryOnConfig, saveTryOnConfig } from "../services/tryon/config";
+import { getQuotaStatus } from "../services/tryon/quota";
 
 const parseItems = (raw: unknown): TryOnItem[] | null => {
   if (!Array.isArray(raw)) return null;
@@ -90,6 +91,16 @@ export const downloadTryOn = async (req: Request, res: Response) => {
   } catch (err) {
     console.error("downloadTryOn error:", err);
     if (!res.headersSent) res.status(500).json({ message: "Failed to download" });
+  }
+};
+
+// GET /tryon/quota — โควตา gen รูปของวันนี้ { unlimited, limit, used, remaining, resets_at }
+export const getTryOnQuota = async (req: Request, res: Response) => {
+  try {
+    return res.json(await getQuotaStatus(req.user!.id, await getTryOnConfig()));
+  } catch (err) {
+    console.error("getTryOnQuota error:", err);
+    return res.status(500).json({ message: "Failed to load quota" });
   }
 };
 

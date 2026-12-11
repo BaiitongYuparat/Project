@@ -27,6 +27,7 @@ const REPORT_SELECT = {
   message: true,
   page_url: true,
   image_url: true,
+  try_on_log_id: true,
   status: true,
   created_at: true,
 } as const;
@@ -64,6 +65,7 @@ export const createAiReport = async (req: Request, res: Response) => {
       title?: unknown;
       message?: unknown;
       page_url?: unknown;
+      try_on_log_id?: unknown;
     };
 
     const rawCategory =
@@ -103,6 +105,20 @@ export const createAiReport = async (req: Request, res: Response) => {
       pageUrl = candidate;
     }
 
+    // ภาพที่ถูกรายงาน (ไม่บังคับ) — ต้องเป็นภาพของผู้ใช้เองที่ gen สำเร็จ ถึงจะคืนโควตาได้เมื่ออนุมัติ
+    let tryOnLogId: string | null = null;
+    if (typeof body.try_on_log_id === "string" && body.try_on_log_id.trim().length > 0) {
+      const log = await prisma.tryOnLog.findFirst({
+        where: { id: body.try_on_log_id.trim(), user_id: user.id, status: "SUCCESS" },
+        select: { id: true },
+      });
+      if (!log) {
+        await removeFromS3(file?.key);
+        return res.status(400).json({ error: "ไม่พบภาพที่ต้องการรายงาน" });
+      }
+      tryOnLogId = log.id;
+    }
+
     // กันสแปม: ส่งซ้ำภายใน 1 นาทีไม่ได้
     const recent = await prisma.aiReport.findFirst({
       where: {
@@ -125,6 +141,7 @@ export const createAiReport = async (req: Request, res: Response) => {
         title,
         message,
         page_url: pageUrl,
+        try_on_log_id: tryOnLogId,
         image_url: file ? screenshotUrl(file) : null,
       },
       select: REPORT_SELECT,
@@ -148,6 +165,7 @@ const ADMIN_REPORT_SELECT = {
   message: true,
   page_url: true,
   image_url: true,
+  try_on_log_id: true,
   status: true,
   admin_note: true,
   handled_by: true,
@@ -251,25 +269,48 @@ export const updateAiReportStatus = async (req: Request, res: Response) => {
 
     const existing = await prisma.aiReport.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, status: true, try_on_log_id: true },
     });
     if (!existing) {
       return res.status(404).json({ error: "AI report not found" });
     }
 
-    const updated = await prisma.aiReport.update({
-      where: { id },
-      data: {
-        status: nextStatus,
-        ...(note !== undefined ? { admin_note: note } : {}),
-        // กลับไป PENDING = คืนเข้าคิว ยังไม่ถือว่ามีคนจัดการ
-        handled_by: nextStatus === "PENDING" ? null : admin.id,
-        handled_at: nextStatus === "PENDING" ? null : new Date(),
-      },
-      select: {
-        ...ADMIN_REPORT_SELECT,
-        user: { select: { id: true, name: true, email: true, status: true } },
-      },
+    // อนุมัติ = คืนโควตา gen รูปของภาพที่ถูกรายงาน; ถอนอนุมัติ = ตัดโควตากลับ
+    const updated = await prisma.$transaction(async (tx) => {
+      if (existing.try_on_log_id) {
+        if (nextStatus === "APPROVED") {
+          await tx.tryOnLog.updateMany({
+            where: { id: existing.try_on_log_id, refunded_at: null },
+            data: { refunded_at: new Date() },
+          });
+        } else if (existing.status === "APPROVED") {
+          // ถ้ายังมีรายงานอื่นของภาพเดียวกันที่อนุมัติอยู่ ให้คงการคืนไว้
+          const otherApproved = await tx.aiReport.count({
+            where: { try_on_log_id: existing.try_on_log_id, status: "APPROVED", id: { not: id } },
+          });
+          if (otherApproved === 0) {
+            await tx.tryOnLog.update({
+              where: { id: existing.try_on_log_id },
+              data: { refunded_at: null },
+            });
+          }
+        }
+      }
+
+      return tx.aiReport.update({
+        where: { id },
+        data: {
+          status: nextStatus,
+          ...(note !== undefined ? { admin_note: note } : {}),
+          // กลับไป PENDING = คืนเข้าคิว ยังไม่ถือว่ามีคนจัดการ
+          handled_by: nextStatus === "PENDING" ? null : admin.id,
+          handled_at: nextStatus === "PENDING" ? null : new Date(),
+        },
+        select: {
+          ...ADMIN_REPORT_SELECT,
+          user: { select: { id: true, name: true, email: true, status: true } },
+        },
+      });
     });
 
     return res.json({ report: await withSignedImage(updated) });

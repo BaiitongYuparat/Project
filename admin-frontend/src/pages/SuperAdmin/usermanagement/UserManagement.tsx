@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { getUsers, deleteUser, updateUserStatus } from "../../../services/userService";
 import type { User } from "../../../types/user";
 import Button from "../../../components/Button";
+import TryOnQuotaModal from "./TryOnQuotaModal";
+import { getTryOnRateLimit } from "../../../services/SuperAdmin/tryonConfigService";
 
 const formatNumber = (n: number) => n.toLocaleString("th-TH");
 
@@ -53,6 +55,26 @@ function StatusBadge({ status }: { status?: string | null }) {
     );
 }
 
+// สรุปโควตา gen รูปของบัญชี: Unlimited / กำหนดเอง / ค่ากลาง
+function QuotaBadge({ user, defaultLimit }: { user: User; defaultLimit: number | null }) {
+    let label: string;
+    let className = "bg-stone-100 text-stone-600 ring-stone-200";
+    if (user.tryon_unlimited) {
+        label = "Unlimited";
+        className = "bg-violet-50 text-violet-700 ring-violet-200";
+    } else if (user.daily_limit_override != null) {
+        label = `${user.daily_limit_override}/วัน (กำหนดเอง)`;
+        className = "bg-amber-50 text-amber-700 ring-amber-200";
+    } else {
+        label = defaultLimit !== null ? `${defaultLimit}/วัน (ค่ากลาง)` : "ค่ากลาง";
+    }
+    return (
+        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${className}`}>
+            {label}
+        </span>
+    );
+}
+
 //จำนวนหน้าที่กำหนดให้แสดง
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
@@ -62,6 +84,8 @@ export default function UserManagement() {
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [genderFilter, setGenderFilter] = useState<"ALL" | GenderKey>("ALL");
+    const [quotaUser, setQuotaUser] = useState<User | null>(null);
+    const [defaultLimit, setDefaultLimit] = useState<number | null>(null);
 
 
     const [page, setPage] = useState(1);
@@ -84,6 +108,10 @@ export default function UserManagement() {
 
     useEffect(() => {
         fetchUsers();
+        // ค่ากลางไว้แสดงในป้ายโควตา — โหลดไม่ได้ก็ยังใช้หน้านี้ได้
+        getTryOnRateLimit()
+            .then((c) => setDefaultLimit(c.daily_limit))
+            .catch(() => setDefaultLimit(null));
     }, []);
 
     useEffect(() => {
@@ -245,7 +273,11 @@ export default function UserManagement() {
                                     </div>
                                     <div className="mt-3 flex items-center gap-2">
                                         <StatusBadge status={user.status} />
+                                        <QuotaBadge user={user} defaultLimit={defaultLimit} />
                                         <div className="ml-auto flex gap-2">
+                                            <Button size="sm" variant="outline" onClick={() => setQuotaUser(user)}>
+                                                โควตา
+                                            </Button>
                                             <Button
                                                 size="sm"
                                                 variant="warning"
@@ -278,6 +310,8 @@ export default function UserManagement() {
                                         <th scope="col" className="px-4 py-4 font-normal">อีเมล</th>
                                         <th scope="col" className="px-4 py-4 font-normal">เพศ</th>
                                         <th scope="col" className="px-4 py-4 font-normal">บทบาท</th>
+                                        <th scope="col" className="px-4 py-4 font-normal">สถานะ</th>
+                                        <th scope="col" className="px-4 py-4 font-normal">โควตา gen รูป</th>
                                         <th scope="col" className="px-8 py-4" />
                                     </tr>
                                 </thead>
@@ -295,8 +329,14 @@ export default function UserManagement() {
                                             <td className="px-4 py-4">
                                                 <StatusBadge status={user.status} />
                                             </td>
+                                            <td className="px-4 py-4">
+                                                <QuotaBadge user={user} defaultLimit={defaultLimit} />
+                                            </td>
                                             <td className="px-8 py-4">
                                                 <div className="flex justify-end gap-2">
+                                                    <Button size="sm" variant="outline" onClick={() => setQuotaUser(user)}>
+                                                        โควตา
+                                                    </Button>
                                                     <Button
                                                         size="sm"
                                                         variant="warning"
@@ -372,6 +412,17 @@ export default function UserManagement() {
                 )}
             </div>
 
+            {quotaUser && (
+                <TryOnQuotaModal
+                    user={quotaUser}
+                    defaultLimit={defaultLimit}
+                    onClose={() => setQuotaUser(null)}
+                    onSaved={(updated) => {
+                        setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
+                        setQuotaUser(null);
+                    }}
+                />
+            )}
         </div>
     );
 }

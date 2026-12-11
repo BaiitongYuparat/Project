@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { AppealSummary } from "../types/appeal";
 
 // ร้านที่เลือกในหน้า home — ใช้ร่วมกับหน้า AI Stylist (จำไว้ตลอด session ของแท็บ)
@@ -19,6 +19,8 @@ const uiSlice = createSlice({
     isSuspendedOpen: false,
     // Modal รายงานปัญหาการใช้ AI (เปิดจากเมนูโปรไฟล์ใน Navbar)
     isAiReportOpen: false,
+    // ภาพ try-on ที่กำลังรายงาน (เปิดจากปุ่ม "รายงานภาพนี้") — null = เปิดจากเมนูโปรไฟล์
+    aiReportTryOnId: null as string | null,
     // คำร้องล่าสุดของบัญชีที่ถูกระงับ (จาก response ตอน login) — ใช้แสดงแจ้งเตือนบน SuspendedAppealModal
     latestAppeal: null as AppealSummary | null,
     // "all" = ทุกร้านค้า, อื่นๆ = brand id
@@ -43,11 +45,13 @@ const uiSlice = createSlice({
     closeSuspended: (state) => {
       state.isSuspendedOpen = false;
     },
-    openAiReport: (state) => {
+    openAiReport: (state, action: PayloadAction<string | undefined>) => {
       state.isAiReportOpen = true;
+      state.aiReportTryOnId = action.payload ?? null;
     },
     closeAiReport: (state) => {
       state.isAiReportOpen = false;
+      state.aiReportTryOnId = null;
     },
     setSuspendedAppeal: (state, action) => {
       state.latestAppeal = action.payload;

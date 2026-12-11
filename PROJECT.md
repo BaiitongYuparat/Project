@@ -87,8 +87,8 @@ Roles are two-dimensional (`UserRole` and `BrandMemberRole` in the Prisma schema
 | AI Recommendation (by occasion) | Shopper | TBD | 📝 planned |
 | AI Mix & Match (ลุคตามโอกาสจากสินค้าในร้าน ไม่จำกัดจำนวน, ชิ้นซ้ำข้ามลุคได้ — หน้า AI Stylist แสดงหน้าละ 6 + page bar) | Shopper | Gemini (`mixAndMatchService`, `POST /stylist/looks`) | ✅ |
 | Admin-editable AI prompts | Super admin | — | 🚧 UI + API + versioning/test playground (prompt 3 ตัวแรกย้ายมาอยู่ DB แล้ว) |
-| AI rate limiting | Platform | — | 📝 planned |
-| Reports management | Super admin | — | ✅ shopper แจ้ง **ภาพที่ AI สร้างผิดพลาด** จากเมนูโปรไฟล์ (`POST /ai-reports`) + หน้า Super Admin "AI Reports" (`pages/SuperAdmin/reports`, อนุมัติ/ปฏิเสธผ่าน `/admin/ai-reports`; อนุมัติ = คืนเครดิต 1 เครดิต) |
+| AI rate limiting | Platform | — | ✅ โควตา gen รูปต่อบัญชีต่อวัน (ค่ากลางเริ่มต้น **3 รูป/วัน**, รีเซ็ตเที่ยงคืนเวลาไทย) — super admin ตั้งค่ากลาง/งานพร้อมกัน/เปิด-ปิดที่หน้า **System** (`ai_configs.tryon`: `daily_limit`, `max_pending`, `limit_enabled`) และตั้ง **override รายบัญชี / Unlimited** (บัญชีทดลอง) ที่หน้า **User Management** (`PATCH /admin/users/:id/tryon-quota`). นับเฉพาะ `SUCCESS`/`PENDING` ที่ไม่ใช่ cache และไม่ถูกคืน; `FAILED` ไม่นับ. Shopper ดูโควตาที่ `GET /tryon/quota` |
+| Reports management | Super admin | — | ✅ shopper แจ้ง **ภาพที่ AI สร้างผิดพลาด** จากเมนูโปรไฟล์ (`POST /ai-reports`) + หน้า Super Admin "AI Reports" (`pages/SuperAdmin/reports`, อนุมัติ/ปฏิเสธผ่าน `/admin/ai-reports`; อนุมัติ = **คืนโควตา gen 1 รูป** ของภาพที่รายงาน: ปุ่ม "รายงานภาพนี้" ส่ง `try_on_log_id` → ตอนอนุมัติตั้ง `try_on_logs.refunded_at` ซึ่งไม่นับเข้าโควตารายวัน; ถอนอนุมัติ = ตัดกลับ) |
 
 **Conventions for AI work:**
 - Prompts must be **editable from the super-admin panel** [REQ] — keep prompts in DB/config, never hardcoded in service files.
@@ -120,7 +120,7 @@ Prisma models: `User`, `Body`, `BodyType`, `Image`, `UserConsent`, `Clothing`, `
 
 `DATABASE_URL`, `PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CLIENT_ID_APP`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET_NAME`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
 
-Try-on (§4.2): primary = Black Forest Labs `vto-v2` (`BFL_API_KEY`); fallbacks via fal.ai (`FAL_KEY`) = `fal-ai/flux-pro/v1/vto` (`fal`) then `fal-ai/flux-2/edit` (`fal-edit`). Providers without a key are skipped automatically. Optional env: `TRYON_PROVIDER` (`bfl`|`fal`|`fal-edit`, default `bfl`), `BFL_TRYON_MODEL`, `FAL_TRYON_MODEL`, `FAL_EDIT_MODEL`, `BFL_API_BASE`, `TRYON_DAILY_LIMIT` (default 30/user/day). Provider order and prompt template live in table `ai_configs` (key `tryon`: `provider`, `fallbacks[]`, `prompt_template`) and are edited by super admin via `GET/PUT /admin/ai-config/tryon`. Fallback runs only for retryable errors (credit exhausted, outage, timeout), not for rejected input. Endpoints: `POST /tryon`, `GET /tryon/:id` (poll), `GET /tryon`.
+Try-on (§4.2): primary = Black Forest Labs `vto-v2` (`BFL_API_KEY`); fallbacks via fal.ai (`FAL_KEY`) = `fal-ai/flux-pro/v1/vto` (`fal`) then `fal-ai/flux-2/edit` (`fal-edit`). Providers without a key are skipped automatically. Optional env: `TRYON_PROVIDER` (`bfl`|`fal`|`fal-edit`, default `bfl`), `BFL_TRYON_MODEL`, `FAL_TRYON_MODEL`, `FAL_EDIT_MODEL`, `BFL_API_BASE`, `TRYON_DAILY_LIMIT` (ใช้เป็นค่า fallback ของ `daily_limit` เมื่อยังไม่เคยตั้งใน DB; ถ้าไม่มีทั้งคู่ = 3/user/day). Provider order and prompt template live in table `ai_configs` (key `tryon`: `provider`, `fallbacks[]`, `prompt_template`, `limit_enabled`, `daily_limit`, `max_pending`) and are edited by super admin via `GET/PUT /admin/ai-config/tryon`. Fallback runs only for retryable errors (credit exhausted, outage, timeout), not for rejected input. Endpoints: `POST /tryon`, `GET /tryon/:id` (poll), `GET /tryon`.
 
 ## 7. Web app (`frontend/`)
 

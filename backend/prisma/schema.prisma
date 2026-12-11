@@ -115,6 +115,10 @@ model User {
   appeals      Appeal[]
   aiReports    AiReport[]
 
+  // โควตา gen รูปต่อวัน — override รายบัญชี (null = ใช้ค่ากลางที่ super admin ตั้งใน ai_configs)
+  tryon_unlimited      Boolean @default(false) // บัญชีทดลอง: ไม่จำกัดโควตารายวัน
+  daily_limit_override Int?
+
   // Brand
   brandCustomers BrandCustomer[]
 
@@ -173,23 +177,26 @@ enum AiReportStatus {
 
 // รายงานปัญหาการใช้ AI — shopper ยื่นจากเมนูโปรไฟล์ (Navbar)
 model AiReport {
-  id         String           @id @default(uuid())
-  user_id    String
-  category   AiReportCategory
-  title      String
-  message    String
-  page_url   String? // หน้าที่พบปัญหา (auto จาก frontend)
-  image_url  String? // ภาพหน้าจอประกอบ (S3)
-  status     AiReportStatus   @default(PENDING)
-  admin_note String? // คำตอบ/บันทึกของ Super Admin
-  handled_by String? // id ของ Admin ที่จัดการ
-  handled_at DateTime?        @db.Timestamp(6)
-  created_at DateTime         @default(now()) @db.Timestamp(6)
-  updated_at DateTime         @updatedAt @db.Timestamp(6)
-  user       User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id            String           @id @default(uuid())
+  user_id       String
+  category      AiReportCategory
+  title         String
+  message       String
+  page_url      String? // หน้าที่พบปัญหา (auto จาก frontend)
+  try_on_log_id String? // ภาพที่ถูกรายงาน — อนุมัติแล้วคืนโควตาของ log นี้
+  image_url     String? // ภาพหน้าจอประกอบ (S3)
+  status        AiReportStatus   @default(PENDING)
+  admin_note    String? // คำตอบ/บันทึกของ Super Admin
+  handled_by    String? // id ของ Admin ที่จัดการ
+  handled_at    DateTime?        @db.Timestamp(6)
+  created_at    DateTime         @default(now()) @db.Timestamp(6)
+  updated_at    DateTime         @updatedAt @db.Timestamp(6)
+  user          User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tryOnLog      TryOnLog?        @relation(fields: [try_on_log_id], references: [id], onDelete: SetNull)
 
   @@index([user_id])
   @@index([status])
+  @@index([try_on_log_id])
   @@map("ai_reports")
 }
 
@@ -559,10 +566,12 @@ model TryOnLog {
   result_s3_key String?
   duration_ms   Int?
   cache_key     String? // hash ของ (รูปคน, รูปเสื้อผ้า, prompt, มุม) — ใช้คืนผลเดิมแทนการเรียก API ซ้ำ
+  refunded_at   DateTime?  @db.Timestamp(6) // คืนโควตาแล้ว (อนุมัติรายงาน AI) — ไม่นับเข้าโควตารายวัน
 
-  user    User?    @relation(fields: [user_id], references: [id], onDelete: SetNull)
-  brand   Brand    @relation(fields: [brand_id], references: [id], onDelete: Restrict)
-  product Product? @relation(fields: [product_id], references: [id], onDelete: SetNull)
+  user      User?      @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  brand     Brand      @relation(fields: [brand_id], references: [id], onDelete: Restrict)
+  product   Product?   @relation(fields: [product_id], references: [id], onDelete: SetNull)
+  aiReports AiReport[]
 
   @@index([brand_id, created_at])
   @@index([user_id, created_at])
