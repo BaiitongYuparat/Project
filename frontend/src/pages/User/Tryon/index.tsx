@@ -7,6 +7,7 @@ import ModelPicker, { type SubjectMode } from "../../../components/tryon/ModelPi
 import GarmentPicker from "../../../components/tryon/GarmentPicker";
 import SavedLooks from "../../../components/tryon/SavedLooks";
 import ResultActions from "../../../components/tryon/ResultActions";
+import QuotaNotice from "../../../components/tryon/QuotaNotice";
 import TryOnCanvas from "../../../components/tryon/TryOnCanvas";
 import {
   ANGLES,
@@ -87,6 +88,8 @@ export default function TryOnPage() {
   );
 
   const [generating, setGenerating] = useState(false);
+  // เพิ่มค่าเมื่อ gen เสร็จ เพื่อให้ QuotaNotice ดึงโควตาล่าสุด
+  const [quotaRefresh, setQuotaRefresh] = useState(0);
   // ผลลัพธ์ล่าสุด — แสดงค้างไว้จนกว่าจะสร้างภาพใหม่ (เปลี่ยนโมเดล/มุม/ชุดไม่ทำให้ภาพหาย)
   const [result, setResult] = useState<{ id: string; url: string; signature: string; label: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -339,6 +342,7 @@ export default function TryOnPage() {
           : tryOnErrorMessage(err),
       );
     } finally {
+      setQuotaRefresh((n) => n + 1);
       if (abortRef.current === controller) {
         generatingRef.current = false;
         setPendingJob(null);
@@ -443,6 +447,7 @@ export default function TryOnPage() {
           >
             {generating ? "กำลังสร้างภาพ..." : resultUrl ? "สร้างภาพใหม่ (AI)" : "สร้างภาพสวมใส่ (AI)"}
           </Button>
+          <QuotaNotice userId={user?.id} refreshKey={quotaRefresh} />
           {resultUrl && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} />}
           {canSaveLook && (
             <div className="mt-3">

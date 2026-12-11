@@ -15,7 +15,7 @@ import { closeAiReport } from "../store/uiSlice";
 import { submitAiReport } from "../services/aiReportService";
 
 // Modal แจ้งภาพที่ AI สร้างผิดพลาด — เปิดจากเมนูโปรไฟล์ (Navbar)
-// shopper อธิบายปัญหา + แนบภาพหน้าจอ → แอดมินตรวจสอบ → อนุมัติแล้วคืนเครดิต 1 เครดิต
+// shopper อธิบายปัญหา + แนบภาพหน้าจอ → แอดมินตรวจสอบ → อนุมัติแล้วคืนโควตา gen รูป 1 รูป (ถ้าเปิดจากปุ่ม "รายงานภาพนี้")
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -41,6 +41,7 @@ const getErrorResponse = (
 
 function AIReportDialog() {
   const dispatch = useDispatch();
+  const tryOnId = useSelector((state: RootState) => state.ui.aiReportTryOnId);
 
   const [message, setMessage] = useState("");
   const [image, setImage] = useState<File | null>(null);
@@ -107,6 +108,7 @@ function AIReportDialog() {
       await submitAiReport({
         message: message.trim(),
         page_url: window.location.pathname,
+        try_on_log_id: tryOnId ?? undefined,
         image: image ?? undefined,
       });
       setSubmitted(true);

@@ -19,4 +19,7 @@ export type User = {
     gender: Gender | null;
     isActive?: boolean;
     status?: "active" | "suspended" | string;
+    // โควตา gen รูปรายบัญชี (null = ใช้ค่ากลาง)
+    tryon_unlimited?: boolean;
+    daily_limit_override?: number | null;
 }

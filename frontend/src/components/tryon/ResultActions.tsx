@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useDispatch } from "react-redux";
 
 import { downloadTryOnImage } from "../../services/tryonService";
+import { openAiReport } from "../../store/uiSlice";
 
 import Button from "../Button";
 
@@ -16,6 +18,7 @@ const fileName = (label?: string) =>
   `tryon-${(label ?? "result").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "")}.png`;
 
 export default function ResultActions({ jobId, url, label }: Props) {
+  const dispatch = useDispatch();
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
   const [message, setMessage] = useState("");
 
@@ -79,6 +82,13 @@ export default function ResultActions({ jobId, url, label }: Props) {
           {busy === "share" ? "กำลังแชร์..." : "แชร์"}
         </Button>
       </div>
+      <button
+        type="button"
+        onClick={() => dispatch(openAiReport(jobId))}
+        className="mt-3 block w-full text-center text-sm text-[#8A7F72] underline underline-offset-2 hover:text-secondary"
+      >
+        ภาพผิดพลาด/ไม่สมส่วน? รายงานภาพนี้เพื่อขอโควตาคืน
+      </button>
       {message && (
         <p role="status" className="mt-2 text-center text-sm text-[#8A7F72]">
           {message}
