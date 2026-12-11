@@ -9,70 +9,60 @@ const formatNumber = (n: number) => n.toLocaleString("th-TH");
 
 type GenderKey = "male" | "female" | "other";
 
-const GENDER_LABEL: Record<GenderKey, { label: string; className: string }> = {
-    male: { label: "ชาย", className: "bg-sky-50 text-sky-700 ring-sky-200" },
-    female: { label: "หญิง", className: "bg-pink-50 text-pink-700 ring-pink-200" },
-    other: { label: "-", className: "bg-sand-100 text-sand-600 ring-sand-200" },
+// ป้ายทุกอันในหน้านี้ใช้รูปทรงเดียวกัน (Pill) ต่างกันแค่โทนสี — ให้ดูเป็นชุดเดียวกับธีมทอง/น้ำตาล
+type Tone = "rose" | "sky" | "sand" | "gold" | "emerald" | "red" | "amber" | "violet";
+
+const TONE: Record<Tone, { pill: string }> = {
+    rose: { pill: "bg-rose-50 text-rose-700 ring-rose-200/70" },
+    sky: { pill: "bg-sky-50 text-sky-700 ring-sky-200/70" },
+    sand: { pill: "bg-sand-50 text-sand-700 ring-sand-200" },
+    gold: { pill: "bg-admin-50 text-admin-800 ring-admin-200" },
+    emerald: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200/70" },
+    red: { pill: "bg-red-50 text-red-700 ring-red-200/70" },
+    amber: { pill: "bg-amber-50 text-amber-800 ring-amber-200/70" },
+    violet: { pill: "bg-violet-50 text-violet-700 ring-violet-200/70" },
 };
 
-const USER_ROLE_LABEL: Record<"USER", { label: string; className: string }> = {
-    USER: { label: "ผู้ใช้", className: "bg-sand-100 text-sand-600 ring-sand-200" },
-};
+function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+    const t = TONE[tone];
+    return (
+        <span
+            className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-none ring-1 ring-inset ${t.pill}`}
+        >
+            {children}
+        </span>
+    );
+}
 
+const GENDER_LABEL: Record<GenderKey, { label: string; tone: Tone }> = {
+    male: { label: "ชาย", tone: "sky" },
+    female: { label: "หญิง", tone: "rose" },
+    other: { label: "-", tone: "sand" },
+};
 
 function GenderBadge({ gender }: { gender?: string | null }) {
     const g = (gender ?? "").toLowerCase();
     const key: GenderKey = g === "male" || g === "female" ? g : "other";
     const s = GENDER_LABEL[key];
-    return (
-        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${s.className}`}>
-            {key === "other" ? gender || s.label : s.label}
-        </span>
-    );
+    return <Pill tone={s.tone}>{key === "other" ? gender || s.label : s.label}</Pill>;
 }
 
 function RoleBadge() {
     // ตาราง User เหลือเฉพาะ shopper — บัญชีผู้ดูแลอยู่ตาราง Admin (แยกตาราง/หน้า login)
-    const s = USER_ROLE_LABEL.USER;
-    return (
-        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${s.className}`}>
-            {s.label}
-        </span>
-    );
+    return <Pill tone="sand">ผู้ใช้</Pill>;
 }
 
 function StatusBadge({ status }: { status?: string | null }) {
     const suspended = status === "suspended";
-    return (
-        <span
-            className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${suspended
-                ? "bg-red-50 text-red-700 ring-red-200"
-                : "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                }`}
-        >
-            {suspended ? "ถูกระงับ" : "ใช้งานปกติ"}
-        </span>
-    );
+    return <Pill tone={suspended ? "red" : "emerald"}>{suspended ? "ถูกระงับ" : "ใช้งานปกติ"}</Pill>;
 }
 
 // สรุปโควตา gen รูปของบัญชี: Unlimited / กำหนดเอง / ค่ากลาง
 function QuotaBadge({ user, defaultLimit }: { user: User; defaultLimit: number | null }) {
-    let label: string;
-    let className = "bg-stone-100 text-stone-600 ring-stone-200";
-    if (user.tryon_unlimited) {
-        label = "Unlimited";
-        className = "bg-violet-50 text-violet-700 ring-violet-200";
-    } else if (user.daily_limit_override != null) {
-        label = `${user.daily_limit_override}/วัน (กำหนดเอง)`;
-        className = "bg-amber-50 text-amber-700 ring-amber-200";
-    } else {
-        label = defaultLimit !== null ? `${defaultLimit}/วัน (ค่ากลาง)` : "ค่ากลาง";
-    }
-    return (
-        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${className}`}>
-            {label}
-        </span>
-    );
+    if (user.tryon_unlimited) return <Pill tone="violet">Unlimited</Pill>;
+    if (user.daily_limit_override != null)
+        return <Pill tone="amber">{user.daily_limit_override}/วัน (กำหนดเอง)</Pill>;
+    return <Pill tone="gold">{defaultLimit !== null ? `${defaultLimit}/วัน (ค่ากลาง)` : "ค่ากลาง"}</Pill>;
 }
 
 //จำนวนหน้าที่กำหนดให้แสดง

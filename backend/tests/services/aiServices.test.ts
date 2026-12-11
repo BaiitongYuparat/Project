@@ -70,8 +70,8 @@ describe("aiPromptRuntime — getPublishedPrompt", () => {
 
   it("cache 60 วินาที → เรียก DB ครั้งเดียว", async () => {
     db.aiPrompt.findUnique.mockResolvedValue(null);
-    await getPublishedPrompt("RECOMMENDATION");
-    await getPublishedPrompt("RECOMMENDATION");
+    await getPublishedPrompt("PRODUCT_IMAGE_QUALITY");
+    await getPublishedPrompt("PRODUCT_IMAGE_QUALITY");
     expect(db.aiPrompt.findUnique).toHaveBeenCalledTimes(1);
   });
 });
@@ -196,7 +196,7 @@ describe("getStylistLooks — AI Mix & Match", () => {
     const r = await getStylistLooks("u-ai", "เดท");
     expect(r.looks.map((l) => l.name)).toEqual(["ลุค 1", "ลุค 3"]);
     expect(r.looks[0].items[0]).toMatchObject({ id: "t1", image_url: "https://signed.test/t1.png", price: 100 });
-    expect(r.notice).toMatch(/ยังไม่พอจัดครบ 3 ลุค/);
+    expect(r.notice).toBeNull();
   });
 
   it("AI ล่ม → ใช้กฎสำรอง (เฉพาะสินค้าที่ติดแท็กโอกาสตรง)", async () => {

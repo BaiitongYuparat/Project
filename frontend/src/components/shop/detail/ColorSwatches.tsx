@@ -16,10 +16,10 @@ export default function ColorSwatches({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3 text-left">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-[#947D6D]">สีสินค้า</span>
-        <span className="font-medium text-[#3E2C25]">
+        <span className="font-medium uppercase tracking-[0.2em] text-[#947D6D]">สีสินค้า</span>
+        <span className="font-display text-sm italic text-[#A8854A]">
           {colors.find((color) => color.id === selectedColorId)?.name ??
             "แสดงทุกสี"}
         </span>
@@ -33,7 +33,7 @@ export default function ColorSwatches({
           aria-label="ดูสินค้าทุกสี"
           className={`flex h-9 min-w-[2.25rem] px-3 items-center justify-center rounded-full border text-xs font-medium transition-all duration-200 hover:scale-105 ${
             selectedColorId === null
-              ? "border-[#3E2C25] bg-[#3E2C25] text-white shadow-sm"
+              ? "border-transparent bg-gradient-to-b from-[#4F3D34] to-secondary text-[#F7F1E6] shadow-sm"
               : "border-[#DCC3B3] bg-white text-[#49352D] hover:border-[#3E2C25]/40 hover:bg-[#FAF5EF]"
           }`}
         >
@@ -51,7 +51,7 @@ export default function ColorSwatches({
               aria-label={`เลือกสี${color.name}`}
               className={`relative h-9 w-9 overflow-hidden rounded-full border transition-all duration-200 hover:scale-110 ${
                 isSelected
-                  ? "border-[#3E2C25] ring-2 ring-[#3E2C25]/30 scale-105"
+                  ? "border-white ring-2 ring-[#C9A66B] scale-105"
                   : "border-[#DCC3B3] hover:scale-105 hover:border-[#3E2C25]/40"
               }`}
               style={{

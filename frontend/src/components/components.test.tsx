@@ -164,7 +164,7 @@ describe('LoginModal', () => {
   it('กดพื้นหลังหรือปุ่ม × → ปิด modal', () => {
     const { store } = renderWithProviders(<LoginModal onLoginSuccess={vi.fn()} />)
     store.dispatch({ type: 'ui/openLogin' })
-    fireEvent.click(screen.getByLabelText('ปิดหน้าต่าง'))
+    fireEvent.click(screen.getByLabelText('ปิด'))
     expect(store.getState().ui.isLoginOpen).toBe(false)
   })
 })

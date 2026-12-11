@@ -105,10 +105,20 @@ export default function TryOnCanvas({
       : `${subject?.name} · ${angleLabel}`;
 
   return (
-    <div className="relative flex min-h-[520px] flex-col rounded-[28px] bg-[#EFE3D8] p-6 lg:min-h-[720px]">
+    <div className="relative isolate flex min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-br from-[#F3E9DE] via-[#EFE3D8] to-[#E6D5C3] p-6 shadow-[0_30px_60px_-35px_rgba(59,44,37,0.45)] ring-1 ring-[#C9A66B]/15 lg:min-h-[720px]">
+      {/* วงแหวนทองตกแต่ง */}
+      <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full border border-[#C9A66B]/25" />
+      <div className="pointer-events-none absolute -right-10 -top-10 -z-10 h-44 w-44 rounded-full border border-[#C9A66B]/20" />
+      <div className="pointer-events-none absolute -bottom-32 -left-24 -z-10 h-80 w-80 rounded-full bg-white/40 blur-3xl" />
+
       <div className="flex items-center justify-between text-sm">
-        <span className="font-semibold text-[#332F29]">พื้นที่ลองใส่</span>
-        <span className="text-[#8A7F72]">{garments.length} ชิ้น</span>
+        <span className="flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#C9A66B]" />
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-secondary">พื้นที่ลองใส่</span>
+        </span>
+        <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-medium text-[#7A5C2E] ring-1 ring-inset ring-[#C9A66B]/30">
+          {garments.length} ชิ้น
+        </span>
       </div>
 
       {header && <div className="mt-3">{header}</div>}
@@ -140,7 +150,8 @@ export default function TryOnCanvas({
       <div className="flex flex-1 items-center justify-center py-6">
         {choosing ? (
           <div className="text-center">
-            <p className="text-2xl font-semibold text-[#332F29]">ใครจะเป็นคนลอง?</p>
+            <p className="font-display text-lg italic text-[#A8854A]">Step 01</p>
+            <p className="mt-1 text-2xl font-semibold text-[#332F29] md:text-3xl">ใครจะเป็นคนลอง?</p>
             <p className="mt-2 text-sm text-[#8A7F72]">เลือกก่อน แล้วค่อยเลือกเสื้อผ้าจากแถบด้านซ้าย</p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {(
@@ -153,9 +164,9 @@ export default function TryOnCanvas({
                   key={o.mode}
                   type="button"
                   onClick={() => onPickMode?.(o.mode)}
-                  className="flex w-56 flex-col items-center gap-2 rounded-[24px] border-2 border-white/70 bg-white/85 px-6 py-8 shadow-[0_4px_0_rgba(59,44,37,0.10)] transition hover:-translate-y-0.5 hover:border-[#3B2C25]"
+                  className="group flex w-56 flex-col items-center gap-2 rounded-[24px] bg-white/85 px-6 py-8 shadow-[0_18px_40px_-24px_rgba(59,44,37,0.45)] ring-1 ring-inset ring-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(168,133,74,0.55)] hover:ring-[#C9A66B]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A66B]"
                 >
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F0E9DD] text-[#3B2C25]">{o.icon}</span>
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#FBF7EF] to-[#F0E2CC] text-secondary ring-1 ring-inset ring-[#C9A66B]/30 transition group-hover:from-[#C9A66B] group-hover:to-[#A8854A] group-hover:text-white">{o.icon}</span>
                   <span className="text-base font-semibold text-[#332F29]">{o.title}</span>
                   <span className="text-xs text-[#8A7F72]">{o.desc}</span>
                 </button>
@@ -195,10 +206,14 @@ export default function TryOnCanvas({
             {generating && (
               <div
                 role="status"
-                className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-[20px]"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[20px]"
               >
-                <span className="h-10 w-10 animate-spin rounded-full border-4 border-[#3B2C25] border-t-transparent" />
-                <span className="rounded-full bg-white/90 px-4 py-1 text-sm text-[#332F29]">
+                <span className="pointer-events-none absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                <span className="relative h-12 w-12">
+                  <span className="absolute inset-0 rounded-full border-2 border-[#C9A66B]/25" />
+                  <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-[#A8854A]" />
+                </span>
+                <span className="relative rounded-full bg-white/90 px-4 py-1.5 text-sm text-[#332F29] shadow-sm ring-1 ring-[#C9A66B]/20">
                   AI กำลังสร้างภาพ อาจใช้เวลาราว 10–30 วินาที
                 </span>
               </div>
@@ -206,6 +221,9 @@ export default function TryOnCanvas({
           </figure>
         ) : (
           <div className="text-center">
+            <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white/70 text-[#A8854A] ring-1 ring-inset ring-[#C9A66B]/30">
+              <PersonIcon />
+            </span>
             <p className="text-2xl font-semibold text-[#8A7F72]">เริ่มจากเลือกโมเดลและเสื้อผ้า</p>
             <p className="mt-3 text-sm text-[#8A7F72]">เลือกชิ้นที่ชอบจากแถบด้านซ้าย แล้วกดสร้างภาพ</p>
           </div>
@@ -283,7 +301,9 @@ export default function TryOnCanvas({
         </div>
       )}
 
-      <p className="text-center text-sm text-[#8A7F72]">ภาพจำลองอาจแตกต่างจากสินค้าจริง</p>
+      <p className="text-center text-xs tracking-wide text-[#8A7F72]">
+        <span className="font-display italic text-[#A8854A]">AI preview</span> · ภาพจำลองอาจแตกต่างจากสินค้าจริง
+      </p>
     </div>
   );
 }

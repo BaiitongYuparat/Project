@@ -50,10 +50,7 @@ describe('cachedQuery', () => {
     expect(peekCache('k')?.data).toBe('B')
   })
 
-  // BUG ที่พบ: เมื่อ fetcher ล้มเหลว promise ที่ได้จาก `promise.finally(...)` ใน cache.ts
-  // ไม่มีใคร catch → เกิด "Unhandled Rejection" (ในเบราว์เซอร์ขึ้น Uncaught (in promise) ทุกครั้งที่โหลดล้มเหลว)
-  // วิธีแก้: เปลี่ยนเป็น `promise.finally(...).catch(() => {})` ทั้ง 2 จุด แล้วเปลี่ยน it.skip เป็น it
-  it.skip('error → ไม่เขียน cache และเรียกใหม่ได้', async () => {
+  it('error → ไม่เขียน cache และเรียกใหม่ได้', async () => {
     await expect(cachedQuery('k', vi.fn().mockRejectedValue(new Error('x')), TTL)).rejects.toThrow('x')
     expect(peekCache('k')).toBeUndefined()
     await expect(cachedQuery('k', vi.fn().mockResolvedValue('ok'), TTL)).resolves.toBe('ok')

@@ -10,9 +10,12 @@ interface ProductCardProps {
   onTryOn: (product: Product) => void;
 }
 
-// ตอนนี้สินค้ายังไม่มีข้อมูลเพศในฐานข้อมูล จึงแสดง Unisex เป็นค่าเริ่มต้น
-// (ถ้า backend เพิ่ม field gender แล้ว ให้แสดงตามค่าจริงแทน)
-const genderLabel = "Unisex";
+// ป้ายเพศตามค่าจริงจาก DB — ยังไม่ระบุ (null) ไม่แสดงป้าย
+const genderLabels: Record<string, string> = {
+  MALE: "ชาย",
+  FEMALE: "หญิง",
+  UNISEX: "Unisex",
+};
 
 // คีย์ต้องตรงกับค่า category ที่ shop admin บันทึกลง DB
 const categoryLabel: Record<string, string> = {
@@ -34,15 +37,17 @@ export default function ProductCard({
   const navigate = useNavigate();
 
   const imageUrl = product.images?.[0]?.image_url;
+  const genderLabel = product.gender ? genderLabels[product.gender] : undefined;
+  const category = categoryLabel[product.category?.toLowerCase() ?? ""];
 
   return (
     <article
       className="group min-w-0 cursor-pointer"
       onClick={() => navigate(`/product/${product.id}`)}
     >
-      <div className="overflow-hidden rounded-2xl border border-[#DCC3B3] bg-white p-2 transition-all duration-300 hover:-translate-y-1 hover:border-[#C9A98F] hover:shadow-lg hover:shadow-[#3E2C25]/10">
+      <div className="overflow-hidden rounded-[22px] bg-white p-2 shadow-[0_1px_2px_rgba(59,44,37,0.05),0_10px_28px_-18px_rgba(59,44,37,0.3)] ring-1 ring-secondary/[0.07] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_44px_-22px_rgba(168,133,74,0.5)] hover:ring-[#C9A66B]/40">
         {/* Image */}
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#F3E1D4]">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[16px] bg-gradient-to-br from-[#F6EEE4] to-[#EEDFCF]">
           {imageUrl ? (
             <img
               src={imageUrl}
@@ -51,14 +56,19 @@ export default function ProductCard({
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-[#947D6D]">
-              {categoryLabel[product.category.toLowerCase()] ?? "สินค้า"}
+              {category ?? "สินค้า"}
             </div>
           )}
 
           {/* Gender badge */}
-          <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-medium text-[#503C32] backdrop-blur-sm">
-            {genderLabel}
-          </span>
+          {genderLabel && (
+            <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-medium text-[#503C32] backdrop-blur-sm">
+              {genderLabel}
+            </span>
+          )}
+
+          {/* แถบไล่เงาด้านล่างรูปตอน hover */}
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#2A1F1A]/25 to-transparent opacity-0 transition duration-300 group-hover:opacity-100" />
 
           {/* Favorite */}
           <button
@@ -79,6 +89,9 @@ export default function ProductCard({
 
         {/* Information */}
         <div className="px-1.5 pb-1.5 pt-3">
+          {category && imageUrl && (
+            <p className="mb-0.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#A8854A]">{category}</p>
+          )}
           <p className="truncate text-sm font-semibold text-[#49352D]">
             {product.name}
           </p>

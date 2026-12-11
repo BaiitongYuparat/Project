@@ -68,7 +68,7 @@ const ArrowLeftIcon = () => (
 const SparkleIcon = () => (
 <svg
   viewBox="0 0 24 24"
-  className="h-4 w-4 text-[#E8CEBD]"
+  className="h-4 w-4 text-[#E3C891]"
   fill="currentColor"
   aria-hidden="true"
 >
@@ -219,7 +219,7 @@ const handleRetry = () => {
 // ---------- Loading Skeleton ----------
 if (isLoading) {
   return (
-    <main className="min-h-screen bg-[#FAF5EF]" aria-busy="true">
+    <main className="min-h-screen bg-[#FAF7F4]" aria-busy="true">
       <div className="mx-auto max-w-[1200px] px-5 py-7 md:px-10 lg:px-14">
         <div className="mb-7 flex items-center justify-between">
           <div className="h-9 w-28 animate-pulse rounded-full bg-[#EFE3D6]" />
@@ -252,7 +252,7 @@ if (isLoading) {
 // ---------- Error / Not found ----------
 if (error || !product) {
   return (
-    <main className="min-h-screen bg-[#FAF5EF]">
+    <main className="min-h-screen bg-[#FAF7F4]">
       <div className="mx-auto flex min-h-[75vh] max-w-[1200px] items-center justify-center px-5">
         <div className="w-full max-w-md rounded-3xl border border-[#DCC3B3] bg-white p-10 text-center pd-card">
           <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#F3D8CC] bg-[#FDF3EE]">
@@ -293,7 +293,11 @@ const hasSizeTable = hasSizeChartData(product.size_charts ?? []);
 
 // ---------- Main ----------
 return (
-  <main className="min-h-screen bg-[#FAF5EF] pb-28 text-[#49352D] sm:pb-16">
+  <main className="relative isolate min-h-screen overflow-hidden bg-[#FAF7F4] pb-28 text-left text-[#49352D] sm:pb-16">
+    {/* แสงฟุ้งตกแต่งพื้นหลัง */}
+    <div className="pointer-events-none absolute -left-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#E9DCC4]/60 blur-3xl" />
+    <div className="pointer-events-none absolute -right-32 top-1/3 -z-10 h-[32rem] w-[32rem] rounded-full bg-[#F0E2CC]/60 blur-3xl" />
+
     <div className="mx-auto max-w-[1200px] px-5 py-6 md:px-10 lg:px-14 lg:py-9">
       {/* Top Bar: ปุ่มย้อนกลับ + Breadcrumb */}
       <nav
@@ -318,7 +322,7 @@ return (
             </button>
           </li>
           <li aria-hidden="true">/</li>
-          <li className="font-medium text-[#6B5446]">
+          <li className="font-medium text-[#A8854A]">
             {categoryLabel(product.category)}
           </li>
           <li aria-hidden="true">/</li>
@@ -333,7 +337,7 @@ return (
       <div className="grid items-start gap-8 sm:grid-cols-12 sm:gap-10">
         {/* คอลัมน์ซ้าย: รูปสินค้า (6 cols) */}
         <div className="sm:col-span-6 pd-fade-up">
-          <div className="pd-lift overflow-hidden rounded-3xl border border-[#DCC3B3] bg-white p-3 pd-card md:p-4">
+          <div className="pd-lift overflow-hidden rounded-[28px] bg-white p-3 ring-1 ring-secondary/[0.07] pd-card md:p-4">
             <ProductGallery
               images={galleryImages}
               productName={product.name}
@@ -343,43 +347,48 @@ return (
 
         {/* คอลัมน์ขวา: รายละเอียดหลัก (6 cols) */}
         <section
-          className="flex flex-col gap-6 rounded-3xl border border-[#DCC3B3] bg-white p-6 pd-card md:p-8 sm:col-span-6 pd-fade-up"
+          className="relative flex flex-col gap-6 overflow-hidden rounded-[28px] bg-white/90 p-6 ring-1 ring-secondary/[0.07] backdrop-blur pd-card md:p-8 sm:col-span-6 pd-fade-up"
           style={{ animationDelay: "0.15s" }}
         >
-          {/* หมวดหมู่ & ชื่อสินค้า */}
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-[#DCC3B3]/80 bg-[#FAF5EF] px-3 py-1 text-xs font-medium text-[#503C32]">
-                {categoryLabel(product.category)}
-              </span>
-              <span className="inline-flex items-center rounded-full border border-[#DCC3B3]/80 bg-[#FAF5EF] px-3 py-1 text-xs font-medium text-[#503C32]">
-                {genderLabel(product.gender)}
-              </span>
-              {product.brand?.brand_name&& (
-                <span className="ml-auto text-xs font-medium tracking-wide text-[#947D6D]">
-                  โดย {product.brand.brand_name}
-                </span>
-              )}
-            </div>
+          {/* วงแหวนทองตกแต่ง */}
+          <span className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full border border-[#C9A66B]/20" aria-hidden="true" />
+          <span className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full border border-[#C9A66B]/15" aria-hidden="true" />
 
-            <h1 className="mt-4 text-2xl font-bold leading-snug tracking-tight text-[#3E2C25] md:text-[30px]">
+          {/* หมวดหมู่ & ชื่อสินค้า */}
+          <div className="relative">
+            {product.brand?.brand_name && (
+              <p className="text-xs font-medium uppercase tracking-[0.25em] text-[#A8854A]">
+                {product.brand.brand_name}
+              </p>
+            )}
+
+            <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight text-[#3E2C25] md:text-[36px]">
               {product.name}
             </h1>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#FBF7EF] px-3 py-1 text-xs font-medium text-[#7A5C2E] ring-1 ring-inset ring-[#C9A66B]/30">
+                {categoryLabel(product.category)}
+              </span>
+              <span className="inline-flex items-center rounded-full bg-[#FBF7EF] px-3 py-1 text-xs font-medium text-[#7A5C2E] ring-1 ring-inset ring-[#C9A66B]/30">
+                {genderLabel(product.gender)}
+              </span>
+            </div>
           </div>
 
           {/* กล่องราคาแบบ Highlight */}
-          <div className="flex items-baseline justify-between rounded-2xl border border-[#EFE3D6] bg-[#FAF5EF]/80 px-5 py-4">
+          <div className="relative flex items-end justify-between gap-4 border-y border-secondary/[0.08] py-5">
             <div>
-              <span className="block text-[11px] font-medium uppercase tracking-wider text-[#947D6D]">
+              <span className="block text-[11px] font-medium uppercase tracking-[0.2em] text-[#947D6D]">
                 ราคาสินค้า
               </span>
-              <p className="mt-0.5 text-3xl font-bold tracking-tight text-[#3E2C25]">
+              <p className="mt-1 text-4xl font-semibold tracking-tight text-[#3E2C25]">
                 {formatPrice(product.price)}
               </p>
             </div>
 
             {colorCount > 0 && (
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-[#6B5446] shadow-sm ring-1 ring-[#EADCCF]">
+              <span className="rounded-full bg-[#FBF7EF] px-3 py-1 text-xs font-medium text-[#7A5C2E] ring-1 ring-inset ring-[#C9A66B]/30">
                 มีให้เลือก {colorCount} สี
               </span>
             )}
@@ -399,11 +408,11 @@ return (
             <button
               type="button"
               onClick={handleTryOn}
-              className={`pd-btn-shine group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-full bg-[#3E2C25] px-8 py-4 text-base font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#523B32] active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
+              className={`pd-btn-shine group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-full bg-gradient-to-b from-[#4F3D34] to-secondary px-8 py-4 text-base font-semibold text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.18),inset_0_1px_0_rgba(255,255,255,0.14)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(59,44,37,0.6)] active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
             >
               <ShirtIcon />
               <span>ลองใส่ชุดนี้</span>
-              <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-normal text-[#FAF5EF]">
+              <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-[#C9A66B]/15 px-2.5 py-0.5 text-[11px] font-normal text-[#E3C891] ring-1 ring-inset ring-[#C9A66B]/30">
                 <SparkleIcon />
                 Virtual Try-On
               </span>
@@ -424,7 +433,7 @@ return (
               คำอธิบายสินค้า
             </SectionTitle>
 
-            <div className="pd-lift rounded-3xl border border-[#DCC3B3] bg-white p-6 pd-card md:p-8">
+            <div className="pd-lift rounded-[28px] bg-white p-6 ring-1 ring-secondary/[0.07] pd-card md:p-8">
               <p className="whitespace-pre-line text-[15px] leading-8 text-[#49352D]">
                 {product.description}
               </p>
@@ -462,7 +471,7 @@ return (
 
       {/* สินค้าแนะนำ — แถวเลื่อนแนวนอน ท้ายสุดของหน้า */}
       {recommendedProducts.length > 0 && (
-        <div className="mt-12 border-t border-[#EADCCF] pt-8 pd-fade-up">
+        <div className="mt-14 border-t border-[#C9A66B]/25 pt-10 pd-fade-up">
           <RecommendedProducts
             products={recommendedProducts}
             favorites={favorites}
@@ -474,7 +483,7 @@ return (
     </div>
 
     {/* แถบราคา + ปุ่มลองใส่ ติดด้านล่าง — เฉพาะจอเล็กกว่า sm (ปุ่มอยู่ในการ์ดแล้วตั้งแต่ sm ขึ้นไป) */}
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#EADCCF] bg-white/95 px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 shadow-md backdrop-blur-md sm:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#C9A66B]/25 bg-[#FBF8F3]/95 text-left px-5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 shadow-md backdrop-blur-md sm:hidden">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="truncate text-xs text-[#947D6D]">{product.name}</p>
@@ -486,7 +495,7 @@ return (
         <button
           type="button"
           onClick={handleTryOn}
-          className={`pd-btn-shine inline-flex shrink-0 items-center gap-2 rounded-full bg-[#3E2C25] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#523B32] active:scale-[0.98] motion-reduce:transition-none ${focusRing}`}
+          className={`pd-btn-shine inline-flex shrink-0 items-center gap-2 rounded-full bg-gradient-to-b from-[#4F3D34] to-secondary px-6 py-3.5 text-sm font-semibold text-[#F7F1E6] shadow-sm transition active:scale-[0.98] motion-reduce:transition-none ${focusRing}`}
         >
           <ShirtIcon />
           <span>ลองใส่ชุดนี้</span>

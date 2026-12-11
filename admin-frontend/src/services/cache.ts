@@ -64,7 +64,7 @@ export const cachedQuery = async <T>(
       if (inFlight.get(key) === promise) {
         inFlight.delete(key);
       }
-    });
+    }).catch(() => {});
 
     // คืนผลเก่าทันทีเพื่อไม่ให้ UI ค้าง loading ขณะ refetch ทำงานเบื้องหลัง
     return entry.data;
@@ -108,7 +108,7 @@ export const cachedQuery = async <T>(
     if (inFlight.get(key) === promise) {
       inFlight.delete(key);
     }
-  });
+  }).catch(() => {});
 
   return promise;
 };

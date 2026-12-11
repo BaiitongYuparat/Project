@@ -1,5 +1,7 @@
 import type { ProductDetailBrand } from "../../../services/productService";
 
+import SectionTitle from "./SectionTitle";
+
 interface ShopCardProps {
   brand: ProductDetailBrand;
 }
@@ -18,22 +20,19 @@ export default function ShopCard({ brand }: ShopCardProps) {
 
   return (
     <section>
-      <h2 className="mb-4 flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#3E2C25]">
-        <span className="h-5 w-1.5 rounded-full bg-[#3E2C25]" aria-hidden="true" />
-        ร้านค้า
-      </h2>
+      <SectionTitle>ร้านค้า</SectionTitle>
 
-      <div className="pd-lift rounded-3xl border border-[#DCC3B3] bg-white p-5 pd-card md:p-6">
+      <div className="pd-lift rounded-[28px] bg-white p-5 text-left ring-1 ring-secondary/[0.07] pd-card md:p-6">
         <div className="flex items-center gap-4">
           {/* โลโก้ร้าน */}
           {brand.logo_url ? (
             <img
               src={brand.logo_url}
               alt={`โลโก้ร้าน ${brand.brand_name}`}
-              className="h-16 w-16 shrink-0 rounded-2xl border border-[#EADCCF] object-cover shadow-2xs"
+              className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-[#C9A66B]/30"
             />
           ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#FAF5EF] text-2xl font-bold text-[#3E2C25] border border-[#EADCCF]">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FBF7EF] to-[#F0E2CC] font-display text-3xl italic text-[#A8854A] ring-1 ring-inset ring-[#C9A66B]/30">
               {brand.brand_name?.charAt(0)?.toUpperCase() ?? "ร"}
             </div>
           )}
@@ -42,7 +41,8 @@ export default function ShopCard({ brand }: ShopCardProps) {
             <p className="truncate text-base font-bold text-[#3E2C25]">
               {brand.brand_name}
             </p>
-            <p className="mt-0.5 text-xs font-medium text-[#947D6D]">
+            <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[#A8854A]">
+              <span aria-hidden="true">✓</span>
               ร้านค้าที่ผ่านการยืนยันตัวตน
             </p>
           </div>
@@ -56,7 +56,7 @@ export default function ShopCard({ brand }: ShopCardProps) {
                 href={link.url as string}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#DCC3B3] bg-[#FAF5EF]/60 px-4 py-2 text-xs font-medium text-[#49352D] transition-all duration-200 hover:border-[#3E2C25] hover:bg-[#3E2C25] hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF7EF] px-4 py-2 text-xs font-medium text-[#7A5C2E] ring-1 ring-inset ring-[#C9A66B]/30 transition-all duration-200 hover:bg-secondary hover:text-[#F7F1E6] hover:ring-secondary"
               >
                 <span>{link.label}</span>
                 <span className="text-[10px] opacity-70">↗</span>

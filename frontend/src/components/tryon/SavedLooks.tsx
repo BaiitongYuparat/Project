@@ -47,8 +47,15 @@ export default function SavedLooks({ looks, products, disabled = false, onApply,
   const nameOf = (id: string) => products?.find((p) => p.id === id)?.name;
 
   return (
-    <section className={bare ? "" : "mt-8"}>
-      {!bare && <h2 className="text-xl font-semibold text-[#332F29]">ลุคที่บันทึกไว้</h2>}
+    <section className={bare ? "" : "mt-14"}>
+      {!bare && (
+        <div className="flex items-center gap-3 text-left">
+          <span className="font-display text-lg italic text-[#A8854A]">My Looks</span>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-secondary">ลุคที่บันทึกไว้</h2>
+          <span className="h-px flex-1 bg-secondary/10" />
+          <span className="text-xs text-[#8A7F72]">{looks.length} ลุค</span>
+        </div>
+      )}
       <div className={`${bare ? "" : "mt-4 "}grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4`}>
         {looks.map((look) => {
           const image = images[look.resultId];
