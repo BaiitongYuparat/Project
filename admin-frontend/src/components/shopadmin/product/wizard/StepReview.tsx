@@ -2,6 +2,8 @@ import type { ProductFormController } from "../../../../pages/AdminStore/useProd
 import { CATEGORY_OPTIONS } from "./constants";
 import { optionLabelTh } from "./optionLabels";
 
+import Button from "../../../Button";
+
 interface StepReviewProps {
   ctl: ProductFormController;
 }
@@ -25,17 +27,17 @@ function ReviewSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#E9DFC9] bg-white p-5">
+    <section className="rounded-2xl border border-line bg-white shadow-card p-5">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-[#332F29]">{title}</h3>
 
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => ctl.goToStep(step)}
-          className="rounded-lg px-3 py-1.5 text-xs text-[#6B7A5E] hover:bg-[#F8F4EA]"
         >
           แก้ไข
-        </button>
+        </Button>
       </div>
 
       {children}

@@ -9,6 +9,7 @@ import {
 import type { Model, Gender } from "../../../types/model";
 import Switch from "../../../components/Switch";
 import Button from "../../../components/Button";
+
 import ConfirmModal from "../../../components/ConfirmModal";
 import ModelFormModal from "./ModelFormModal";
 import type { ModelFormData } from "../../../types/model";
@@ -49,16 +50,17 @@ function StatCard({
   accent?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-4">
-      <p className="text-sm text-stone-600">{title}</p>
+    <div className="relative overflow-hidden rounded-2xl bg-white p-5 border border-line shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-card-hover">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-admin-300 to-transparent" />
+      <p className="text-sm text-sand-500">{title}</p>
       <p
-        className={`mt-1 truncate text-2xl font-bold ${
-          accent ? "text-stone-700" : "text-stone-900"
+        className={`mt-1 truncate text-[28px] font-bold leading-9 tracking-tight tabular-nums ${
+          accent ? "text-admin-700" : "text-sand-900"
         }`}
       >
         {value}
       </p>
-      <p className="mt-1 text-xs text-stone-500">{caption}</p>
+      <p className="mt-1.5 text-xs text-sand-400">{caption}</p>
     </div>
   );
 }
@@ -69,7 +71,7 @@ function ActiveBadge({ isActive }: { isActive: boolean }) {
       className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-medium ring-1 ring-inset ${
         isActive
           ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-          : "bg-stone-100 text-stone-600 ring-stone-200"
+          : "bg-sand-100 text-sand-600 ring-sand-200"
       }`}
     >
       {isActive ? "เปิด" : "ปิด"}
@@ -262,18 +264,19 @@ export default function ModelManagement() {
   const chipClass = (selected: boolean) =>
     `rounded-full px-4 py-2 text-sm font-medium transition-colors ${
       selected
-        ? "bg-admin-600 text-white"
-        : "border border-stone-200 bg-white text-stone-600 hover:border-admin-400"
+        ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+        : "border border-line bg-white text-sand-600 hover:border-admin-400"
     }`;
 
   const selectClass =
-    "rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-300";
+    "rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-sand-900 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200";
 
   return (
     <div className="space-y-5">
       <header className="flex flex-col gap-3 pb-2 text-left sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-stone-900">Model Management</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-admin-600">AI Models</p>
+          <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-sand-900">Model Management</h1>
         </div>
         <Button size="md" variant="cream" onClick={openCreate}>
           + เพิ่มโมเดล
@@ -304,7 +307,7 @@ export default function ModelManagement() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-56 flex-1">
           <svg
-            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500"
+            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sand-500"
             viewBox="0 0 20 20"
             fill="none"
             stroke="currentColor"
@@ -319,7 +322,7 @@ export default function ModelManagement() {
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="ค้นหาชื่อโมเดล"
-            className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-12 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-300"
+            className="w-full rounded-xl border border-line bg-white py-2.5 pl-12 pr-4 text-sm text-sand-900 placeholder:text-sand-400 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
           />
         </div>
         <select
@@ -364,22 +367,22 @@ export default function ModelManagement() {
       </div>
 
       {/* ตารางการ์ดโมเดล */}
-      <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6">
+      <div className="rounded-2xl border border-line bg-white shadow-card p-4 sm:p-6">
         {loading && (
-          <div className="py-16 text-center text-stone-400">กำลังโหลด...</div>
+          <div className="py-16 text-center text-sand-400">กำลังโหลด...</div>
         )}
 
         {!loading && error && (
           <div className="py-16 text-center text-red-600">
             {error}{" "}
-            <button type="button" onClick={fetchModels} className="text-stone-700 underline">
+            <Button variant="outline" size="sm" className="ml-2" onClick={fetchModels}>
               ลองใหม่
-            </button>
+            </Button>
           </div>
         )}
 
         {!loading && !error && visible.length === 0 && (
-          <div className="py-16 text-center text-stone-400">
+          <div className="py-16 text-center text-sand-400">
             {models.length === 0
               ? "ยังไม่มีโมเดล "
               : "ไม่พบโมเดลที่ตรงกับเงื่อนไข"}
@@ -392,10 +395,10 @@ export default function ModelManagement() {
               {paged.map((model) => (
                 <div
                   key={model.id}
-                  className="flex flex-col rounded-2xl border border-stone-200 bg-white p-3 shadow-sm"
+                  className="flex flex-col rounded-2xl border border-line bg-white shadow-card p-3 shadow-sm"
                 >
                   {/* รูป */}
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-stone-100">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-sand-100">
                     {model.image_front ? (
                       <img
                         src={model.image_front}
@@ -403,7 +406,7 @@ export default function ModelManagement() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-stone-400">
+                      <div className="flex h-full items-center justify-center text-sand-400">
                         ไม่มีรูป
                       </div>
                     )}
@@ -414,10 +417,10 @@ export default function ModelManagement() {
 
                   {/* ข้อมูล */}
                   <div className="mt-3 flex-1 px-1">
-                    <p className="truncate font-semibold text-stone-900">
+                    <p className="truncate font-semibold text-sand-900">
                       {model.name}
                     </p>
-                    <p className="mt-1 truncate text-xs text-stone-500">
+                    <p className="mt-1 truncate text-xs text-sand-500">
                       {model.gender ? GENDER_LABEL[model.gender] : "ไม่ระบุเพศ"} · ไซส์ [
                       {model.supported_sizes.length > 0
                         ? model.supported_sizes.join(", ")
@@ -425,7 +428,7 @@ export default function ModelManagement() {
                       ] · ส่วนสูง{" "}
                       {model.height === null ? "-" : formatNumber(model.height)} ซม.
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-stone-500">
+                    <p className="mt-0.5 truncate text-xs text-sand-500">
                       {model.bust === null && model.waist === null && model.hips === null
                         ? "ยังไม่บันทึกซัดส่วน"
                         : `อก ${model.bust ?? "-"} · เอว ${model.waist ?? "-"} · สะโพก ${model.hips ?? "-"}`}
@@ -433,29 +436,35 @@ export default function ModelManagement() {
                   </div>
 
                   {/* Actions */}
-                  <div className="mt-3 flex items-center justify-between border-t border-stone-100 px-1 pt-3">
-                    <Switch
-                      checked={model.is_selectable}
-                      onChange={(checked) => handleToggleSelectable(model, checked)}
-                      label="เปิดใช้สำหรับลูกค้า"
-                      disabled={toggleLoadingId === model.id}
-                      color="sage"
-                    />
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
+                  <div className="mt-3 space-y-3 border-t border-line/70 px-1 pt-3">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-sand-50 px-3 py-2">
+                      <span className="text-sm text-sand-600">
+                        {model.is_selectable ? "ลูกค้าเลือกใช้ได้" : "ซ่อนจากลูกค้า"}
+                      </span>
+                      <Switch
+                        checked={model.is_selectable}
+                        onChange={(checked) => handleToggleSelectable(model, checked)}
+                        disabled={toggleLoadingId === model.id}
+                        color="sage"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="cream-outline"
+                        size="sm"
+                        className="w-full"
                         onClick={() => openEdit(model)}
-                        className="rounded-lg px-2 py-1.5 text-sm font-medium text-admin-700 hover:bg-admin-100"
                       >
                         แก้ไข
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        className="w-full"
                         onClick={() => setDeleteTarget(model)}
-                        className="rounded-lg px-2 py-1.5 text-sm font-medium text-stone-500 hover:bg-red-50 hover:text-red-600"
                       >
                         ลบ
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -463,18 +472,18 @@ export default function ModelManagement() {
             </div>
 
             {/* Pagination */}
-            <div className="mt-4 flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-stone-500">
+            <div className="mt-4 flex flex-col gap-3 border-t border-line/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-sand-500">
                 แสดง {formatNumber(from)}–{formatNumber(to)} จาก{" "}
                 {formatNumber(visible.length)} โมเดล
               </p>
               <div className="flex items-center gap-2">
-                <span className="text-sm text-stone-500">ต่อหน้า</span>
+                <span className="text-sm text-sand-500">ต่อหน้า</span>
                 <select
                   value={pageSize}
                   onChange={(e) => handlePageSizeChange(Number(e.target.value))}
                   aria-label="รายการต่อหน้า"
-                  className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-300"
+                  className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
                 >
                   {PAGE_SIZE_OPTIONS.map((n) => (
                     <option key={n} value={n}>{n}</option>
@@ -485,7 +494,7 @@ export default function ModelManagement() {
                   onClick={() => setPage(currentPage - 1)}
                   disabled={currentPage <= 1}
                   aria-label="หน้าก่อนหน้า"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12.5 4.5L7 10l5.5 5.5" />
@@ -499,7 +508,7 @@ export default function ModelManagement() {
                   onClick={() => setPage(currentPage + 1)}
                   disabled={currentPage >= totalPages}
                   aria-label="หน้าถัดไป"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M7.5 4.5L13 10l-5.5 5.5" />

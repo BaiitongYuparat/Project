@@ -102,24 +102,80 @@ const formatBucketLabel = (iso: string, unit: DashboardBucket) => {
   return `${d.getUTCDate()} ${THAI_MONTHS_SHORT[d.getUTCMonth()]}`;
 };
 
+type StatTone = "neutral" | "gold" | "green" | "red";
+
+const TONE_META: Record<StatTone, { icon: string; value: string; bar: string }> = {
+  neutral: { icon: "bg-[#F1EADC] text-[#5F5144]", value: "text-[#3B2C25]", bar: "from-[#D9CCB6] to-transparent" },
+  gold: { icon: "bg-admin-100 text-admin-700", value: "text-admin-800", bar: "from-admin-400 to-transparent" },
+  green: { icon: "bg-[#E8F0DE] text-[#4F6B2E]", value: "text-[#4F6B2E]", bar: "from-[#9DB57A] to-transparent" },
+  red: { icon: "bg-[#F7DFD6] text-[#B4452F]", value: "text-[#B4452F]", bar: "from-[#D98A75] to-transparent" },
+};
+
+// ไอคอนเส้นบาง (stroke) ขนาด 20 — ใช้ในการ์ดสถิติ
+const ICON_PATHS: Record<string, string> = {
+  store: "M3.5 8.5 5 4h14l1.5 4.5M3.5 8.5h17M3.5 8.5v1a2.75 2.75 0 0 0 5.5 0v-1m0 1a2.75 2.75 0 0 0 5.5 0m0 0v-1m0 1a2.75 2.75 0 0 0 5.5 0v-1M5 12.5V20h14v-7.5M10 20v-4.5h4V20",
+  users: "M16 19v-1.5A3.5 3.5 0 0 0 12.5 14h-5A3.5 3.5 0 0 0 4 17.5V19M10 10.5a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5ZM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.25 3.25 0 0 1 0 6.2",
+  spark: "M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5ZM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z",
+  alert: "M12 8.5v4.5M12 16.25v.25M10.3 4.2 2.9 17.1A2 2 0 0 0 4.6 20h14.8a2 2 0 0 0 1.7-2.9L13.7 4.2a2 2 0 0 0-3.4 0Z",
+  coin: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM14.75 9.25c-.4-.9-1.5-1.5-2.75-1.5-1.65 0-2.75.85-2.75 2s1.1 1.7 2.75 2 2.75.85 2.75 2-1.1 2-2.75 2c-1.25 0-2.35-.6-2.75-1.5M12 6.25v1.5M12 16.25v1.5",
+  image: "M5 4.5h14A1.5 1.5 0 0 1 20.5 6v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5ZM3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6M15.5 9.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
+  check: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM8.25 12.25l2.5 2.5 5-5.5",
+  bolt: "M13 3.5 5 13.5h6.5L10.5 20.5l8.5-10h-6.5L13 3.5Z",
+};
+
+function StatIcon({ name }: { name: keyof typeof ICON_PATHS }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
+
 function StatCard({
   title,
   value,
-  valueClassName,
+  icon,
+  tone = "neutral",
   hint,
+  loading = false,
 }: {
   title: string;
   value: number | string;
-  valueClassName: string;
+  icon: keyof typeof ICON_PATHS;
+  tone?: StatTone;
   hint?: string;
+  loading?: boolean;
 }) {
+  const meta = TONE_META[tone];
   return (
-    <div className="rounded-2xl border border-[#EADFC9] bg-white px-5 py-5">
-      <p className="text-sm text-[#928474]">{title}</p>
-      <p className={`mt-2 text-3xl font-bold ${valueClassName}`}>
-        {typeof value === "number" ? formatNumber(value) : value}
-      </p>
-      {hint && <p className="mt-1 text-xs text-[#928474]">{hint}</p>}
+    <div className="group relative overflow-hidden rounded-2xl bg-white px-5 py-5 border border-line shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-card-hover">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${meta.bar}`}
+      />
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-[#928474]">{title}</p>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.icon}`}>
+          <StatIcon name={icon} />
+        </span>
+      </div>
+      {loading ? (
+        <span className="mt-2 block h-9 w-24 animate-pulse rounded-lg bg-[#F1EADC]" />
+      ) : (
+        <p className={`mt-1 text-[28px] font-bold leading-9 tracking-tight tabular-nums ${meta.value}`}>
+          {typeof value === "number" ? formatNumber(value) : value}
+        </p>
+      )}
+      {hint && <p className="mt-1.5 text-xs text-[#A89A8A]">{hint}</p>}
     </div>
   );
 }
@@ -233,22 +289,46 @@ export default function Dashboard() {
     : "—";
 
   return (
-    <div className="-m-5 min-h-screen bg-[#FBF7EC] p-5 text-left text-[#5F5144] md:-m-8 md:p-8">
+    <div className="text-left text-[#5F5144]">
       {/* Header + ช่วงเวลา */}
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#3B2C25]">ภาพรวมแพลตฟอร์ม</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-admin-600">
+            Platform Overview
+          </p>
+          <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-[#3B2C25]">
+            ภาพรวมแพลตฟอร์ม
+          </h1>
           <p className="mt-1 text-sm text-[#928474]">
             ติดตามการใช้งานและดูแลร้านค้าทั้งหมดจากที่เดียว
           </p>
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <span className="inline-flex w-fit items-center rounded-full bg-[#E8EDFB] px-4 py-2 text-sm font-medium text-[#2F4BD0]">
+          {/* ป้ายช่วงวันที่ปัจจุบัน */}
+          <span className="inline-flex h-11 w-fit items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-[#3B2C25] shadow-[0_1px_2px_rgba(59,44,37,0.06)] ring-1 ring-inset ring-[#3B2C25]/10">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4 w-4 text-admin-600"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+              <path d="M8 3v4M16 3v4M3.5 10h17" />
+            </svg>
             {rangeLabel}
           </span>
 
-          <div className="flex flex-wrap gap-2">
+          {/* เลือกช่วงเวลา — segmented control */}
+          <div
+            role="group"
+            aria-label="เลือกช่วงเวลา"
+            className="inline-flex w-fit max-w-full overflow-x-auto rounded-full bg-[#F1EADC] p-1 ring-1 ring-inset ring-[#3B2C25]/[0.06]"
+          >
             {RANGE_TABS.map((tab) => {
               const active = tab.value === range;
               return (
@@ -257,10 +337,10 @@ export default function Dashboard() {
                   type="button"
                   onClick={() => setRange(tab.value)}
                   aria-pressed={active}
-                  className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-300 ${
                     active
-                      ? "bg-[#2F4BD0] text-white"
-                      : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                      ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] font-medium text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                      : "text-[#8A7B6B] hover:bg-white/70 hover:text-[#3B2C25]"
                   }`}
                 >
                   {tab.label}
@@ -273,8 +353,8 @@ export default function Dashboard() {
 
       {/* เลือกช่วงวันที่เอง */}
       {range === "custom" && (
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#EADFC9] bg-[#F5EFDF] px-4 py-3 sm:flex-row sm:items-center">
-          <span className="text-sm text-[#928474]">ช่วงวันที่</span>
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_1px_2px_rgba(59,44,37,0.05)] ring-1 ring-inset ring-[#3B2C25]/[0.08] sm:flex-row sm:items-center">
+          <span className="text-sm font-medium text-[#8A7B6B]">ช่วงวันที่</span>
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="date"
@@ -282,16 +362,16 @@ export default function Dashboard() {
               max={to}
               onChange={(e) => setFrom(e.target.value)}
               aria-label="วันที่เริ่มต้น"
-              className="rounded-lg border border-[#EADFC9] bg-white px-3 py-2 text-sm text-[#3B2C25] focus:outline-none focus:ring-2 focus:ring-[#2F4BD0]/30"
+              className="h-10 rounded-full border-0 bg-[#FAF6EE] px-4 text-sm text-[#3B2C25] ring-1 ring-inset ring-[#3B2C25]/10 transition hover:ring-[#3B2C25]/20 focus:outline-none focus:ring-2 focus:ring-admin-300"
             />
-            <span className="text-sm text-[#928474]">ถึง</span>
+            <span className="text-sm text-[#B3A897]">—</span>
             <input
               type="date"
               value={to}
               min={from}
               onChange={(e) => setTo(e.target.value)}
               aria-label="วันที่สิ้นสุด"
-              className="rounded-lg border border-[#EADFC9] bg-white px-3 py-2 text-sm text-[#3B2C25] focus:outline-none focus:ring-2 focus:ring-[#2F4BD0]/30"
+              className="h-10 rounded-full border-0 bg-[#FAF6EE] px-4 text-sm text-[#3B2C25] ring-1 ring-inset ring-[#3B2C25]/10 transition hover:ring-[#3B2C25]/20 focus:outline-none focus:ring-2 focus:ring-admin-300"
             />
           </div>
         </div>
@@ -308,22 +388,28 @@ export default function Dashboard() {
         <StatCard
           title="ร้านค้าทั้งหมด"
           value={data?.totals.brands ?? 0}
-          valueClassName="text-[#3B2C25]"
+          icon="store"
+          loading={loading && !data}
         />
         <StatCard
           title="ผู้ใช้ที่ลองสินค้า"
           value={data?.totals.users ?? 0}
-          valueClassName="text-[#2F4BD0]"
+          icon="users"
+          loading={loading && !data}
         />
         <StatCard
           title="คำขอลองสินค้า"
           value={data?.totals.requests ?? 0}
-          valueClassName="text-[#3B2C25]"
+          icon="spark"
+          tone="gold"
+          loading={loading && !data}
         />
         <StatCard
           title="คำขอไม่สำเร็จ"
           value={data?.totals.failed ?? 0}
-          valueClassName="text-[#B4452F]"
+          icon="alert"
+          tone="red"
+          loading={loading && !data}
         />
       </div>
 
@@ -332,32 +418,38 @@ export default function Dashboard() {
         <StatCard
           title="ต้นทุน AI รวม"
           value={formatThb(data?.totals.cost ?? 0)}
-          valueClassName="text-[#8D6428]"
+          icon="coin"
+          tone="gold"
+          loading={loading && !data}
           hint="เฉพาะ Virtual Try-On · ไม่รวมค่า Gemini"
         />
         <StatCard
           title="ต้นทุนเฉลี่ยต่อภาพ"
           value={formatThb(avgCost)}
-          valueClassName="text-[#3B2C25]"
+          icon="image"
+          loading={loading && !data}
           hint="ต่อคำขอที่สำเร็จ"
         />
         <StatCard
           title="อัตราสำเร็จ"
           value={`${successRate.toLocaleString("th-TH", { maximumFractionDigits: 1 })}%`}
-          valueClassName="text-[#4F6B2E]"
+          icon="check"
+          tone="green"
+          loading={loading && !data}
           hint={`เวลาประมวลผลเฉลี่ย ${formatSeconds(data?.totals.avgDurationMs ?? null)}`}
         />
         <StatCard
           title="ผลที่คืนจากแคช"
           value={data?.totals.cacheHits ?? 0}
-          valueClassName="text-[#2F4BD0]"
+          icon="bolt"
+          loading={loading && !data}
           hint="ไม่เสียค่า AI"
         />
       </div>
 
       {/* งานที่รอจัดการ + ต้นทุนตาม provider */}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <section className="rounded-2xl border border-[#EADFC9] bg-white p-5 xl:col-span-2">
+        <section className="rounded-2xl bg-white border border-line shadow-card p-5 xl:col-span-2">
           <h2 className="text-base font-bold text-[#3B2C25]">งานที่รอจัดการ</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
@@ -369,8 +461,18 @@ export default function Dashboard() {
               <Link
                 key={item.label}
                 to={item.to}
-                className="rounded-xl border border-[#F1EADB] bg-[#FBF7EC] px-4 py-3 transition hover:bg-[#F5EFDF]"
+                className={`group relative rounded-xl px-4 py-3 ring-1 ring-inset transition hover:-translate-y-0.5 ${
+                  item.count > 0
+                    ? "bg-[#FDF3EF] ring-[#F0CFC3] hover:bg-[#FBEAE3]"
+                    : "bg-[#FBF7EC] ring-[#F1EADB] hover:bg-[#F5EFDF]"
+                }`}
               >
+                {item.count > 0 && (
+                  <span className="absolute right-3 top-3 flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D98A75] opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-[#B4452F]" />
+                  </span>
+                )}
                 <p className="text-xs text-[#928474]">{item.label}</p>
                 <p
                   className={`mt-1 text-2xl font-bold ${
@@ -384,12 +486,12 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#EADFC9] bg-white p-5">
+        <section className="rounded-2xl bg-white border border-line shadow-card p-5">
           <h2 className="text-base font-bold text-[#3B2C25]">ต้นทุนตาม Provider</h2>
           {(data?.byProvider.length ?? 0) === 0 ? (
             <p className="mt-4 text-sm text-[#928474]">ยังไม่มีการใช้งานในช่วงเวลานี้</p>
           ) : (
-            <ul className="mt-3 divide-y divide-[#F1EADB]">
+            <ul className="mt-3 divide-y divide-line">
               {data?.byProvider.map((p) => (
                 <li key={p.provider} className="flex items-center justify-between py-2.5 text-sm">
                   <span className="font-medium uppercase text-[#5F5144]">{p.provider}</span>
@@ -406,14 +508,14 @@ export default function Dashboard() {
 
       {/* กราฟ + อันดับร้าน */}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <section className="rounded-2xl border border-[#EADFC9] bg-white p-5 xl:col-span-2">
+        <section className="rounded-2xl bg-white border border-line shadow-card p-5 xl:col-span-2">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-base font-bold text-[#3B2C25]">
               การใช้งาน Virtual Try-On
             </h2>
             <Link
               to="/superadmin/ai-reports"
-              className="whitespace-nowrap text-sm text-[#2F4BD0] hover:underline"
+              className="whitespace-nowrap text-sm font-medium text-admin-700 underline-offset-4 transition hover:text-admin-800 hover:underline"
             >
               ดูรายงานทั้งหมด
             </Link>
@@ -429,37 +531,45 @@ export default function Dashboard() {
             </div>
           ) : (
             <>
-              <div className="mt-6 flex h-44 items-end gap-2">
-                {series.map((point) => (
-                  <div
-                    key={point.date}
-                    className="flex h-full flex-1 items-end justify-center gap-1"
-                    title={`${point.date}: คำขอ ${formatNumber(point.requests)} · สำเร็จ ${formatNumber(point.success)} · ต้นทุน ${formatThb(point.cost)}`}
-                  >
+              <div className="relative mt-6 h-48">
+                {/* เส้นกริดแนวนอน */}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="border-t border-dashed border-[#EFE7D8]" />
+                  ))}
+                </div>
+                <div className="relative flex h-full items-end gap-2">
+                  {series.map((point) => (
                     <div
-                      style={{
-                        // วัน/ช่วงที่ไม่มีข้อมูล = ไม่มีแท่ง (0%) ไม่ใช่แท่งจิ๋ว
-                        height:
-                          point.requests === 0
-                            ? 0
-                            : `${Math.max((point.requests / maxSeriesValue) * 100, 2)}%`,
-                      }}
-                      className="w-2.5 rounded-t bg-[#E7DCC3] md:w-3"
-                    />
-                    <div
-                      style={{
-                        height:
-                          point.success === 0
-                            ? 0
-                            : `${Math.max((point.success / maxSeriesValue) * 100, 2)}%`,
-                      }}
-                      className="w-2.5 rounded-t bg-[#3B5BDB] md:w-3"
-                    />
-                  </div>
-                ))}
+                      key={point.date}
+                      className="group flex h-full flex-1 items-end justify-center gap-1 rounded-lg transition-colors hover:bg-[#FBF7EC]"
+                      title={`${point.date}: คำขอ ${formatNumber(point.requests)} · สำเร็จ ${formatNumber(point.success)} · ต้นทุน ${formatThb(point.cost)}`}
+                    >
+                      <div
+                        style={{
+                          // วัน/ช่วงที่ไม่มีข้อมูล = ไม่มีแท่ง (0%) ไม่ใช่แท่งจิ๋ว
+                          height:
+                            point.requests === 0
+                              ? 0
+                              : `${Math.max((point.requests / maxSeriesValue) * 100, 2)}%`,
+                        }}
+                        className="w-2.5 rounded-t-md bg-gradient-to-t from-admin-200 to-admin-300 transition-all duration-500 group-hover:from-admin-300 group-hover:to-admin-400 md:w-3.5"
+                      />
+                      <div
+                        style={{
+                          height:
+                            point.success === 0
+                              ? 0
+                              : `${Math.max((point.success / maxSeriesValue) * 100, 2)}%`,
+                        }}
+                        className="w-2.5 rounded-t-md bg-gradient-to-t from-[#3B2C25] to-[#5A463B] transition-all duration-500 md:w-3.5"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <div className="mt-2 flex gap-2 border-t border-[#F1EADB] pt-2">
+              <div className="mt-2 flex gap-2 border-t border-line pt-2">
                 {series.map((point) => (
                   <span
                     key={point.date}
@@ -472,11 +582,11 @@ export default function Dashboard() {
 
               <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-[#928474]">
                 <span className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm bg-[#E7DCC3]" />
+                  <span className="h-3 w-3 rounded-sm bg-gradient-to-t from-admin-200 to-admin-300" />
                   คำขอลองสินค้า
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm bg-[#3B5BDB]" />
+                  <span className="h-3 w-3 rounded-sm bg-gradient-to-t from-[#3B2C25] to-[#5A463B]" />
                   ประมวลผลสำเร็จ
                 </span>
               </div>
@@ -488,7 +598,7 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-[#EADFC9] bg-white p-5">
+        <section className="rounded-2xl bg-white border border-line shadow-card p-5">
           <h2 className="text-base font-bold text-[#3B2C25]">
             ร้านค้าที่มีการใช้งานสูงสุด
           </h2>
@@ -498,10 +608,18 @@ export default function Dashboard() {
               ยังไม่มีการใช้งานในช่วงเวลานี้
             </p>
           ) : (
-            <ol className="mt-4 divide-y divide-[#F1EADB]">
+            <ol className="mt-4 divide-y divide-line">
               {data?.topBrands.map((brand, index) => (
                 <li key={brand.id} className="flex items-center gap-3 py-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F1EADB] text-xs font-semibold text-[#8D6428]">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                      index === 0
+                        ? "bg-gradient-to-br from-admin-300 to-admin-500 text-[#3B2C25] shadow-[0_2px_8px_rgba(194,151,74,0.35)]"
+                        : index < 3
+                          ? "bg-admin-100 text-admin-800"
+                          : "bg-[#F5F0E6] text-[#928474]"
+                    }`}
+                  >
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-[#5F5144]">
@@ -515,21 +633,21 @@ export default function Dashboard() {
             </ol>
           )}
 
-          <p className="mt-4 border-t border-[#F1EADB] pt-3 text-xs text-[#928474]">
+          <p className="mt-4 border-t border-line pt-3 text-xs text-[#928474]">
             หน่วย: ครั้ง · ช่วงเวลาที่เลือก
           </p>
         </section>
       </div>
 
       {/* ตารางร้านค้า */}
-      <section className="mt-4 rounded-2xl border border-[#EADFC9] bg-white">
+      <section className="mt-4 rounded-2xl bg-white border border-line shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
           <h2 className="text-base font-bold text-[#3B2C25]">
             ภาพรวมร้านค้าทั้งหมด
           </h2>
           <Link
             to="/superadmin/store-management"
-            className="text-sm text-[#2F4BD0] hover:underline"
+            className="text-sm font-medium text-admin-700 underline-offset-4 transition hover:text-admin-800 hover:underline"
           >
             ไปที่ Store Management
           </Link>
@@ -544,10 +662,10 @@ export default function Dashboard() {
                 resetPage();
               }}
               aria-pressed={filter === "ALL"}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+              className={`h-9 rounded-full px-4 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-300 ${
                 filter === "ALL"
-                  ? "bg-[#2F4BD0] text-white"
-                  : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                  ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  : "bg-white text-[#5F5144] ring-1 ring-inset ring-[#3B2C25]/10 hover:text-[#3B2C25] hover:ring-[#3B2C25]/25"
               }`}
             >
               ทั้งหมด {formatNumber(data?.totals.brands ?? 0)}
@@ -559,10 +677,10 @@ export default function Dashboard() {
                 resetPage();
               }}
               aria-pressed={filter === "PENDING"}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+              className={`h-9 rounded-full px-4 text-sm font-medium transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-300 ${
                 filter === "PENDING"
-                  ? "bg-[#2F4BD0] text-white"
-                  : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                  ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  : "bg-white text-[#5F5144] ring-1 ring-inset ring-[#3B2C25]/10 hover:text-[#3B2C25] hover:ring-[#3B2C25]/25"
               }`}
             >
               รอตรวจสอบ {String(pendingCount).padStart(2, "0")}
@@ -589,24 +707,24 @@ export default function Dashboard() {
                 resetPage();
               }}
               placeholder="ค้นหาชื่อร้านค้า หรืออีเมล..."
-              className="w-full rounded-full border border-[#EADFC9] bg-white py-2.5 pl-11 pr-4 text-sm text-[#3B2C25] placeholder:text-[#B3A897] focus:outline-none focus:ring-2 focus:ring-[#2F4BD0]/30"
+              className="w-full rounded-full border border-line bg-white py-2.5 pl-11 pr-4 text-sm text-[#3B2C25] placeholder:text-[#B3A897] focus:outline-none focus:ring-2 focus:ring-admin-300"
             />
           </div>
         </div>
 
         {loading && !data ? (
-          <div className="border-t border-[#F1EADB] px-5 py-10 text-center text-sm text-[#928474]">
+          <div className="border-t border-line px-5 py-10 text-center text-sm text-[#928474]">
             กำลังโหลด...
           </div>
         ) : visibleBrands.length === 0 ? (
-          <div className="border-t border-[#F1EADB] px-5 py-10 text-center text-sm text-[#928474]">
+          <div className="border-t border-line px-5 py-10 text-center text-sm text-[#928474]">
             ไม่พบร้านค้าที่ตรงกับเงื่อนไข
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-y border-[#F1EADB] bg-[#F5EFDF] text-xs text-[#928474]">
+                <thead className="border-y border-line bg-[#F5EFDF] text-xs text-[#928474]">
                   <tr>
                     <th scope="col" className="px-5 py-3 font-normal">
                       ร้านค้า / ผู้ติดต่อ
@@ -632,7 +750,7 @@ export default function Dashboard() {
                   {pagedBrands.map((brand) => (
                     <tr
                       key={brand.id}
-                      className="border-b border-[#F7F1E3] last:border-0 hover:bg-[#FBF7EC]"
+                      className="border-b border-line/70 last:border-0 hover:bg-[#FBF7EC]"
                     >
                       <td className="px-5 py-4">
                         <p className="font-medium text-[#3B2C25]">
@@ -657,7 +775,7 @@ export default function Dashboard() {
                       <td className="px-5 py-4 text-right">
                         <Link
                           to={`/superadmin/store-management/${brand.id}`}
-                          className="text-sm text-[#2F4BD0] hover:underline"
+                          className="text-sm font-medium text-admin-700 underline-offset-4 transition hover:text-admin-800 hover:underline"
                         >
                           แก้ไข
                         </Link>
@@ -668,7 +786,7 @@ export default function Dashboard() {
               </table>
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-[#F1EADB] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-[#928474]">
                 แสดง {formatNumber(fromRow)}–{formatNumber(toRow)} จาก{" "}
                 {formatNumber(visibleBrands.length)} ร้านค้า
@@ -680,7 +798,7 @@ export default function Dashboard() {
                   onClick={() => setPage(currentPage - 1)}
                   disabled={currentPage <= 1}
                   aria-label="หน้าก่อนหน้า"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-[#5F5144] hover:bg-[#F7F1E3] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <svg
                     className="h-4 w-4"
@@ -712,8 +830,8 @@ export default function Dashboard() {
                       aria-current={item === currentPage ? "page" : undefined}
                       className={`flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm transition ${
                         item === currentPage
-                          ? "bg-[#2F4BD0] text-white"
-                          : "border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3]"
+                          ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)] font-medium"
+                          : "bg-white text-[#5F5144] ring-1 ring-inset ring-[#3B2C25]/10 hover:text-[#3B2C25] hover:ring-[#3B2C25]/25"
                       }`}
                     >
                       {item}
@@ -726,7 +844,7 @@ export default function Dashboard() {
                   onClick={() => setPage(currentPage + 1)}
                   disabled={currentPage >= totalPages}
                   aria-label="หน้าถัดไป"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#EADFC9] bg-white text-[#5F5144] hover:bg-[#F7F1E3] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-[#5F5144] hover:bg-[#F7F1E3] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <svg
                     className="h-4 w-4"

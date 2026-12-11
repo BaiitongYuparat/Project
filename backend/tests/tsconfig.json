@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    // Vitest โหลดไฟล์แบบ bundler → ใช้ resolution เดียวกัน (import() ไม่ต้องใส่ .js)
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  },
+  "include": ["./**/*.ts", "../src/types/**/*.d.ts", "../vitest.config.mts"]
+}

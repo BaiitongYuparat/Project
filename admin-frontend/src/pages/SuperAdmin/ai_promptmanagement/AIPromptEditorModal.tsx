@@ -252,7 +252,7 @@ export default function AIPromptEditorModal({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1410]/55 backdrop-blur-sm p-3 sm:p-6"
         onClick={requestClose}
         role="presentation"
       >
@@ -264,12 +264,12 @@ export default function AIPromptEditorModal({
           onClick={(event) => event.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-start justify-between gap-4 border-b border-stone-200 px-4 py-4 sm:px-6">
+          <div className="flex items-start justify-between gap-4 border-b border-line px-4 py-4 sm:px-6">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="ai-prompt-editor-title"
-                  className="truncate text-lg font-bold text-stone-900"
+                  className="truncate text-lg font-bold text-sand-900"
                 >
                   {current.name}
                 </h2>
@@ -279,7 +279,7 @@ export default function AIPromptEditorModal({
                   hasUnpublishedChanges={current.has_unpublished_changes || dirty}
                 />
               </div>
-              <p className="mt-0.5 truncate text-xs text-stone-500">
+              <p className="mt-0.5 truncate text-xs text-sand-500">
                 <span className="font-mono">{current.key}</span> · แก้ล่าสุด{" "}
                 {new Date(current.updated_at).toLocaleString("th-TH", {
                   dateStyle: "medium",
@@ -296,23 +296,23 @@ export default function AIPromptEditorModal({
               onClick={requestClose}
               disabled={saving || publishing}
               aria-label="ปิดหน้าต่าง"
-              className="rounded-lg p-1.5 text-2xl text-stone-500 hover:bg-stone-100 disabled:opacity-40"
+              className="rounded-lg p-1.5 text-2xl text-sand-500 hover:bg-sand-100 disabled:opacity-40"
             >
               <IonIcon icon={closeOutline} />
             </button>
           </div>
 
           {/* Tabs */}
-          <div className="flex flex-wrap gap-2 border-b border-stone-200 px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3 sm:px-6">
             {TABS.map((key) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors focus:outline-none ${
                   tab === key
-                    ? "bg-admin-600 text-white"
-                    : "bg-white text-stone-600 ring-1 ring-inset ring-stone-200 hover:bg-stone-50"
+                    ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                    : "border border-line bg-white text-sand-600 hover:border-admin-400"
                 }`}
               >
                 {TAB_LABEL[key]}
@@ -376,17 +376,17 @@ export default function AIPromptEditorModal({
                 </div>
 
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-stone-200 bg-white p-4">
+                  <div className="rounded-2xl border border-line bg-white shadow-card p-4">
                     <PromptSettingsPanel
                       draft={draft}
                       onChange={setField}
                     />
                   </div>
 
-                  <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs text-stone-500">
+                  <div className="rounded-2xl border border-line bg-sand-50 p-4 text-xs text-sand-500">
                     <p>
                       เวอร์ชันที่เผยแพร่:{" "}
-                      <span className="font-semibold text-stone-700">
+                      <span className="font-semibold text-sand-700">
                         {current.published_version
                           ? `v${current.published_version}`
                           : "ยังไม่เคยเผยแพร่"}
@@ -422,7 +422,7 @@ export default function AIPromptEditorModal({
           </div>
 
           {/* Footer */}
-          <div className="flex flex-col gap-2 border-t border-stone-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-col gap-2 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="text-xs">
               {saveError ? (
                 <p role="alert" className="text-red-600">
@@ -433,7 +433,7 @@ export default function AIPromptEditorModal({
                   มีการแก้ไขที่ยังไม่บันทึก — ต้องบันทึกก่อนเผยแพร่
                 </p>
               ) : (
-                <p className="text-stone-400">
+                <p className="text-sand-400">
                   บันทึกฉบับร่างแล้วยังไม่กระทบ AI จริง
                 </p>
               )}

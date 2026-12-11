@@ -15,6 +15,7 @@ import type {
 } from "../../types/brand";
 
 import Button from "../../components/Button";
+
 import AddMemberForm from "../../components/shopadmin/admin/AddMemberForm";
 import MemberTable from "../../components/shopadmin/admin/MemberTable";
 import ConfirmRemoveModal from "../../components/shopadmin/admin/ConfirmRemoveModal";
@@ -40,8 +41,8 @@ const getApiErrorMessage = (err: unknown, fallback: string) => {
 };
 
 const CURRENT_ROLE_META: Record<BrandMemberRole, { label: string; className: string }> = {
-  OWNER: { label: "คุณ: เจ้าของร้าน", className: "bg-[#E9DFC9] text-[#332F29] ring-[#D9CDB9]" },
-  ADMIN: { label: "คุณ: แอดมิน", className: "bg-blue-50 text-blue-700 ring-blue-200" },
+  OWNER: { label: "คุณ: เจ้าของร้าน", className: "bg-[#FBF5E8] text-[#8D6428] ring-[#EADFBF]" },
+  ADMIN: { label: "คุณ: แอดมิน", className: "bg-[#FBF9F2] text-[#8D6428] ring-[#EADFBF]" },
 };
 
 function CurrentRoleBadge({ role }: { role: BrandMemberRole }) {
@@ -211,12 +212,15 @@ export default function ShopAdminManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F0] p-4 sm:p-6 lg:p-8">
+    <div className="p-4 sm:p-6 lg:p-10">
       <div className="mx-auto max-w-6xl space-y-6">
 
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-bold text-[#332F29]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AB7D33]">
+            Team
+          </p>
+          <h1 className="mt-1 text-left text-[28px] font-bold leading-tight tracking-tight text-[#332F29]">
             จัดการผู้ดูแลร้าน
           </h1>
 
@@ -258,12 +262,15 @@ export default function ShopAdminManagement() {
           {/* แถบสถานะคำขอเปลี่ยน OWNER ที่กำลังรอ Super Admin อนุมัติ */}
           {currentRole === "OWNER" &&
             ownerTransferRequest?.status === "PENDING" && (
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#EADFBF] bg-gradient-to-r from-[#FBF5E8] to-[#FBF9F2] px-4 py-3 text-sm text-[#72521F] shadow-card">
+                <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#C2974A]" />
+                <span>
                 มีคำขอเปลี่ยน OWNER ไปยัง{" "}
                 <span className="font-medium">
                   {ownerTransferRequest.new_owner_email}
                 </span>{" "}
                 ที่กำลังรอ Super Admin อนุมัติ
+                </span>
               </div>
             )}
         </div>
@@ -279,19 +286,19 @@ export default function ShopAdminManagement() {
         )}
 
         {loading ? (
-          <div className="bg-white rounded-xl p-10 text-center text-[#8B806E]">
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-white p-10 text-center text-[#8B806E] shadow-card">
+            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-[#EADFBF] border-t-[#AB7D33]" />
             กำลังโหลดรายชื่อสมาชิก...
           </div>
         ) : error ? (
-          <div className="bg-white rounded-xl p-8 text-center">
-            <p className="text-red-600 mb-4">{error}</p>
+          <div className="rounded-2xl border border-line bg-white p-8 text-center shadow-card">
+            <p className="mb-4 text-[#B4452F]">{error}</p>
 
-            <button
+            <Button variant="outline" size="sm"
               onClick={() => fetchMembers({ force: true, showSkeleton: true })}
-              className="text-blue-700 font-medium hover:underline"
             >
               ลองอีกครั้ง
-            </button>
+            </Button>
           </div>
         ) : (
           <MemberTable
@@ -330,8 +337,8 @@ export default function ShopAdminManagement() {
           aria-live="polite"
           className={`fixed top-6 right-6 z-50 max-w-sm rounded-xl px-4 py-3 shadow-lg text-sm ${
             toast.type === "success"
-              ? "bg-green-700 text-white"
-              : "bg-red-700 text-white"
+              ? "bg-gradient-to-r from-[#AB7D33] to-[#8D6428] text-white"
+              : "bg-gradient-to-r from-[#B4452F] to-[#9A3A27] text-white"
           }`}
         >
           {toast.message}

@@ -4,6 +4,8 @@ import { useFavorites } from "../../context/useFavorites";
 import type { Product } from "../../services/productService";
 import { colorOf, formatBaht, garmentImage, hasView, productPrice, slotOf, type Angle, type ColorSelection } from "./types";
 
+import Button from "../Button";
+
 type Tab = "top" | "bottom" | "dress" | "set" | "accessory" | "favorite";
 type GenderFilter = "ALL" | "MALE" | "FEMALE" | "UNISEX";
 type Sort = "default" | "price-asc" | "price-desc";
@@ -244,9 +246,9 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
             </label>
 
             {(activeFilters > 0 || query) && (
-              <button type="button" onClick={resetFilters} className="text-xs font-medium text-[#C8553D] underline">
+              <Button variant="ghost" size="sm" onClick={resetFilters}>
                 ล้างตัวกรอง
-              </button>
+              </Button>
             )}
           </div>
         )}

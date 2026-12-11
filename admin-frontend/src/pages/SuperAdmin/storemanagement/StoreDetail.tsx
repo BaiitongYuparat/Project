@@ -5,15 +5,15 @@ import type { BrandDetail, BrandStatus } from "../../../types/brand";
 import Button from "../../../components/Button";
 
 
-const linkClass = "text-stone-700 hover:underline";
+const linkClass = "text-sand-700 hover:underline";
 
 // แสดงข้อมูลแถวของร้านค้า
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-1 px-5 py-3 text-center text-sm sm:grid-cols-3 sm:items-center sm:gap-4">
-      <dt className="text-xs text-stone-500">{label}</dt>
-      <dd className="break-all text-sm text-stone-900 sm:col-span-2">
-        {children || <span className="text-stone-400">-</span>}
+      <dt className="text-xs text-sand-500">{label}</dt>
+      <dd className="break-all text-sm text-sand-900 sm:col-span-2">
+        {children || <span className="text-sand-400">-</span>}
       </dd>
     </div>
   );
@@ -23,10 +23,10 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 text-center text-xs font-semibold tracking-wide text-stone-500">
+      <h2 className="mb-2 text-center text-xs font-semibold tracking-wide text-sand-500">
         {title}
       </h2>
-      <dl className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+      <dl className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         {children}
       </dl>
     </section>
@@ -109,15 +109,15 @@ export default function StoreDetail() {
     }
   };
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-6 md:p-8">
+    <div className="rounded-2xl border border-line bg-white shadow-card p-4 sm:p-6 md:p-8">
       <Link
         to={`/superadmin/store-management`}
-        className="text-sm text-stone-700 hover:underline"
+        className="text-sm text-sand-700 hover:underline"
       >
         ← กลับไปรายชื่อร้านค้า
       </Link>
 
-      {loading && <p className="mt-6 text-sm text-stone-400">กำลังโหลด...</p>}
+      {loading && <p className="mt-6 text-sm text-sand-400">กำลังโหลด...</p>}
       {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 
       {brand && (
@@ -175,7 +175,7 @@ export default function StoreDetail() {
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {brand.status !== "REJECTED" && (
              <Button
-  variant="danger"
+  variant={brand.status === "APPROVED" ? "warning" : "danger"}
   onClick={() => handleStatusChange("REJECTED")}
   disabled={updating || deleting}
 >
@@ -184,7 +184,7 @@ export default function StoreDetail() {
             )}
             {brand.status !== "APPROVED" && (
              <Button
-  variant="cream-outline"
+  variant="success"
   onClick={() => handleStatusChange("APPROVED")}
   disabled={updating || deleting}
 >

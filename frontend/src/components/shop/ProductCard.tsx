@@ -1,6 +1,8 @@
 import type { Product } from "../../services/productService";
 import { useNavigate } from "react-router-dom";
 
+import Button from "../Button";
+
 interface ProductCardProps {
   product: Product;
   isFavorite: boolean;
@@ -92,17 +94,18 @@ export default function ProductCard({
                 : `฿${Number(product.price).toLocaleString("th-TH")}`}
             </span>
 
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
+              className="shrink-0"
               onClick={(e) => {
                 // กันการเด้งไปหน้า ProductDetail ตอนกดปุ่มลองใส่
                 e.stopPropagation();
                 onTryOn(product);
               }}
-              className="shrink-0 rounded-full bg-[#3E2C25] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[#5A443A]"
             >
               ลองใส่
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -1,3 +1,6 @@
+import { IonIcon } from "@ionic/react";
+import { chevronDownOutline, storefrontOutline } from "ionicons/icons";
+
 import type { Shop } from "../../services/shopService";
 
 interface ShopFilterProps {
@@ -13,11 +16,16 @@ export default function ShopFilter({
 }: ShopFilterProps) {
   return (
     <div className="relative w-full sm:w-auto">
+      <IonIcon
+        icon={storefrontOutline}
+        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-secondary/50"
+      />
+
       <select
         value={selectedShop}
         onChange={(e) => onChange(e.target.value)}
         aria-label="เลือกร้านค้า"
-        className="w-full appearance-none rounded-full border border-[#DCC3B3] bg-white py-2.5 pl-4 pr-9 text-sm text-secondary outline-none transition focus:border-secondary"
+        className="h-10 w-full cursor-pointer appearance-none rounded-full border-0 bg-white pl-10 pr-9 text-sm text-secondary outline-none ring-1 ring-inset ring-secondary/10 transition hover:ring-secondary/25 focus:ring-2 focus:ring-secondary/30 sm:w-52"
       >
         <option value="all">ทุกร้านค้า</option>
 
@@ -29,9 +37,10 @@ export default function ShopFilter({
       </select>
 
       {/* ลูกศรเลือก (เพราะซ่อน arrow เดิมด้วย appearance-none) */}
-      <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-secondary/60">
-        ▾
-      </span>
+      <IonIcon
+        icon={chevronDownOutline}
+        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-secondary/50"
+      />
     </div>
   );
 }

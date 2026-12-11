@@ -12,7 +12,7 @@ type PromptPreviewProps = {
 };
 
 const selectClass =
-  "w-full rounded-xl border border-admin-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition-colors focus:border-admin-400 focus:ring-2 focus:ring-admin-200";
+  "w-full rounded-xl border border-admin-200 bg-white px-3 py-2 text-sm text-sand-900 outline-none transition-colors focus:border-admin-400 focus:ring-2 focus:ring-admin-200";
 
 // ค่าตั้งต้นของพรีวิว = example ของแต่ละตัวแปร (dropdown ต้องเป็นค่าที่อยู่ในตัวเลือก)
 const initialValues = (draft: AIPromptDraftPayload) => {
@@ -88,7 +88,7 @@ function PromptText({
   values: Record<string, string>;
 }) {
   return (
-    <div className="max-h-[50vh] overflow-auto rounded-xl bg-admin-50 p-4 text-sm leading-relaxed text-stone-800 ring-1 ring-inset ring-admin-200">
+    <div className="max-h-[50vh] overflow-auto rounded-xl bg-admin-50 p-4 text-sm leading-relaxed text-sand-800 ring-1 ring-inset ring-admin-200">
       {text.split("\n").map((line, index) =>
         isHeadingLine(line) ? (
           <p
@@ -159,7 +159,7 @@ export default function PromptPreview({ draft }: PromptPreviewProps) {
               <div key={variable.name}>
                 <label
                   htmlFor={`preview-var-${variable.name}`}
-                  className="mb-1 block text-sm font-medium text-stone-700"
+                  className="mb-1 block text-sm font-medium text-sand-700"
                 >
                   {variable.label}
                 </label>
@@ -205,7 +205,7 @@ export default function PromptPreview({ draft }: PromptPreviewProps) {
           <p className="text-xs font-semibold uppercase tracking-wider text-admin-700">
             Prompt ที่จะส่งให้ AI
           </p>
-          <p className="text-xs text-stone-400">
+          <p className="text-xs text-sand-400">
             <span className="rounded bg-admin-100 px-1 text-admin-800 ring-1 ring-inset ring-admin-200">
               ค่าตัวอย่าง
             </span>{" "}

@@ -10,6 +10,8 @@ import {
 import BodyPhotoHints from "./BodyPhotoHints";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
 
+import Button from "../../../components/Button";
+
 const ANGLES = [
   { key: "front", label: "หน้า" },
   { key: "back",  label: "หลัง" },
@@ -207,15 +209,16 @@ export default function UploadBodyImg() {
                 )}
               </div>
 
-              <button
-                className="rounded-lg border border-orange-800/30 py-1 text-sm hover:bg-primary disabled:opacity-50"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   requireAuth(() => inputRefs.current[angle.key]?.click())
                 }
                 disabled={angleStatus === "verifying"}
               >
                 {file || savedImages[angle.key] ? "เปลี่ยนรูป" : "อัพโหลดรูป"}
-              </button>
+              </Button>
 
               <input
                 ref={(el) => { if (el) inputRefs.current[angle.key] = el; }}
@@ -252,13 +255,15 @@ export default function UploadBodyImg() {
         </div>
       )}
 
-      <button
+      <Button
+        variant="primary"
+        size="lg"
+        className="w-full"
         onClick={handleSubmit}
         disabled={loading || Object.keys(tempKeys).length === 0 || !allNewFilesVerified}
-        className="w-full rounded-xl bg-secondary py-3 font-bold text-white disabled:opacity-50"
       >
         {loading ? "กำลังบันทึก..." : "บันทึกรูปภาพ"}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -18,17 +18,17 @@ export const CustomButton = ({
   disabled = false,
 }: CustomButtonProp) => {
   const variantClasses = {
-    // สีน้ำตาลเข้ม 
-    primary: "bg-[#3E322D] border-2 border-[#3E322D] active:bg-[#2B221E]",
-    // ขอบน้ำตาล 
-    secondary: "bg-[#FFFDFB] border-2 border-[#3E322D] active:bg-[#F3EBE4]",
-    danger: "bg-red-800 border-2 border-red-700 active:bg-red-800",
+    // ปุ่มหลัก — น้ำตาลเข้มทึบ
+    primary: "bg-[#3E322D] border border-[#3E322D] active:bg-[#2B221E]",
+    // ปุ่มรอง — ขอบบางโปร่ง
+    secondary: "bg-transparent border border-[#3E322D]/20 active:bg-[#F3EBE4]",
+    danger: "bg-transparent border border-red-200 active:bg-red-50",
   };
 
   const textVariantClasses = {
     primary: "text-white",
     secondary: "text-[#3E322D]",
-    danger: "text-white",
+    danger: "text-red-700",
   };
 
   const sizeClasses = {
@@ -39,8 +39,8 @@ export const CustomButton = ({
 
   const textSizeClasses = {
     sm: "text-sm",
-    md: "text-lg",
-    lg: "text-2xl",
+    md: "text-base",
+    lg: "text-lg",
   };
 
   return (
@@ -58,7 +58,7 @@ export const CustomButton = ({
     >
       <Text
         className={[
-          "font-bold",
+          "font-medium",
           textVariantClasses[variant],
           textSizeClasses[size],
         ].join(" ")}

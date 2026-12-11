@@ -35,9 +35,9 @@ export default function ProductsLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F0] p-4 sm:p-6 lg:p-8">
+    <div className="p-4 sm:p-6 lg:p-10">
       {/* Tab bar */}
-      <div className="mb-6 flex w-full max-w-md overflow-x-auto rounded-xl border border-[#E9DFC9] bg-white p-1 sm:mb-8">
+      <div className="mb-6 flex w-full max-w-md overflow-x-auto rounded-full border border-line bg-white/80 p-1 shadow-card backdrop-blur sm:mb-8">
         <button
           type="button"
           aria-pressed={!onForm}
@@ -45,9 +45,9 @@ export default function ProductsLayout() {
           onPointerEnter={prefetchProducts}
           onFocus={prefetchProducts}
           onTouchStart={prefetchProducts}
-          className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors ${
+          className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-sm transition-all duration-200 ${
             !onForm
-              ? "bg-[#87947A] font-medium text-white"
+              ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
               : "text-[#786E5D] hover:text-[#332F29]"
           }`}
         >
@@ -58,9 +58,9 @@ export default function ProductsLayout() {
           type="button"
           aria-pressed={onForm}
           onClick={() => navigate(`${basePath}/new`)}
-          className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors ${
+          className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-sm transition-all duration-200 ${
             onForm
-              ? "bg-[#87947A] font-medium text-white"
+              ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
               : "text-[#786E5D] hover:text-[#332F29]"
           }`}
         >

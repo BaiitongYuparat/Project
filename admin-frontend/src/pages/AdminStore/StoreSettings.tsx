@@ -42,10 +42,10 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2.5 text-sm text-[#332F29] outline-none transition-colors placeholder:text-[#C4BBA9] focus:border-[#87947A] focus:ring-2 focus:ring-[#87947A]/25";
+  "w-full rounded-xl border border-[#E6DCCB] bg-[#FDFCF9] px-3.5 py-2.5 text-sm text-[#332F29] outline-none transition placeholder:text-[#C4BBA9] hover:border-[#D9CCB6] focus:border-[#CFAE6E] focus:bg-white focus:ring-4 focus:ring-[#C2974A]/10";
 
 const readOnlyInputClass =
-  "w-full rounded-lg border border-[#E9DFC9] bg-[#FCFAF6] px-3 py-2.5 text-sm text-[#786E5D] outline-none";
+  "w-full rounded-xl border border-dashed border-[#E6DCCB] bg-[#FBF8F2] px-3.5 py-2.5 text-sm text-[#786E5D] outline-none";
 
 const labelClass =
   "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#A99A87]";
@@ -228,7 +228,7 @@ export default function StoreSettings() {
   if (loading) {
     return (
       <div className="mx-auto flex max-w-3xl justify-center px-6 py-10">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#D9CDB9] border-t-[#6B7A5E]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#D9CDB9] border-t-[#AB7D33]" />
       </div>
     );
   }
@@ -236,7 +236,7 @@ export default function StoreSettings() {
   if (loadError || !brand) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-10">
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div className="rounded-xl border border-[#F3D5CB] bg-[#FDF3EF] px-4 py-3 text-sm text-[#B4452F] shadow-card">
           {loadError || "ไม่พบข้อมูลร้าน"}
         </div>
       </div>
@@ -244,18 +244,21 @@ export default function StoreSettings() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-8">
+    <div className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-10">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#332F29]">Store Settings</h1>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AB7D33]">
+          Store
+        </p>
+        <h1 className="mt-1 text-left text-[28px] font-bold leading-tight tracking-tight text-[#332F29]">Store Settings</h1>
         <p className="mt-1 text-sm text-[#8B806E]">
           จัดการข้อมูลร้านของคุณ — ชื่อร้าน, โลโก้, รายละเอียด และช่องทางติดต่อ
         </p>
       </div>
 
       {/* Logo */}
-      <section className="mb-6 rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold text-[#332F29]">
+      <section className="mb-6 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-[#332F29] before:h-4 before:w-1 before:rounded-full before:bg-gradient-to-b before:from-[#CFAE6E] before:to-[#AB7D33] before:content-['']">
           โลโก้ร้าน
         </h2>
 
@@ -315,8 +318,8 @@ export default function StoreSettings() {
       </section>
 
       {/* ข้อมูลร้าน */}
-      <section className="mb-6 rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold text-[#332F29]">ข้อมูลร้าน</h2>
+      <section className="mb-6 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-[#332F29] before:h-4 before:w-1 before:rounded-full before:bg-gradient-to-b before:from-[#CFAE6E] before:to-[#AB7D33] before:content-['']">ข้อมูลร้าน</h2>
 
         <div className="grid gap-4">
           <div>
@@ -378,8 +381,8 @@ export default function StoreSettings() {
       </section>
 
       {/* Social links */}
-      <section className="mb-6 rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold text-[#332F29]">
+      <section className="mb-6 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+        <h2 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-[#332F29] before:h-4 before:w-1 before:rounded-full before:bg-gradient-to-b before:from-[#CFAE6E] before:to-[#AB7D33] before:content-['']">
           ช่องทางติดตาม
         </h2>
 
@@ -429,12 +432,13 @@ export default function StoreSettings() {
       </section>
 
       {/* ข้อมูลระบบ (แก้ไม่ได้) */}
-      <section className="mb-6 rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm">
+      <section className="mb-6 rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#332F29]">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#332F29] before:h-4 before:w-1 before:rounded-full before:bg-gradient-to-b before:from-[#CFAE6E] before:to-[#AB7D33] before:content-['']">
             ข้อมูลระบบ (แก้ไขไม่ได้)
           </h2>
-          <span className="rounded-full bg-[#F0F4EC] px-3 py-1 text-xs font-medium text-[#6B7A5E]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF9F2] px-2.5 py-1 text-xs font-semibold text-[#8D6428] ring-1 ring-inset ring-[#EADFBF]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#C2974A]" />
             {STATUS_LABEL[brand.status] ?? brand.status}
           </span>
         </div>
@@ -478,7 +482,7 @@ export default function StoreSettings() {
         <div
           className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-5 py-3 text-sm font-medium shadow-lg ${
             toast.type === "success"
-              ? "bg-[#6B7A5E] text-white"
+              ? "bg-[#AB7D33] text-white"
               : "bg-red-600 text-white"
           }`}
         >

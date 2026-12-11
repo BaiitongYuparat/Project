@@ -9,6 +9,7 @@ import StepSizeChart from "../../components/shopadmin/product/wizard/StepSizeCha
 import StepImages from "../../components/shopadmin/product/wizard/StepImages";
 import StepReview from "../../components/shopadmin/product/wizard/StepReview";
 import Button from "../../components/Button";
+
 import { WIZARD_STEPS, useProductForm } from "./useProductForm";
 
 type Toast = { type: "success" | "error"; message: string };
@@ -88,7 +89,7 @@ export default function ProductWizard() {
   if (ctl.loading) {
     return (
       <div>
-        <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-[#E9DFC9] bg-white text-sm text-[#8B806E]">
+        <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-line bg-white shadow-card text-sm text-[#8B806E]">
           กำลังโหลด...
         </div>
       </div>
@@ -101,7 +102,10 @@ export default function ProductWizard() {
     <div>
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#332F29] sm:text-3xl">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AB7D33]">
+          Catalog
+        </p>
+        <h1 className="mt-1 text-left text-[28px] font-bold leading-tight tracking-tight text-[#332F29]">
           {productId ? "แก้ไขสินค้า" : "เพิ่มสินค้า"}
         </h1>
 
@@ -122,7 +126,7 @@ export default function ProductWizard() {
           {stepContent}
 
           {/* Footer nav */}
-          <div className="rounded-2xl border border-[#E9DFC9] bg-white p-4">
+          <div className="rounded-2xl border border-line bg-white shadow-card p-4">
             {ctl.error && (
               <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-600">
                 {ctl.error}
@@ -130,30 +134,25 @@ export default function ProductWizard() {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
+            <Button
+              variant={confirmReset ? "danger" : "ghost"}
               onClick={handleResetClick}
               aria-label="ล้างทั้ง wizard แล้วเริ่มกรอกใหม่จากขั้นที่ 1"
-              className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm transition-colors ${
-                confirmReset
-                  ? "bg-red-50 text-red-600 hover:bg-red-100"
-                  : "text-[#8B806E] hover:bg-[#F8F4EA]"
-              }`}
             >
               <IonIcon icon={refreshOutline} />
               {confirmReset ? "ยืนยันเริ่มใหม่?" : "เริ่มใหม่"}
-            </button>
+            </Button>
 
             <div className="flex items-center gap-3">
               {ctl.step > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="md"
                   onClick={ctl.goBack}
-                  className="flex items-center gap-2 rounded-lg border border-[#E9DFC9] px-4 py-2 text-sm text-[#332F29] hover:bg-[#F8F4EA]"
                 >
                   <IonIcon icon={arrowBackOutline} />
                   ย้อนกลับ
-                </button>
+                </Button>
               )}
 
               {isReview ? (

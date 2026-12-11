@@ -23,6 +23,8 @@ import type {
   SizeChartTemplate,
 } from "../../../../types/product";
 
+import Button from "../../../Button";
+
 interface StepSizeChartProps {
   ctl: ProductFormController;
 }
@@ -355,7 +357,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                         onUpdate(rowIndex, "size", event.target.value)
                       }
                       placeholder={freesize ? "FREESIZE" : "S, M, L..."}
-                      className="w-20 rounded-lg border border-[#E9DFC9] px-2 py-1.5 text-sm outline-none focus:border-[#87947A]"
+                      className="w-20 rounded-lg border border-[#E9DFC9] px-2 py-1.5 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
                     />
                   </td>
 
@@ -369,7 +371,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                         onChange={(event) =>
                           onUpdate(rowIndex, column.field, event.target.value)
                         }
-                        className="w-20 rounded-lg border border-[#E9DFC9] px-2 py-1.5 text-sm outline-none focus:border-[#87947A]"
+                        className="w-20 rounded-lg border border-[#E9DFC9] px-2 py-1.5 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
                       />
                     </td>
                   ))}
@@ -397,7 +399,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
         <button
           type="button"
           onClick={onAdd}
-          className="mt-3 rounded-lg border border-dashed border-[#DCCFB8] px-3 py-2 text-sm text-[#6B7A5E] hover:bg-[#F8F4EA]"
+          className="mt-3 rounded-lg border border-dashed border-[#DCCFB8] px-3 py-2 text-sm text-[#AB7D33] hover:bg-[#F8F4EA]"
         >
           + เพิ่มแถวไซส์
         </button>
@@ -589,7 +591,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
           aria-pressed={mode === "shop"}
           className={`rounded-2xl border p-4 text-left transition-colors ${
             mode === "shop"
-              ? "border-[#87947A] bg-[#F4F4EF]"
+              ? "border-[#C2974A] bg-[#F4F4EF]"
               : "border-[#E9DFC9] bg-white opacity-70 hover:opacity-100"
           }`}
         >
@@ -600,7 +602,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
           >
             ใช้ตารางของร้าน
             {mode === "shop" && (
-              <span className="ml-2 rounded-full bg-[#87947A] px-2 py-0.5 text-[10px] font-semibold text-white">
+              <span className="ml-2 rounded-full bg-[#C2974A] px-2 py-0.5 text-[10px] font-semibold text-white">
                 เลือกอยู่
               </span>
             )}
@@ -617,7 +619,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
           aria-pressed={mode === "custom"}
           className={`rounded-2xl border p-4 text-left transition-colors ${
             mode === "custom"
-              ? "border-[#87947A] bg-[#F4F4EF]"
+              ? "border-[#C2974A] bg-[#F4F4EF]"
               : "border-[#E9DFC9] bg-white opacity-70 hover:opacity-100"
           }`}
         >
@@ -628,7 +630,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
           >
             ใส่ตารางเฉพาะตัวสินค้านี้
             {mode === "custom" && (
-              <span className="ml-2 rounded-full bg-[#87947A] px-2 py-0.5 text-[10px] font-semibold text-white">
+              <span className="ml-2 rounded-full bg-[#C2974A] px-2 py-0.5 text-[10px] font-semibold text-white">
                 เลือกอยู่
               </span>
             )}
@@ -642,7 +644,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
 
       {/* ② เนื้อหาโหมดที่เลือก — แสดงบล็อกเดียว */}
       {mode === "shop" ? (
-        <div className="rounded-2xl border border-[#E9DFC9] bg-white p-5">
+        <div className="rounded-2xl border border-line bg-white shadow-card p-5">
           <p className="text-sm font-medium text-[#332F29]">
             เลือกตารางไซส์
           </p>
@@ -664,7 +666,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
           <select
             value={dropdownValue}
             onChange={(event) => handleDropdownChange(event.target.value)}
-            className="mt-3 w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#87947A]"
+            className="mt-3 w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
           >
             <option value="">— เลือกตารางไซส์ —</option>
 
@@ -722,7 +724,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                   <select
                     value={splitTopId}
                     onChange={(event) => setSplitTopId(event.target.value)}
-                    className="w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2 text-sm outline-none focus:border-[#87947A]"
+                    className="w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
                   >
                     <option value="">
                       — เลือกตาราง top ({splitTopCharts.length}) —
@@ -744,7 +746,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                   <select
                     value={splitBottomId}
                     onChange={(event) => setSplitBottomId(event.target.value)}
-                    className="w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2 text-sm outline-none focus:border-[#87947A]"
+                    className="w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
                   >
                     <option value="">
                       — เลือกตาราง bottom ({splitBottomCharts.length}) —
@@ -760,14 +762,14 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               </div>
 
               <div className="mt-3">
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={handleCombineToChart}
                   disabled={!splitReady}
-                  className="rounded-lg bg-[#3B2C25] px-4 py-2 text-xs font-medium text-white hover:bg-[#2A201B] disabled:opacity-40"
                 >
                   สร้างตารางชุดจากทั้งสองตาราง
-                </button>
+                </Button>
               </div>
 
               <p className="mt-2 text-xs text-[#A39988]">
@@ -796,16 +798,17 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
 
               {renderPreviewTable(ctl.selectedEntry.rows)}
 
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-3"
                 onClick={() => {
                   ctl.handleOverrideFromChart(ctl.form.size_chart_id ?? "");
                   setMode("custom");
                 }}
-                className="mt-3 rounded-lg border border-[#E9DFC9] px-3 py-2 text-xs text-[#6B7A5E] hover:bg-[#F8F4EA]"
               >
                 คัดลอกตารางนี้มาแก้เฉพาะตัว (override)
-              </button>
+              </Button>
 
               <p className="mt-1.5 text-xs text-[#A39988]">
                 จะกลายเป็นตารางของสินค้านี้เท่านั้น ตารางกลางไม่ถูกแก้
@@ -828,7 +831,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               </p>
 
               {chartError && (
-                <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                <div className="mt-3 rounded-xl border border-[#F3D5CB] bg-[#FDF3EF] px-4 py-3 text-sm text-[#B4452F] shadow-card">
                   {chartError}
                 </div>
               )}
@@ -836,7 +839,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               {/* ① ชื่อตาราง */}
               <div className="mt-4">
                 <p className="text-sm font-medium text-[#332F29]">
-                  <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#87947A] text-[10px] font-semibold text-white">
+                  <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#C2974A] text-[10px] font-semibold text-white">
                     1
                   </span>
                   ชื่อตาราง <span className="text-red-500">*</span>
@@ -852,14 +855,14 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                     }))
                   }
                   placeholder="เช่น collection 1, Summer 2026"
-                  className="mt-2 w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none focus:border-[#87947A]"
+                  className="mt-2 w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
                 />
               </div>
 
               {/* ② เพศ + Free Size */}
               <div className="mt-4">
                 <p className="text-sm font-medium text-[#332F29]">
-                  <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#87947A] text-[10px] font-semibold text-white">
+                  <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#C2974A] text-[10px] font-semibold text-white">
                     2
                   </span>
                   เพศ
@@ -879,7 +882,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                       }
                       className={`rounded-full px-4 py-2 text-sm transition-colors ${
                         chartForm.gender === option.value
-                          ? "bg-[#87947A] font-medium text-white"
+                          ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
                           : "bg-[#FCFAF6] text-[#786E5D] hover:bg-[#F8F4EA]"
                       }`}
                     >
@@ -893,7 +896,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                     type="checkbox"
                     checked={chartForm.is_freesize}
                     onChange={handleToggleFreesize}
-                    className="h-4 w-4 accent-[#87947A]"
+                    className="h-4 w-4 accent-[#C2974A]"
                   />
                   <span className="font-medium">Free Size (ไซส์เดียว)</span>
                   <span className="text-xs text-[#8B806E]">
@@ -906,7 +909,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               {/* ③ หมวดที่ตารางครอบคลุม */}
               <div className="mt-4">
                 <p className="text-sm font-medium text-[#332F29]">
-                  <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#87947A] text-[10px] font-semibold text-white">
+                  <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#C2974A] text-[10px] font-semibold text-white">
                     3
                   </span>
                   หมวดหมู่ที่ตารางนี้ครอบคลุม
@@ -926,7 +929,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                         onClick={() => toggleCategory(category)}
                         className={`rounded-full px-4 py-2 text-sm capitalize transition-colors ${
                           active
-                            ? "bg-[#87947A] font-medium text-white"
+                            ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
                             : "bg-[#FCFAF6] text-[#786E5D] hover:bg-[#F8F4EA]"
                         }`}
                       >
@@ -936,20 +939,21 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                   })}
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
                   onClick={handlePresetSet}
-                  className="mt-3 rounded-lg border border-[#DCCFB8] px-3 py-2 text-xs font-medium text-[#6B7A5E] transition-colors hover:bg-[#F8F4EA]"
                 >
                   + ตาราง set (เปิด top + bottom ครบทั้งคู่)
-                </button>
+                </Button>
               </div>
 
               {/* ④ ตารางต่อหมวด */}
               {chartForm.entries.length > 0 && (
                 <div className="mt-4">
                   <p className="text-sm font-medium text-[#332F29]">
-                    <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#87947A] text-[10px] font-semibold text-white">
+                    <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#C2974A] text-[10px] font-semibold text-white">
                       4
                     </span>
                     กรอกตัววัดของแต่ละหมวด
@@ -966,13 +970,13 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                           ตารางไซส์ — {entry.category}
                         </p>
 
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => applyStandardTemplate(entry.category)}
-                          className="rounded-lg border border-[#E9DFC9] px-3 py-2 text-xs text-[#6B7A5E] hover:bg-[#F8F4EA]"
                         >
                           เริ่มจากตาราง standard
-                        </button>
+                        </Button>
                       </div>
 
                       {renderRowsEditor(
@@ -992,33 +996,33 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               )}
 
               <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="md"
                   onClick={() => {
                     setChartForm(emptyChartForm(ctl.form.gender));
                     setChartError("");
                   }}
-                  className="rounded-lg px-4 py-2 text-sm text-[#8B806E] hover:bg-[#F8F4EA]"
                 >
                   ล้างและเริ่มใหม่
-                </button>
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="md"
                   onClick={() => ctl.setShowChartCreator(false)}
-                  className="rounded-lg px-4 py-2 text-sm text-[#8B806E] hover:bg-[#F8F4EA]"
                 >
                   ปิด
-                </button>
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="md"
                   onClick={submitChart}
                   disabled={creatingChart || creatorHint !== null}
-                  className="rounded-lg bg-[#3B2C25] px-4 py-2 text-sm font-medium text-white hover:bg-[#2A201B] disabled:opacity-60"
                 >
                   {creatingChart ? "กำลังสร้าง..." : "สร้างตาราง"}
-                </button>
+                </Button>
               </div>
 
               {creatorHint && (
@@ -1028,23 +1032,24 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               )}
             </div>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
               onClick={() => {
                 setChartForm(emptyChartForm(ctl.form.gender));
                 setChartError("");
                 ctl.setShowChartCreator(true);
               }}
-              className="mt-4 flex items-center gap-1 rounded-lg border border-[#87947A] px-3 py-2 text-xs text-[#6B7A5E] hover:bg-[#F8F4EA]"
             >
               <IonIcon icon={addOutline} />
               สร้างตารางใหม่
-            </button>
+            </Button>
           )}
         </div>
       ) : (
         /* โหมดเฉพาะตัว — ตารางของสินค้านี้ */
-        <div className="rounded-2xl border border-[#E9DFC9] bg-white p-5">
+        <div className="rounded-2xl border border-line bg-white shadow-card p-5">
           <p className="text-sm font-medium text-[#332F29]">
             ตารางไซส์เฉพาะตัวสินค้านี้
           </p>
@@ -1067,7 +1072,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
               <select
                 value={dropdownValue}
                 onChange={(event) => handleDropdownChange(event.target.value)}
-                className="mt-1.5 w-full max-w-md rounded-lg border border-[#E9DFC9] bg-white px-3 py-2 text-sm outline-none focus:border-[#87947A]"
+                className="mt-1.5 w-full max-w-md rounded-lg border border-[#E9DFC9] bg-white px-3 py-2 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
               >
                 <option value="">— เลือกแม่แบบ (ถ้าต้องการ) —</option>
 

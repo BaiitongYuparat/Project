@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { downloadTryOnImage } from "../../services/tryonService";
 
+import Button from "../Button";
+
 interface Props {
   /** id งาน try-on — ใช้ดึงไฟล์ผ่าน backend */
   jobId: string;
@@ -66,18 +68,16 @@ export default function ResultActions({ jobId, url, label }: Props) {
     }
   };
 
-  const btn =
-    "flex-1 rounded-full border border-[#3B2C25] bg-white py-3 text-sm font-semibold text-[#3B2C25] transition hover:bg-[#3B2C25] hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
 
   return (
     <div className="mt-4">
       <div className="flex gap-3">
-        <button type="button" onClick={download} disabled={busy !== null} className={btn}>
+        <Button variant="outline" size="lg" className="flex-1" onClick={download} disabled={busy !== null}>
           {busy === "download" ? "กำลังบันทึก..." : "ดาวน์โหลด / บันทึกภาพ"}
-        </button>
-        <button type="button" onClick={share} disabled={busy !== null} className={btn}>
+        </Button>
+        <Button variant="outline" size="lg" className="flex-1" onClick={share} disabled={busy !== null}>
           {busy === "share" ? "กำลังแชร์..." : "แชร์"}
-        </button>
+        </Button>
       </div>
       {message && (
         <p role="status" className="mt-2 text-center text-sm text-[#8A7F72]">

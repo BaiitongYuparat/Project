@@ -74,14 +74,22 @@ export const updateBody = async (req: Request, res: Response) => {
 
 export const deleteBody = async (req: Request, res: Response) => {
     const userId = req.user!.id as string;
-    const bodyId = req.params.id as string;
+    const bodyId = req.params.id;
+    // ไม่มี id → ห้ามเรียก deleteMany (Prisma จะตัดเงื่อนไข id ที่เป็น undefined ทิ้ง แล้วลบทุกแถวของผู้ใช้)
+    if (typeof bodyId !== "string" || !bodyId.trim()) {
+        return res.status(400).json({ error: "Body id is required" });
+    }
     try {
-        await prisma.body.deleteMany({
+        // ลบเฉพาะแถวที่ระบุ และต้องเป็นของผู้ใช้คนนี้เท่านั้น
+        const { count } = await prisma.body.deleteMany({
             where: {
                 id: bodyId,
                 user_id: userId
             },
         });
+        if (count === 0) {
+            return res.status(404).json({ error: "Body data not found" });
+        }
         res.status(204).send();
     } catch (error) {
         console.error(error);

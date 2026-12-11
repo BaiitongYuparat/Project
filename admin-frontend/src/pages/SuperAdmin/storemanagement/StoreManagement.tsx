@@ -4,6 +4,8 @@ import { getBrands } from "../../../services/SuperAdmin/brandService";
 import type { Brand, BrandStatus } from "../../../types/brand";
 
 
+import Button from "../../../components/Button";
+
 const statusLabel: Record<BrandStatus, { label: string; className: string }> = {
   APPROVED: { label: "ใช้งานอยู่", className: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
   PENDING: { label: "รอดำเนินการ", className: "bg-amber-50 text-amber-700 ring-amber-200" },
@@ -18,10 +20,11 @@ const formatNumber = (n: number) => n.toLocaleString("th-TH");
 // แสดงสถิติของร้านค้า
 function StatCard({ title, value, caption }: { title: string; value: number; caption: string }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-4">
-      <p className="text-sm text-stone-600">{title}</p>
-      <p className="mt-1 text-2xl font-bold text-stone-900">{formatNumber(value)}</p>
-      <p className="mt-1 text-xs text-stone-500">{caption}</p>
+    <div className="relative overflow-hidden rounded-2xl bg-white p-5 border border-line shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-card-hover">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-admin-300 to-transparent" />
+      <p className="text-sm text-sand-500">{title}</p>
+      <p className="mt-1 text-[28px] font-bold leading-9 tracking-tight tabular-nums text-sand-900">{formatNumber(value)}</p>
+      <p className="mt-1.5 text-xs text-sand-400">{caption}</p>
     </div>
   );
 }
@@ -42,7 +45,7 @@ function DetailLink({ id, name }: { id: string; name: string }) {
     <Link
       to={`/superadmin/store-management/${id}`}
       aria-label={`ดูรายละเอียด ${name}`}
-      className="inline-flex text-sm items-center gap-1 whitespace-nowrap text-stone-700 hover:text-stone-900 hover:underline"
+      className="inline-flex text-sm items-center gap-1 whitespace-nowrap text-sand-700 hover:text-sand-900 hover:underline"
     >
       ดูรายละเอียด
       <svg
@@ -142,7 +145,8 @@ export default function StoreManagement() {
   return (
     <div className="space-y-5 ">
       <header className="pb-2 text-left">
-        <h1 className="text-xl font-bold text-stone-900 ">Store Management</h1>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-admin-600">Stores</p>
+        <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-sand-900">Store Management</h1>
 
       </header>
 
@@ -158,7 +162,7 @@ export default function StoreManagement() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <svg
-            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500"
+            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sand-500"
             viewBox="0 0 20 20"
             fill="none"
             stroke="currentColor"
@@ -173,13 +177,13 @@ export default function StoreManagement() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อร้านค้า หรือเจ้าของร้าน"
-            className="w-full text-sm rounded-xl border border-stone-200 bg-white py-3 pl-12 pr-4 text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-300"
+            className="w-full text-sm rounded-xl border border-line bg-white py-3 pl-12 pr-4 text-sand-900 placeholder:text-sand-400 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
           />
         </div>
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value as BrandStatus | "ALL")}
-          className="rounded-xl border text-sm border-stone-200 bg-white px-4 py-3 text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-300 sm:w-56"
+          className="rounded-xl border text-sm border-line bg-white px-4 py-3 text-sand-900 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200 sm:w-56"
         >
           <option value="ALL"> ทั้งหมด</option>
           <option value="PENDING"> รอดำเนินการ</option>
@@ -189,27 +193,27 @@ export default function StoreManagement() {
       </div>
 
 
-      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-4 sm:px-6 md:px-8 md:py-5">
-          <h2 className="text-base font-bold text-stone-900 sm:text-lg">รายชื่อร้านค้า</h2>
-          <span className="text-sm text-stone-500">{formatNumber(visible.length)} ร้านค้า</span>
+          <h2 className="text-base font-bold text-sand-900 sm:text-lg">รายชื่อร้านค้า</h2>
+          <span className="text-sm text-sand-500">{formatNumber(visible.length)} ร้านค้า</span>
         </div>
 
         {loading && (
-          <div className="border-t border-stone-200 px-4 py-10 text-center text-stone-400">กำลังโหลด...</div>
+          <div className="border-t border-line px-4 py-10 text-center text-sand-400">กำลังโหลด...</div>
         )}
 
         {!loading && error && (
-          <div className="border-t border-stone-200 px-4 py-10 text-center text-red-600">
+          <div className="border-t border-line px-4 py-10 text-center text-red-600">
             {error}{" "}
-            <button type="button" onClick={fetchStores} className="text-stone-700 underline">
+            <Button variant="outline" size="sm" className="ml-2" onClick={fetchStores}>
               ลองใหม่
-            </button>
+            </Button>
           </div>
         )}
 
         {!loading && !error && visible.length === 0 && (
-          <div className="border-t border-stone-200 px-4 py-10 text-center text-stone-400">
+          <div className="border-t border-line px-4 py-10 text-center text-sand-400">
             {stores.length === 0 ? "ยังไม่มีร้านค้า" : "ไม่พบร้านค้าที่ตรงกับเงื่อนไข"}
           </div>
         )}
@@ -217,14 +221,14 @@ export default function StoreManagement() {
         {!loading && !error && visible.length > 0 && (
           <>
 
-            <ul className="divide-y divide-stone-100 border-t border-stone-200 md:hidden">
+            <ul className="divide-y divide-line border-t border-line md:hidden">
               {paged.map((store) => (
                 <li key={store.id} className="px-4 py-4 sm:px-6">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-stone-900 text-sm">{store.brand_name}</p>
-                      <p className="mt-1 truncate text-sm text-stone-900 ">{store.owner_name}</p>
-                      <p className="break-all text-sm text-stone-500">{store.email ?? "-"}</p>
+                      <p className="truncate font-medium text-sand-900 text-sm">{store.brand_name}</p>
+                      <p className="mt-1 truncate text-sm text-sand-900 ">{store.owner_name}</p>
+                      <p className="break-all text-sm text-sand-500">{store.email ?? "-"}</p>
                     </div>
                     <StatusBadge status={store.status} className="shrink-0" />
                   </div>
@@ -238,7 +242,7 @@ export default function StoreManagement() {
 
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-y border-stone-200 bg-stone-50 text-xs text-stone-500">
+                <thead className="border-y border-line bg-sand-50 text-[11px] font-semibold uppercase tracking-wider text-sand-500">
                   <tr>
                     <th scope="col" className="px-8 py-4 font-normal">ร้านค้า</th>
                     <th scope="col" className="px-4 py-4 font-normal">เจ้าของ</th>
@@ -248,11 +252,11 @@ export default function StoreManagement() {
                 </thead>
                 <tbody>
                   {paged.map((store) => (
-                    <tr key={store.id} className="border-b border-stone-100 hover:bg-stone-50">
-                      <td className="px-8 py-4 font-medium text-stone-900">{store.brand_name}</td>
+                    <tr key={store.id} className="border-b border-line/70 hover:bg-sand-50/80">
+                      <td className="px-8 py-4 font-medium text-sand-900">{store.brand_name}</td>
                       <td className="px-4 py-4">
-                        <div className="text-stone-900">{store.owner_name}</div>
-                        <div className="break-all text-sm text-stone-500">{store.email ?? "-"}</div>
+                        <div className="text-sand-900">{store.owner_name}</div>
+                        <div className="break-all text-sm text-sand-500">{store.email ?? "-"}</div>
                       </td>
                       <td className="px-4 py-4">
                         <StatusBadge status={store.status} />
@@ -266,18 +270,18 @@ export default function StoreManagement() {
               </table>
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-stone-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8">
-              <p className="text-sm text-stone-500">
+            <div className="flex flex-col gap-3 border-t border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8">
+              <p className="text-sm text-sand-500">
                 แสดง {formatNumber(from)}–{formatNumber(to)} จาก {formatNumber(visible.length)} ร้านค้า
               </p>
 
               <div className="flex items-center gap-2">
-                <span className="text-sm text-stone-500">แถวต่อหน้า</span>
+                <span className="text-sm text-sand-500">แถวต่อหน้า</span>
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
                   aria-label="แถวต่อหน้า"
-                  className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-300"
+                  className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
                 >
                   {PAGE_SIZE_OPTIONS.map((n) => (
                     <option key={n} value={n}>{n}</option>
@@ -289,7 +293,7 @@ export default function StoreManagement() {
                   onClick={() => setPage(currentPage - 1)}
                   disabled={currentPage <= 1}
                   aria-label="หน้าก่อนหน้า"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12.5 4.5L7 10l5.5 5.5" />
@@ -305,7 +309,7 @@ export default function StoreManagement() {
                   onClick={() => setPage(currentPage + 1)}
                   disabled={currentPage >= totalPages}
                   aria-label="หน้าถัดไป"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M7.5 4.5L13 10l-5.5 5.5" />
