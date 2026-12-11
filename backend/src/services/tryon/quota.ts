@@ -31,15 +31,20 @@ export const resolveLimit = (
   return { limit: config.daily_limit, source: "default" };
 };
 
+// เงื่อนไขงานที่ gen จริงและยังนับโควตา — ไม่นับ cache และภาพที่คืนโควตาแล้ว
+export const countedLogWhere = (start: Date) => ({
+  created_at: { gte: start },
+  refunded_at: null,
+  OR: [{ provider: null }, { provider: { not: "cache" } }],
+});
+
 // นับเฉพาะงานที่ gen จริง (SUCCESS/PENDING) — ไม่นับ cache, FAILED และภาพที่คืนโควตาแล้ว
 export const countUsedToday = (userId: string, start: Date) =>
   prisma.tryOnLog.count({
     where: {
       user_id: userId,
-      created_at: { gte: start },
       status: { in: ["SUCCESS", "PENDING"] },
-      refunded_at: null,
-      OR: [{ provider: null }, { provider: { not: "cache" } }],
+      ...countedLogWhere(start),
     },
   });
 

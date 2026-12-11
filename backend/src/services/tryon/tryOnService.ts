@@ -1,3 +1,4 @@
+import { getDayWindow } from "./quota";
 import { createHash } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
@@ -352,11 +353,26 @@ export const serializeTryOn = async (log: {
   view: ImageView | null;
   result_s3_key: string | null;
   created_at: Date;
-}) => ({
-  id: log.id,
-  status: log.status,
-  error_code: log.error_code,
-  view: log.view?.toLowerCase() ?? null,
-  image_url: log.result_s3_key ? await getImageUrl(log.result_s3_key) : null,
-  created_at: log.created_at,
-});
+  provider?: string | null;
+  refunded_at?: Date | null;
+  _count?: { aiReports: number };
+}) => {
+  const reported = (log._count?.aiReports ?? 0) > 0;
+  return {
+    id: log.id,
+    status: log.status,
+    error_code: log.error_code,
+    view: log.view?.toLowerCase() ?? null,
+    image_url: log.result_s3_key ? await getImageUrl(log.result_s3_key) : null,
+    created_at: log.created_at,
+    // เคยถูกรายงานแล้ว (สถานะใดก็ได้) → frontend แสดง "ถูกรายงานแล้ว" แทนปุ่มรายงาน
+    reported,
+    // รายงานเพื่อขอคืนโควตาได้: gen สำเร็จจริง (ไม่ใช่ cache), วันนี้, ยังไม่คืนโควตา, ยังไม่เคยถูกรายงาน — เงื่อนไขเดียวกับ GET /tryon/reportable
+    reportable:
+      !reported &&
+      log.status === "SUCCESS" &&
+      log.provider !== "cache" &&
+      !log.refunded_at &&
+      log.created_at >= getDayWindow().start,
+  };
+};

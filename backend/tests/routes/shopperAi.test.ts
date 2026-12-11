@@ -122,6 +122,29 @@ describe("/tryon", () => {
     expect(db.tryOnLog.findMany.mock.calls[0][0]!.where).toEqual({ user_id: shopper.id, status: "SUCCESS" });
   });
 
+  it("GET /tryon/:id → reportable เฉพาะภาพวันนี้ที่ไม่ใช่ cache และยังไม่เคยรายงาน", async () => {
+    const base = { id: "l1", status: "SUCCESS", error_code: null, view: "FRONT", result_s3_key: "tryon/x.jpg", provider: "fal", refunded_at: null };
+    const get = async (extra: object) => {
+      db.tryOnLog.findFirst.mockResolvedValue({ ...base, created_at: new Date(), ...extra } as any);
+      return (await request(app).get("/tryon/l1").set(asShopper())).body;
+    };
+    expect(await get({})).toMatchObject({ reported: false, reportable: true });
+    expect(await get({ provider: "cache" })).toMatchObject({ reportable: false });
+    expect(await get({ created_at: new Date(Date.now() - 2 * 86400_000) })).toMatchObject({ reportable: false });
+    expect(await get({ _count: { aiReports: 1 } })).toMatchObject({ reported: true, reportable: false });
+  });
+
+  it("GET /tryon/reportable → เฉพาะภาพวันนี้ที่ยังไม่คืนโควตาและไม่ใช่ cache", async () => {
+    db.tryOnLog.findMany.mockResolvedValue([{ id: "l1", result_s3_key: "tryon/x.jpg", created_at: new Date() }] as any);
+    const res = await request(app).get("/tryon/reportable").set(asShopper());
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([expect.objectContaining({ id: "l1", image_url: "https://signed.test/tryon/x.jpg" })]);
+    expect(Object.keys(res.body[0]).sort()).toEqual(["created_at", "id", "image_url"]);
+    expect(db.tryOnLog.findMany.mock.calls[0][0]!.where).toMatchObject({
+      user_id: shopper.id, status: "SUCCESS", refunded_at: null, aiReports: { none: {} }, OR: [{ provider: null }, { provider: { not: "cache" } }],
+    });
+  });
+
   it("GET /tryon/:id/download → ส่งไฟล์เป็น attachment", async () => {
     const { Readable } = await import("stream");
     const headers = asShopper();
@@ -185,11 +208,49 @@ describe("/stylist/looks (AI Mix & Match)", () => {
 });
 
 describe("/ai-reports (แจ้งปัญหาภาพ AI)", () => {
-  const valid = { category: "try_on", title: "ภาพเพี้ยน", message: "แขนหายไปข้างหนึ่งครับ", page_url: "/tryon" };
+  const valid = { category: "try_on", title: "ภาพเพี้ยน", message: "แขนหายไปข้างหนึ่งครับ", page_url: "/tryon", try_on_log_id: "l1" };
 
   it("category อื่นที่ยังไม่เปิด → 400", async () => {
     const res = await request(app).post("/ai-reports").set(asShopper()).send({ ...valid, category: "OTHER" });
     expect(res.status).toBe(400);
+  });
+
+  it("ไม่ส่ง try_on_log_id → 400 ให้เลือกภาพ", async () => {
+    const { try_on_log_id: _omit, ...noLog } = valid;
+    const res = await request(app).post("/ai-reports").set(asShopper()).send(noLog);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("กรุณาเลือกภาพที่ต้องการรายงาน");
+  });
+
+  it("ภาพที่คืนโควตาไปแล้ว → 400", async () => {
+    db.tryOnLog.findFirst.mockResolvedValue({ id: "l1", refunded_at: new Date(), provider: "fal", created_at: new Date() } as any);
+    const res = await request(app).post("/ai-reports").set(asShopper()).send(valid);
+    expect(res.status).toBe(400);
+    expect(db.aiReport.create).not.toHaveBeenCalled();
+  });
+
+  it("ภาพจาก cache → 400", async () => {
+    db.tryOnLog.findFirst.mockResolvedValue({ id: "l1", refunded_at: null, provider: "cache", created_at: new Date() } as any);
+    const res = await request(app).post("/ai-reports").set(asShopper()).send(valid);
+    expect(res.status).toBe(400);
+    expect(db.aiReport.create).not.toHaveBeenCalled();
+  });
+
+  it("ภาพของวันก่อน → 400", async () => {
+    db.tryOnLog.findFirst.mockResolvedValue({ id: "l1", refunded_at: null, provider: "fal", created_at: new Date(Date.now() - 2 * 86400_000) } as any);
+    const res = await request(app).post("/ai-reports").set(asShopper()).send(valid);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("รายงานได้เฉพาะภาพที่สร้างในวันนี้");
+    expect(db.aiReport.create).not.toHaveBeenCalled();
+  });
+
+  it("ภาพที่เคยถูกรายงานแล้ว → 400", async () => {
+    db.tryOnLog.findFirst.mockResolvedValue({ id: "l1", refunded_at: null, provider: "fal", created_at: new Date() } as any);
+    db.aiReport.findFirst.mockResolvedValueOnce({ id: "r0" } as any);
+    const res = await request(app).post("/ai-reports").set(asShopper()).send(valid);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/เคยถูกรายงานแล้ว/);
+    expect(db.aiReport.create).not.toHaveBeenCalled();
   });
 
   it("หัวข้อสั้นเกิน → 400", async () => {
@@ -209,18 +270,21 @@ describe("/ai-reports (แจ้งปัญหาภาพ AI)", () => {
 
   it("ส่งซ้ำภายใน 1 นาที → 429", async () => {
     const headers = asShopper();
-    db.aiReport.findFirst.mockResolvedValue({ id: "r0" } as any);
+    db.tryOnLog.findFirst.mockResolvedValue({ id: "l1", refunded_at: null, provider: "fal", created_at: new Date() } as any);
+    db.aiReport.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "r0" } as any);
     expect((await request(app).post("/ai-reports").set(headers).send(valid)).status).toBe(429);
   });
 
   it("สำเร็จพร้อมแนบภาพ → 201 เก็บ URL ภาพ", async () => {
     const headers = asShopper();
+    db.tryOnLog.findFirst.mockResolvedValue({ id: "l1", refunded_at: null, provider: "fal", created_at: new Date() } as any);
     db.aiReport.findFirst.mockResolvedValue(null);
     db.aiReport.create.mockImplementation((async (a: any) => a.data) as any);
     const res = await request(app)
       .post("/ai-reports")
       .set(headers)
       .field("category", valid.category)
+      .field("try_on_log_id", valid.try_on_log_id)
       .field("title", valid.title)
       .field("message", valid.message)
       .attach("image", tinyPng, { filename: "s.png", contentType: "image/png" });

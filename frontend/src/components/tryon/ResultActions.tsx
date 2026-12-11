@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 import { downloadTryOnImage } from "../../services/tryonService";
+import type { RootState } from "../../store/store";
 import { openAiReport } from "../../store/uiSlice";
 
 import Button from "../Button";
@@ -12,13 +13,19 @@ interface Props {
   url: string;
   /** ใช้ตั้งชื่อไฟล์ เช่น "พิม · หน้า" */
   label?: string;
+  /** ภาพนี้เคยถูกรายงานแล้ว → ซ่อนปุ่มรายงาน */
+  reported?: boolean;
+  /** false = รายงานไม่ได้ (ภาพวันก่อน/จาก cache) → ซ่อนปุ่ม; ไม่ส่ง = แสดงปุ่ม */
+  reportable?: boolean;
 }
 
 const fileName = (label?: string) =>
   `tryon-${(label ?? "result").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "")}.png`;
 
-export default function ResultActions({ jobId, url, label }: Props) {
+export default function ResultActions({ jobId, url, label, reported, reportable }: Props) {
   const dispatch = useDispatch();
+  const reportedNow = useSelector((state: RootState) => state.ui.reportedTryOnIds.includes(jobId));
+  const alreadyReported = reported === true || reportedNow;
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
   const [message, setMessage] = useState("");
 
@@ -82,13 +89,17 @@ export default function ResultActions({ jobId, url, label }: Props) {
           {busy === "share" ? "กำลังแชร์..." : "แชร์"}
         </Button>
       </div>
-      <button
-        type="button"
-        onClick={() => dispatch(openAiReport(jobId))}
-        className="mt-3 block w-full text-center text-sm text-[#8A7F72] underline underline-offset-2 hover:text-secondary"
-      >
-        ภาพผิดพลาด/ไม่สมส่วน? รายงานภาพนี้เพื่อขอโควตาคืน
-      </button>
+      {alreadyReported ? (
+        <p className="mt-3 text-center text-sm text-[#8A7F72]">ภาพนี้ถูกรายงานแล้ว</p>
+      ) : reportable === false ? null : (
+        <button
+          type="button"
+          onClick={() => dispatch(openAiReport(jobId))}
+          className="mt-3 block w-full text-center text-sm text-[#8A7F72] underline underline-offset-2 hover:text-secondary"
+        >
+          ภาพผิดพลาด/ไม่สมส่วน? รายงานภาพนี้เพื่อขอโควตาคืน
+        </button>
+      )}
       {message && (
         <p role="status" className="mt-2 text-center text-sm text-[#8A7F72]">
           {message}

@@ -134,7 +134,7 @@ export default function TryOnHistory() {
             <p className="mt-3 text-center text-sm text-secondary/70">
               มุม{angleLabel(active.view)} · {formatDate(active.created_at)}
             </p>
-            <ResultActions jobId={active.id} url={active.image_url!} label={`history-${angleLabel(active.view)}`} />
+            <ResultActions jobId={active.id} url={active.image_url!} reported={active.reported} reportable={active.reportable} label={`history-${angleLabel(active.view)}`} />
             <Button
               variant="ghost"
               size="md"

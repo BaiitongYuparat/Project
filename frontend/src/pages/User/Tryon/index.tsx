@@ -91,7 +91,7 @@ export default function TryOnPage() {
   // เพิ่มค่าเมื่อ gen เสร็จ เพื่อให้ QuotaNotice ดึงโควตาล่าสุด
   const [quotaRefresh, setQuotaRefresh] = useState(0);
   // ผลลัพธ์ล่าสุด — แสดงค้างไว้จนกว่าจะสร้างภาพใหม่ (เปลี่ยนโมเดล/มุม/ชุดไม่ทำให้ภาพหาย)
-  const [result, setResult] = useState<{ id: string; url: string; signature: string; label: string } | null>(null);
+  const [result, setResult] = useState<{ id: string; url: string; signature: string; label: string; reported?: boolean; reportable?: boolean } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   // สิ่งที่กำลัง gen อยู่ — ให้หน้าจอแสดงตามนี้จนกว่าจะเสร็จ แม้ state ปัจจุบันจะเปลี่ยน
   const [pending, setPending] = useState<{
@@ -145,7 +145,7 @@ export default function TryOnPage() {
   // ผลของงาน: สำเร็จ → แสดงภาพ, ไม่สำเร็จ → แจ้งสาเหตุ
   const applyDone = (done: Awaited<ReturnType<typeof getTryOn>>, sig: string, label: string) => {
     if (done.status === "SUCCESS" && done.image_url) {
-      setResult({ id: done.id, url: done.image_url, signature: sig, label });
+      setResult({ id: done.id, url: done.image_url, signature: sig, label, reported: done.reported, reportable: done.reportable });
     } else {
       setNotice(failedJobMessage(done.error_code));
     }
@@ -171,7 +171,7 @@ export default function TryOnPage() {
     getTryOn(look.resultId)
       .then((job) => {
         if (job.status === "SUCCESS" && job.image_url) {
-          setResult({ id: job.id, url: job.image_url, signature: sig, label: `${look.subjectName} · ${angleLabelOf(look.angle)}` });
+          setResult({ id: job.id, url: job.image_url, signature: sig, label: `${look.subjectName} · ${angleLabelOf(look.angle)}`, reported: job.reported, reportable: job.reportable });
         } else {
           setNotice("ไม่พบภาพของลุคนี้ กดสร้างภาพใหม่ได้เลย");
         }
@@ -201,7 +201,7 @@ export default function TryOnPage() {
         if (session.result) {
           const { id, signature: sig, label } = session.result;
           getTryOn(id)
-            .then((job) => job.status === "SUCCESS" && job.image_url && setResult({ id, url: job.image_url, signature: sig, label }))
+            .then((job) => job.status === "SUCCESS" && job.image_url && setResult({ id, url: job.image_url, signature: sig, label, reported: job.reported, reportable: job.reportable }))
             .catch((err) => console.error("Restore result failed:", err));
         }
         if (session.pendingJob) {
@@ -499,7 +499,7 @@ export default function TryOnPage() {
             {generating ? "กำลังสร้างภาพ..." : resultUrl ? "สร้างภาพใหม่ (AI)" : "สร้างภาพสวมใส่ (AI)"}
           </Button>
           <QuotaNotice userId={user?.id} refreshKey={quotaRefresh} />
-          {resultUrl && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} />}
+          {resultUrl && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} reported={result?.reported} reportable={result?.reportable} />}
           {canSaveLook && (
             <div className="mt-3">
               {savingName === null ? (
