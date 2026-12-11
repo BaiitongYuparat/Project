@@ -16,8 +16,8 @@ export default function MemberTable({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-[#E9DFC9] overflow-hidden">
-      <div className="p-5 border-b border-[#E9DFC9]">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <div className="border-b border-[#EFE7D8] bg-gradient-to-r from-white to-[#FBF8F2] p-5">
         <h3 className="text-lg font-semibold text-[#332F29]">
           สมาชิกของร้าน
         </h3>
@@ -28,7 +28,7 @@ export default function MemberTable({
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-left">
-          <thead className="bg-[#FAF7F0] text-[#8B806E]">
+          <thead className="border-b border-[#EFE7D8] bg-[#FBF8F2] text-[12px] font-semibold tracking-wide text-[#8B7B6A]">
             <tr>
               <th className="px-5 py-3 font-medium">สมาชิก</th>
               <th className="px-5 py-3 font-medium">บทบาท</th>
@@ -39,36 +39,50 @@ export default function MemberTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#E9DFC9]">
+          <tbody className="divide-y divide-[#F0E8DA]">
             {members.map((member) => {
               const manageable = canRemoveMember(member);
 
               return (
-                <tr key={member.id} className="hover:bg-[#FAF7F0]/60">
+                <tr key={member.id} className="transition-colors hover:bg-[#FCFAF6]">
                   <td className="px-5 py-4">
-                    <p className="font-medium text-[#332F29]">
-                      {member.name || "ผู้ใช้ที่ไม่ระบุชื่อ"}
-                    </p>
-                    <p className="text-[#8B806E] text-xs mt-1">
-                      {member.email}
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ring-2 ring-white ${
+                          member.role === "OWNER"
+                            ? "bg-gradient-to-br from-[#E6D2A8] to-[#C2974A] text-white"
+                            : "bg-gradient-to-br from-[#DCC79A] to-[#AB7D33] text-white"
+                        }`}
+                      >
+                        {(member.name || member.email || "?").trim().charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[#332F29]">
+                          {member.name || "ผู้ใช้ที่ไม่ระบุชื่อ"}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-[#8B806E]">
+                          {member.email}
+                        </p>
+                      </div>
+                    </div>
                   </td>
 
                   <td className="px-5 py-4">
                     {/* [REQ] ไม่มีการเปลี่ยน role ในหน้านี้แล้ว — ห้าม promote เป็น OWNER ทุกกรณี
                         การเปลี่ยน OWNER ต้องยื่นคำขอไปยัง Super Admin เท่านั้น */}
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
                         member.role === "OWNER"
-                          ? "bg-[#E9DFC9] text-[#332F29]"
-                          : "bg-blue-50 text-blue-700"
+                          ? "bg-[#FBF5E8] text-[#8D6428] ring-[#EADFBF]"
+                          : "bg-[#FBF9F2] text-[#8D6428] ring-[#EADFBF]"
                       }`}
                     >
                       {member.role}
                     </span>
                   </td>
 
-                  <td className="px-5 py-4 text-[#8B806E]">
+                  <td className="px-5 py-4 tabular-nums text-[#8B806E]">
                     {new Date(member.created_at).toLocaleDateString()}
                   </td>
 

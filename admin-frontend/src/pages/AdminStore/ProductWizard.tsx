@@ -89,7 +89,7 @@ export default function ProductWizard() {
   if (ctl.loading) {
     return (
       <div>
-        <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-[#E9DFC9] bg-white text-sm text-[#8B806E]">
+        <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-line bg-white shadow-card text-sm text-[#8B806E]">
           กำลังโหลด...
         </div>
       </div>
@@ -102,7 +102,10 @@ export default function ProductWizard() {
     <div>
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[#332F29] sm:text-3xl">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AB7D33]">
+          Catalog
+        </p>
+        <h1 className="mt-1 text-left text-[28px] font-bold leading-tight tracking-tight text-[#332F29]">
           {productId ? "แก้ไขสินค้า" : "เพิ่มสินค้า"}
         </h1>
 
@@ -123,7 +126,7 @@ export default function ProductWizard() {
           {stepContent}
 
           {/* Footer nav */}
-          <div className="rounded-2xl border border-[#E9DFC9] bg-white p-4">
+          <div className="rounded-2xl border border-line bg-white shadow-card p-4">
             {ctl.error && (
               <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-600">
                 {ctl.error}

@@ -110,22 +110,22 @@ export default function ProductTable({
   }, [someSelected, allSelected]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E9DFC9] bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
       {/* Table Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE7D8] px-5 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE7D8] bg-gradient-to-r from-white to-[#FBF8F2] px-5 py-4">
         <div className="flex items-center gap-3">
           <h2 className="font-semibold text-[#332F29]">
             รายการสินค้า
           </h2>
 
-          <span className="rounded-full bg-[#F8F4EA] px-3 py-1 text-xs text-[#786E5D]">
+          <span className="rounded-full bg-[#FBF9F2] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#8D6428] ring-1 ring-inset ring-[#EADFBF]">
             {products.length} รายการ
           </span>
         </div>
 
         {selectedCount > 0 ? (
           <div className="flex items-center gap-3">
-            <span className="text-xs font-medium text-[#6B7A5E]">
+            <span className="rounded-full bg-[#FBF9F2] px-2.5 py-1 text-xs font-semibold text-[#8D6428]">
               เลือกแล้ว {selectedCount} รายการ
             </span>
 
@@ -157,7 +157,7 @@ export default function ProductTable({
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="bg-[#FCFAF6] text-xs text-[#786E5D]">
+          <thead className="border-b border-[#EFE7D8] bg-[#FBF8F2] text-[12px] font-semibold tracking-wide text-[#8B7B6A]">
             <tr>
               <th className="w-12 px-5 py-4 font-medium">
                 <input
@@ -167,7 +167,7 @@ export default function ProductTable({
                   disabled={selectionDisabled || products.length === 0}
                   onChange={(event) => onToggleSelectAll(event.target.checked)}
                   aria-label="เลือกสินค้าทั้งหมด"
-                  className="h-4 w-4 cursor-pointer rounded accent-[#87947A] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-4 w-4 cursor-pointer rounded accent-[#C2974A] disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </th>
               <th className="w-40 px-5 py-4 font-medium">รูป</th>
@@ -193,7 +193,7 @@ export default function ProductTable({
                   onClick={() => onSelect(product)}
                   className={`cursor-pointer transition-colors ${
                     isSelected
-                      ? "bg-[#F8F2E5]"
+                      ? "bg-[#FBF9F2] shadow-[inset_3px_0_0_#C2974A]"
                       : isChecked
                         ? "bg-[#FAF6EC]"
                         : "hover:bg-[#FCFAF6]"
@@ -212,7 +212,7 @@ export default function ProductTable({
                         onToggleSelect(product.id, event.target.checked)
                       }
                       aria-label={`เลือก ${product.name}`}
-                      className="h-4 w-4 cursor-pointer rounded accent-[#87947A] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-4 w-4 cursor-pointer rounded accent-[#C2974A] disabled:cursor-not-allowed disabled:opacity-50"
                     />
                   </td>
 
@@ -222,10 +222,10 @@ export default function ProductTable({
                       <img
                         src={firstImage.image_url}
                         alt={product.name}
-                        className="h-40 w-32 max-w-none rounded-xl border border-[#EFE7D8] object-cover object-top"
+                        className="h-40 w-32 max-w-none rounded-xl object-cover object-top shadow-[0_4px_14px_-6px_rgba(59,44,37,0.25)] ring-1 ring-[#EFE7D8]"
                       />
                     ) : (
-                      <div className="flex h-40 w-32 items-center justify-center rounded-xl bg-[#F1E8D5] text-[#A99978]">
+                      <div className="flex h-40 w-32 items-center justify-center rounded-xl border border-dashed border-[#DCCFB8] bg-[#FBF8F2] text-[#A99978]">
                         <span className="text-xs">No image</span>
                       </div>
                     )}
@@ -243,12 +243,14 @@ export default function ProductTable({
                   </td>
 
                   {/* Category */}
-                  <td className="px-5 py-4 text-[#786E5D]">
-                    {product.category}
+                  <td className="px-5 py-4">
+                    <span className="rounded-md bg-[#F5EFE4] px-2 py-1 text-xs font-medium text-[#786E5D]">
+                      {product.category}
+                    </span>
                   </td>
 
                   {/* Price */}
-                  <td className="px-5 py-4 text-[#332F29]">
+                  <td className="px-5 py-4 font-medium tabular-nums text-[#332F29]">
                     {product.price !== null
                       ? Number(product.price).toLocaleString("th-TH")
                       : "-"}
@@ -262,12 +264,18 @@ export default function ProductTable({
                   {/* Active Status */}
                   <td className="px-5 py-4 text-center">
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-medium ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${
                         product.is_active
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-100 text-gray-500"
+                          ? "bg-[#FBF9F2] text-[#8D6428] ring-[#EADFBF]"
+                          : "bg-[#F5F2EE] text-[#928474] ring-[#E3DCD2]"
                       }`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          product.is_active ? "bg-[#C2974A]" : "bg-[#B3A897]"
+                        }`}
+                      />
                       {product.is_active ? "Active" : "Inactive"}
                     </span>
                   </td>
@@ -306,8 +314,13 @@ export default function ProductTable({
                   colSpan={8}
                   className="px-5 py-16 text-center text-[#A39988]"
                 >
-                  <div className="mb-2 text-3xl">📦</div>
-                  ไม่พบสินค้า
+                  <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FBF9F2] to-[#F5EFDF] text-[#AB7D33] ring-1 ring-inset ring-[#EADFBF]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20.5 7.5 12 3.5 3.5 7.5m17 0L12 11.5m8.5-4v9L12 20.5m0-9L3.5 7.5m8.5 4v9m-8.5-13v9l8.5 4" />
+                    </svg>
+                  </span>
+                  <p className="font-medium text-[#5F5144]">ไม่พบสินค้า</p>
+                  <p className="mt-1 text-xs">ลองเปลี่ยนคำค้นหาหรือตัวกรอง</p>
                 </td>
               </tr>
             )}

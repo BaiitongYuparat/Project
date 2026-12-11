@@ -187,7 +187,7 @@ export default function ProductColorsEditor({
   const setSteps: ProductPiece[] = ["SET", "TOP", "BOTTOM"];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E9DFC9] bg-white">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
       <div className="flex flex-col justify-center items-center border-b border-[#EFE7D8] px-6 py-4">
         <p className="text-sm font-medium text-[#332F29]">
           เพิ่มสีและอัปโหลดรูป 4 มุม ต่อ 1 สี (ด้านหน้า ด้านหลัง ด้านซ้าย
@@ -205,8 +205,8 @@ export default function ProductColorsEditor({
               onClick={() => setActiveColorIndex(index)}
               className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors md:w-full ${
                 index === activeColorIndex
-                  ? "border-[#87947A] bg-white font-medium text-[#332F29]"
-                  : "border-[#E9DFC9] bg-white/60 text-[#786E5D] hover:border-[#87947A]"
+                  ? "border-[#C2974A] bg-white font-medium text-[#332F29]"
+                  : "border-[#E9DFC9] bg-white/60 text-[#786E5D] hover:border-[#C2974A]"
               }`}
             >
               <span
@@ -229,7 +229,7 @@ export default function ProductColorsEditor({
           <button
             type="button"
             onClick={onAddColor}
-            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DCCFB8] px-3 py-2 text-sm text-[#6B7A5E] hover:bg-[#F8F4EA] md:w-full"
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DCCFB8] px-3 py-2 text-sm text-[#AB7D33] hover:bg-[#F8F4EA] md:w-full"
           >
             <IonIcon icon={addOutline} />
             เพิ่มสี
@@ -257,7 +257,7 @@ export default function ProductColorsEditor({
                         })
                       }
                       placeholder="เช่น Black, Beige"
-                      className="w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none focus:border-[#87947A]"
+                      className="w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
                     />
                   </label>
 
@@ -287,7 +287,7 @@ export default function ProductColorsEditor({
                           })
                         }
                         placeholder="#000000"
-                        className="w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none focus:border-[#87947A]"
+                        className="w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
                       />
                     </div>
                   </label>
@@ -314,11 +314,11 @@ export default function ProductColorsEditor({
 
                   {category === "set" && (
                     <div className="mt-3 rounded-xl border border-[#DCCFB8] bg-[#F8F4EA] p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B7A5E]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#AB7D33]">
                         สินค้าแบบชุด — เลือกชนิดรูปก่อนอัปโหลด
                       </p>
 
-                      <p className="mt-1.5 text-[11px] text-[#6B7A5E]">
+                      <p className="mt-1.5 text-[11px] text-[#AB7D33]">
                         ต้องมีรูปเต็มชุด (SET) ด้าน
                         <span className="font-semibold text-[#332F29]">
                           หน้า
@@ -336,8 +336,8 @@ export default function ProductColorsEditor({
                             onClick={() => setSelectedSetPiece(piece)}
                             className={`rounded-xl border px-3 py-2 text-left text-[11px] font-medium transition-colors ${
                               selectedSetPiece === piece
-                                ? "border-[#87947A] bg-[#E9F0E3] text-[#332F29]"
-                                : "border-[#DCCFB8] bg-white text-[#6B7A5E]"
+                                ? "border-[#C2974A] bg-[#F5EFDF] text-[#332F29]"
+                                : "border-[#DCCFB8] bg-white text-[#AB7D33]"
                             }`}
                           >
                             {setPieceLabels[piece]}
@@ -345,7 +345,7 @@ export default function ProductColorsEditor({
                         ))}
                       </div>
 
-                      <p className="mt-2 text-[11px] text-[#6B7A5E]">
+                      <p className="mt-2 text-[11px] text-[#AB7D33]">
                         ขั้นตอนที่กำลังเลือก:{" "}
                         <span className="font-semibold text-[#332F29]">
                           {setPieceLabels[selectedSetPiece]}
@@ -355,7 +355,7 @@ export default function ProductColorsEditor({
                   )}
 
                   {category === "set" && (
-                    <p className="mt-1 text-xs text-[#6B7A5E]">
+                    <p className="mt-1 text-xs text-[#AB7D33]">
                       ชุด (Set): อัปโหลดรูป 4 ด้านตามลำดับ{" "}
                       <span className="font-semibold">SET (บังคับ) → TOP → BOTTOM (ไม่บังคับ)</span>
                     </p>
@@ -430,7 +430,7 @@ export default function ProductColorsEditor({
                             </div>
 
                             {category === "set" && image.isNew && (
-                              <div className="mt-2 rounded-lg border border-[#EFE7D8] bg-white px-2 py-1.5 text-[11px] text-[#6B7A5E]">
+                              <div className="mt-2 rounded-lg border border-[#EFE7D8] bg-white px-2 py-1.5 text-[11px] text-[#AB7D33]">
                                 {image.piece
                                   ? `ประเภท: ${setPieceLabels[image.piece]}`
                                   : "ยังไม่ได้ระบุประเภทรูป"}
@@ -447,11 +447,11 @@ export default function ProductColorsEditor({
                               )}
                           </div>
                         ) : (
-                          <div className="flex aspect-square cursor-pointer flex-col justify-center rounded-lg border-2 border-dashed border-[#DCCFB8] bg-[#F8F4EA] p-3 hover:border-[#87947A]">
+                          <div className="flex aspect-square cursor-pointer flex-col justify-center rounded-lg border-2 border-dashed border-[#DCCFB8] bg-[#F8F4EA] p-3 hover:border-[#C2974A]">
                             <label className="flex flex-1 cursor-pointer flex-col items-center justify-center text-center">
                               <IonIcon
                                 icon={cloudUploadOutline}
-                                className="mb-2 text-3xl text-[#6B7A5E]"
+                                className="mb-2 text-3xl text-[#AB7D33]"
                               />
 
                               <span className="text-xs text-[#8B806E]">

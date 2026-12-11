@@ -7,8 +7,8 @@ interface WizardStepsProps {
 
 export default function WizardSteps({ ctl }: WizardStepsProps) {
   return (
-    <aside className="rounded-2xl border border-[#E9DFC9] bg-white p-4 lg:sticky lg:top-6">
-      <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-widest text-[#A39988]">
+    <aside className="rounded-2xl border border-line bg-white shadow-card p-4 lg:sticky lg:top-6">
+      <p className="mb-3 px-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#A39988]">
         ขั้นตอน
       </p>
 
@@ -27,9 +27,9 @@ export default function WizardSteps({ ctl }: WizardStepsProps) {
                 aria-current={isCurrent ? "step" : undefined}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
                   isCurrent
-                    ? "bg-[#87947A] font-medium text-white"
+                    ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
                     : isReachable
-                      ? "text-[#332F29] hover:bg-[#F8F4EA]"
+                      ? "text-[#332F29] hover:bg-[#FBF8F2]"
                       : "cursor-not-allowed text-[#C9BFAE]"
                 }`}
               >
@@ -38,7 +38,7 @@ export default function WizardSteps({ ctl }: WizardStepsProps) {
                     isCurrent
                       ? "border-white/60 bg-white/20 text-white"
                       : isPast
-                        ? "border-[#87947A] bg-[#87947A]/10 text-[#6B7A5E]"
+                        ? "border-[#C2974A] bg-[#C2974A] text-white"
                         : "border-[#E9DFC9] text-[#A39988]"
                   }`}
                 >

@@ -45,7 +45,7 @@ export default function StepDetails({ ctl }: StepDetailsProps) {
             value={form.category}
             onChange={(event) => ctl.handleCategoryChange(event.target.value)}
             required
-            className="w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#87947A]"
+            className="w-full rounded-lg border border-[#E9DFC9] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
           >
             <option value="" disabled>
               เลือกหมวดหมู่
@@ -62,7 +62,7 @@ export default function StepDetails({ ctl }: StepDetailsProps) {
 
       {/* Set category hint */}
       {form.category === "set" && (
-        <div className="rounded-xl border border-[#DCCFB8] bg-[#F8F4EA] p-4 text-xs text-[#6B7A5E]">
+        <div className="rounded-xl border border-[#DCCFB8] bg-[#F8F4EA] p-4 text-xs text-[#AB7D33]">
           <p className="font-semibold text-[#332F29]">
             สินค้าแบบชุด (Set) = ท่อนบน (Top) + ท่อนล่าง (Bottom) ใน 1 สินค้า
           </p>
@@ -101,7 +101,7 @@ export default function StepDetails({ ctl }: StepDetailsProps) {
               onClick={() => ctl.handleGenderChange(option.value)}
               className={`rounded-full px-4 py-2 text-sm transition-colors ${
                 form.gender === option.value
-                  ? "bg-[#87947A] font-medium text-white"
+                  ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
                   : "bg-[#FCFAF6] text-[#786E5D] hover:bg-[#F8F4EA]"
               }`}
             >
@@ -135,7 +135,7 @@ export default function StepDetails({ ctl }: StepDetailsProps) {
               onClick={() => ctl.handleToggleArrayField("seasons", season)}
               className={`rounded-full px-4 py-2 text-sm transition-colors ${
                 form.seasons.includes(season)
-                  ? "bg-[#87947A] font-medium text-white"
+                  ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
                   : "bg-[#FCFAF6] text-[#786E5D] hover:bg-[#F8F4EA]"
               }`}
             >
@@ -160,7 +160,7 @@ export default function StepDetails({ ctl }: StepDetailsProps) {
               onClick={() => ctl.handleToggleArrayField("occasions", occasion)}
               className={`rounded-full px-4 py-2 text-sm transition-colors ${
                 form.occasions.includes(occasion)
-                  ? "bg-[#87947A] font-medium text-white"
+                  ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
                   : "bg-[#FCFAF6] text-[#786E5D] hover:bg-[#F8F4EA]"
               }`}
             >
@@ -194,7 +194,7 @@ export default function StepDetails({ ctl }: StepDetailsProps) {
           onChange={ctl.handleChange}
           rows={3}
           placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับสินค้า..."
-          className="w-full resize-none rounded-xl border border-[#E9DFC9] px-4 py-3 text-sm outline-none focus:border-[#87947A]"
+          className="w-full resize-none rounded-xl border border-[#E9DFC9] px-4 py-3 text-sm outline-none focus:border-[#CFAE6E] focus:ring-4 focus:ring-[#C2974A]/10"
         />
       </div>
 
@@ -205,7 +205,7 @@ export default function StepDetails({ ctl }: StepDetailsProps) {
           name="is_active"
           checked={form.is_active}
           onChange={ctl.handleChange}
-          className="h-4 w-4 accent-[#87947A]"
+          className="h-4 w-4 accent-[#C2974A]"
         />
 
         <div className="flex flex-col justify-center items-start">

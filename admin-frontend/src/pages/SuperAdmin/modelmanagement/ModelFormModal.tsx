@@ -164,11 +164,11 @@ export default function ModelFormModal({
   };
 
   const inputClass =
-    "w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-300 disabled:bg-stone-50";
+    "w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-sand-900 placeholder:text-sand-400 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200 disabled:bg-sand-50";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1410]/55 backdrop-blur-sm p-4"
       onClick={loading ? undefined : onClose}
       role="presentation"
     >
@@ -180,7 +180,7 @@ export default function ModelFormModal({
       >
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-stone-900">
+          <h2 className="text-lg font-bold text-sand-900">
             {mode === "create" ? "เพิ่มโมเดล" : "แก้ไขโมเดล"}
           </h2>
           <button
@@ -188,7 +188,7 @@ export default function ModelFormModal({
             onClick={onClose}
             disabled={loading}
             aria-label="ปิดหน้าต่าง"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-600"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-sand-400 hover:bg-sand-100 hover:text-sand-600"
           >
             <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M5 5l10 10M15 5L5 15" />
@@ -205,7 +205,7 @@ export default function ModelFormModal({
                   type="button"
                   onClick={() => document.getElementById(`model-image-${slot}`)?.click()}
                   disabled={loading}
-                  className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-dashed border-stone-300 bg-stone-50 transition-colors hover:border-admin-400 hover:bg-stone-100"
+                  className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-dashed border-sand-300 bg-sand-50 transition-colors hover:border-admin-400 hover:bg-sand-100"
                 >
                   {previews[slot] ? (
                     <img
@@ -215,11 +215,11 @@ export default function ModelFormModal({
                     />
                   ) : (
                     <>
-                      <svg className="h-5 w-5 text-stone-600" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                      <svg className="h-5 w-5 text-sand-600" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                         <path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 15.5h12" />
                       </svg>
-                      <span className="text-xs font-medium text-stone-700">ด้าน{label}</span>
-                      {required && <span className="text-[10px] text-stone-400">จำเป็น</span>}
+                      <span className="text-xs font-medium text-sand-700">ด้าน{label}</span>
+                      {required && <span className="text-[10px] text-sand-400">จำเป็น</span>}
                     </>
                   )}
                 </button>
@@ -229,7 +229,7 @@ export default function ModelFormModal({
                     onClick={() => clearSlot(slot)}
                     disabled={loading}
                     aria-label={`ล้างรูปด้าน${label}`}
-                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-stone-500 shadow hover:text-red-600"
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-sand-500 shadow hover:text-red-600"
                   >
                     <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                       <path d="M5 5l10 10M15 5L5 15" />
@@ -245,7 +245,7 @@ export default function ModelFormModal({
                 />
               </div>
             ))}
-            <p className="col-span-2 text-center text-xs text-stone-400">
+            <p className="col-span-2 text-center text-xs text-sand-400">
               JPG / PNG — เลือกได้ทั้ง 4 มุม เลือกเฉพาะหน้าก็พอ
             </p>
           </div>
@@ -253,7 +253,7 @@ export default function ModelFormModal({
           {/* ฟอร์ม */}
           <div className="flex-1 space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm text-stone-600">ชื่อโมเดล</label>
+              <label className="mb-1.5 block text-sm text-sand-600">ชื่อโมเดล</label>
               <input
                 value={form.name}
                 onChange={(e) => set("name", e.target.value)}
@@ -264,7 +264,7 @@ export default function ModelFormModal({
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-1.5 block text-sm text-stone-600">เพศ</label>
+                <label className="mb-1.5 block text-sm text-sand-600">เพศ</label>
                 <select
                   value={form.gender}
                   onChange={(e) => set("gender", e.target.value as Gender | "")}
@@ -277,7 +277,7 @@ export default function ModelFormModal({
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-sm text-stone-600">ส่วนสูง (ซม.)</label>
+                <label className="mb-1.5 block text-sm text-sand-600">ส่วนสูง (ซม.)</label>
                 <input
                   value={form.height}
                   onChange={(e) => set("height", e.target.value)}
@@ -289,7 +289,7 @@ export default function ModelFormModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm text-stone-600">ซัดส่วน (ซม.)</label>
+              <label className="mb-1.5 block text-sm text-sand-600">ซัดส่วน (ซม.)</label>
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <input
@@ -325,7 +325,7 @@ export default function ModelFormModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm text-stone-600">ไซส์ที่รองรับ</label>
+              <label className="mb-1.5 block text-sm text-sand-600">ไซส์ที่รองรับ</label>
               <div className="flex gap-2">
                 {SIZE_OPTIONS.map((size) => {
                   const selected = form.supported_sizes.includes(size);
@@ -338,7 +338,7 @@ export default function ModelFormModal({
                       className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
                         selected
                           ? "border-admin-600 bg-admin-600 text-white"
-                          : "border-stone-200 bg-white text-stone-600 hover:border-admin-400"
+                          : "border-line bg-white text-sand-600 hover:border-admin-400"
                       }`}
                     >
                       {size}
@@ -348,7 +348,7 @@ export default function ModelFormModal({
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-stone-200 px-4 py-3">
+            <div className="flex items-center justify-between rounded-xl border border-line px-4 py-3">
               <Switch
                 checked={form.is_selectable}
                 onChange={(v) => set("is_selectable", v)}

@@ -340,7 +340,7 @@ export default function SizeChartForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F0] p-4 sm:p-6 lg:p-8">
+    <div className="p-4 sm:p-6 lg:p-10">
       <div className="mx-auto max-w-3xl">
         {/* Header */}
         <div className="mb-6">
@@ -354,12 +354,18 @@ export default function SizeChartForm() {
           </button>
 
           {fromProducts && (
-            <p className="mb-1 text-xs text-[#6B7A5E]">
+            <p className="mb-1 text-xs text-[#AB7D33]">
               ข้อมูลฟอร์มสินค้าที่กรอกไว้ถูกเก็บไว้แล้ว — กลับไปแล้วจะได้ฟอร์มเดิมพร้อมเลือกตารางนี้
             </p>
           )}
 
-          <h1 className="text-2xl font-bold text-[#332F29] sm:text-3xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AB7D33]">
+
+            Size Chart
+
+          </p>
+
+          <h1 className="mt-1 text-left text-[28px] font-bold leading-tight tracking-tight text-[#332F29]">
             {isEdit ? "แก้ไขตารางไซส์" : "เพิ่มตารางไซส์"}
           </h1>
 
@@ -370,19 +376,19 @@ export default function SizeChartForm() {
 
         {/* Error */}
         {error && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          <div className="mb-5 rounded-xl border border-[#F3D5CB] bg-[#FDF3EF] px-4 py-3 text-sm text-[#B4452F] shadow-card">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-[#E9DFC9] bg-white text-sm text-[#8B806E]">
+          <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-line bg-white shadow-card text-sm text-[#8B806E]">
             กำลังโหลด...
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Name */}
-            <label className="block rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm transition-colors focus-within:border-[#87947A]">
+            <label className="block rounded-2xl border border-line bg-white shadow-card p-5 transition-colors focus-within:border-[#CFAE6E] focus-within:ring-4 focus-within:ring-[#C2974A]/10">
               <span className="mb-1 block text-sm font-medium text-[#332F29]">
                 ชื่อตาราง <span className="text-red-500">*</span>
               </span>
@@ -397,12 +403,12 @@ export default function SizeChartForm() {
                   }))
                 }
                 placeholder="เช่น collection 1, Summer 2026"
-                className="w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none transition-colors placeholder:text-[#C4BBA9] focus:border-[#87947A] focus:ring-2 focus:ring-[#87947A]/25"
+                className="w-full rounded-lg border border-[#E9DFC9] px-3 py-2.5 text-sm outline-none transition-colors placeholder:text-[#C4BBA9] focus:border-[#C2974A] focus:ring-2 focus:ring-[#C2974A]/15"
               />
             </label>
 
             {/* Gender */}
-            <div className="rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-line bg-white shadow-card p-5">
               <p className="text-sm font-medium text-[#332F29]">เพศ</p>
 
               <div className="mt-3 flex flex-wrap gap-2">
@@ -422,7 +428,7 @@ export default function SizeChartForm() {
                       }
                       className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-sm transition-all ${
                         active
-                          ? "bg-[#87947A] font-medium text-white shadow-sm"
+                          ? "bg-[#C2974A] font-medium text-white shadow-sm"
                           : "bg-[#FCFAF6] text-[#786E5D] hover:bg-[#F8F4EA]"
                       }`}
                     >
@@ -445,7 +451,7 @@ export default function SizeChartForm() {
                   type="checkbox"
                   checked={form.is_freesize}
                   onChange={handleToggleFreesize}
-                  className="h-4 w-4 accent-[#87947A]"
+                  className="h-4 w-4 accent-[#C2974A]"
                 />
                 <span className="font-medium">Free Size (ไซส์เดียว)</span>
                 <span className="text-xs text-[#8B806E]">
@@ -455,7 +461,7 @@ export default function SizeChartForm() {
             </div>
 
             {/* Categories */}
-            <div className="rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-line bg-white shadow-card p-5">
               <p className="text-sm font-medium text-[#332F29]">
                 หมวดหมู่ที่ตารางนี้ครอบคลุม
               </p>
@@ -474,7 +480,7 @@ export default function SizeChartForm() {
                       onClick={() => toggleCategory(category)}
                       className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-sm capitalize transition-all ${
                         active
-                          ? "bg-[#87947A] font-medium text-white shadow-sm"
+                          ? "bg-[#C2974A] font-medium text-white shadow-sm"
                           : "bg-[#FCFAF6] text-[#786E5D] hover:bg-[#F8F4EA]"
                       }`}
                     >
@@ -505,12 +511,12 @@ export default function SizeChartForm() {
             {form.entries.map((entry) => (
               <div
                 key={entry.category}
-                className="rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm"
+                className="rounded-2xl border border-line bg-white shadow-card p-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="flex items-center gap-2.5 text-sm font-medium capitalize text-[#332F29]">
                     <span
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FCFAF6] text-[#87947A]"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FCFAF6] text-[#C2974A]"
                       aria-hidden
                     >
                       <IonIcon icon={gridOutline} className="text-base" />
@@ -568,7 +574,7 @@ export default function SizeChartForm() {
                                 }
                                 disabled={form.is_freesize}
                                 placeholder="S, M, L..."
-                                className="w-20 rounded-lg border border-[#E9DFC9] bg-white px-2 py-1.5 text-sm outline-none transition-colors placeholder:text-[#C4BBA9] focus:border-[#87947A] focus:ring-2 focus:ring-[#87947A]/25 disabled:bg-[#FCFAF6] disabled:text-[#786E5D]"
+                                className="w-20 rounded-lg border border-[#E9DFC9] bg-white px-2 py-1.5 text-sm outline-none transition-colors placeholder:text-[#C4BBA9] focus:border-[#C2974A] focus:ring-2 focus:ring-[#C2974A]/15 disabled:bg-[#FCFAF6] disabled:text-[#786E5D]"
                               />
                             </td>
 
@@ -588,7 +594,7 @@ export default function SizeChartForm() {
                                     )
                                   }
                                   placeholder="—"
-                                  className="w-20 rounded-lg border border-[#E9DFC9] bg-white px-2 py-1.5 text-sm outline-none transition-colors placeholder:text-[#C4BBA9] focus:border-[#87947A] focus:ring-2 focus:ring-[#87947A]/25"
+                                  className="w-20 rounded-lg border border-[#E9DFC9] bg-white px-2 py-1.5 text-sm outline-none transition-colors placeholder:text-[#C4BBA9] focus:border-[#C2974A] focus:ring-2 focus:ring-[#C2974A]/15"
                                 />
                               </td>
                             ))}
@@ -618,7 +624,7 @@ export default function SizeChartForm() {
                   <button
                     type="button"
                     onClick={() => handleAddRow(entry.category)}
-                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#DCCFB8] py-2.5 text-sm font-medium text-[#6B7A5E] transition-colors hover:bg-[#F8F4EA]"
+                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-[#DCCFB8] py-2.5 text-sm font-medium text-[#AB7D33] transition-colors hover:bg-[#F8F4EA]"
                   >
                     <IonIcon icon={addOutline} className="text-base" />
                     เพิ่มแถวไซส์

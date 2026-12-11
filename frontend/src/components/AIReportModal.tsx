@@ -258,13 +258,7 @@ function AIReportDialog() {
                 )}
               </div>
 
-              {/* หน้าที่พบปัญหา */}
-              <p className="rounded-xl bg-secondary/5 px-3 py-2 text-xs text-secondary/60">
-                หน้าที่พบปัญหา:{" "}
-                <span className="font-medium text-secondary">
-                  {window.location.pathname}
-                </span>
-              </p>
+            
 
               {error && (
                 <p className="text-sm text-red-600" role="alert">

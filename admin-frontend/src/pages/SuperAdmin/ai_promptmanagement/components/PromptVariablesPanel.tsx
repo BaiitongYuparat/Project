@@ -16,15 +16,15 @@ export default function PromptVariablesPanel({
 
   if (variables.length === 0) {
     return (
-      <p className="rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-500 ring-1 ring-inset ring-stone-200">
+      <p className="rounded-xl bg-sand-50 px-3 py-2 text-xs text-sand-500 ring-1 ring-inset ring-sand-200">
         prompt นี้ยังไม่มีตัวแปร
       </p>
     );
   }
 
   return (
-    <div className="rounded-xl bg-stone-50 p-3 ring-1 ring-inset ring-stone-200">
-      <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+    <div className="rounded-xl bg-sand-50 p-3 ring-1 ring-inset ring-sand-200">
+      <p className="text-xs font-semibold uppercase tracking-wider text-sand-400">
         ตัวแปร — คลิกเพื่อแทรกใน template
       </p>
 
@@ -40,7 +40,7 @@ export default function PromptVariablesPanel({
               title={variable.description ?? variable.label}
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-colors ${
                 used
-                  ? "bg-white text-stone-700 ring-stone-200 hover:bg-stone-100"
+                  ? "bg-white text-sand-700 ring-sand-200 hover:bg-sand-100"
                   : variable.required
                     ? "bg-red-50 text-red-700 ring-red-200 hover:bg-red-100"
                     : "bg-amber-50 text-amber-700 ring-amber-200 hover:bg-amber-100"
@@ -48,7 +48,7 @@ export default function PromptVariablesPanel({
             >
               <span className="font-mono">{`{{${variable.name}}}`}</span>
               {variable.type === "image" && (
-                <span className="rounded bg-stone-200 px-1 text-[10px] text-stone-600">
+                <span className="rounded bg-sand-200 px-1 text-[10px] text-sand-600">
                   รูป
                 </span>
               )}

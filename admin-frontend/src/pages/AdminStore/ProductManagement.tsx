@@ -268,7 +268,10 @@ export default function ProductManagement() {
     <div>
       {/* Header */}
       <div className="mb-6 sm:mb-8">
-        <h1 className="text-left text-2xl font-bold text-[#332F29] sm:text-3xl">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AB7D33]">
+          Catalog
+        </p>
+        <h1 className="mt-1 text-left text-[28px] font-bold leading-tight tracking-tight text-[#332F29]">
           Product Management
         </h1>
 
@@ -279,7 +282,7 @@ export default function ProductManagement() {
 
       {/* Toolbar: Search + Category + Quality filter */}
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:mb-6 lg:flex lg:flex-wrap lg:items-center">
-        <label className="flex w-full items-center gap-3 rounded-xl border border-[#E9DFC9] bg-white px-4 py-3 text-sm focus-within:border-[#87947A] lg:max-w-xs">
+        <label className="flex w-full items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm shadow-card transition focus-within:border-[#CFAE6E] focus-within:ring-4 focus-within:ring-[#C2974A]/10 lg:max-w-xs">
           <IonIcon icon={searchOutline} className="text-lg text-[#8B806E]" />
           <input
             type="text"
@@ -293,7 +296,7 @@ export default function ProductManagement() {
           />
         </label>
 
-        <div className="relative w-full rounded-xl border border-[#E9DFC9] bg-white focus-within:border-[#87947A] lg:w-48">
+        <div className="relative w-full rounded-xl border border-line bg-white shadow-card transition focus-within:border-[#CFAE6E] focus-within:ring-4 focus-within:ring-[#C2974A]/10 lg:w-48">
           <select
             value={category}
             onChange={(event) => {
@@ -318,7 +321,7 @@ export default function ProductManagement() {
         </div>
 
         {/* Quality filter */}
-        <div className="flex w-full overflow-x-auto rounded-xl border border-[#E9DFC9] bg-white p-1 sm:col-span-2 lg:ml-auto lg:w-auto">
+        <div className="flex w-full overflow-x-auto rounded-xl border border-line bg-white p-1 shadow-card sm:col-span-2 lg:ml-auto lg:w-auto">
           {statusFilters.map((filter) => (
             <button
               key={filter.value}
@@ -330,7 +333,7 @@ export default function ProductManagement() {
               }}
               className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors lg:flex-none ${
                 statusFilter === filter.value
-                  ? "bg-[#87947A] font-medium text-white"
+                  ? "bg-gradient-to-r from-[#C2974A] to-[#AB7D33] font-medium text-white shadow-[0_4px_12px_-4px_rgba(171,125,51,0.5)]"
                   : "text-[#786E5D] hover:text-[#332F29]"
               }`}
             >
@@ -342,14 +345,14 @@ export default function ProductManagement() {
 
       {/* Error */}
       {displayError && (
-        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div className="mb-5 rounded-xl border border-[#F3D5CB] bg-[#FDF3EF] px-4 py-3 text-sm text-[#B4452F] shadow-card">
           {displayError}
         </div>
       )}
 
       {/* Content */}
       {loading && products.length === 0 ? (
-        <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-[#E9DFC9] bg-white text-sm text-[#8B806E]">
+        <div className="flex min-h-[300px] items-center justify-center rounded-2xl border border-line bg-white shadow-card text-sm text-[#8B806E]">
           กำลังโหลดสินค้า...
         </div>
       ) : (

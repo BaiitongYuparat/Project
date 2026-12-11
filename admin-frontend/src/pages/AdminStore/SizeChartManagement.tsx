@@ -74,20 +74,23 @@ export default function SizeChartManagement() {
     actionError || (loadError ? "ไม่สามารถโหลดตารางไซส์ได้" : "");
 
   return (
-    <div className="min-h-screen bg-[#FAF7F0] p-4 sm:p-6 lg:p-8">
+    <div className="p-4 sm:p-6 lg:p-10">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             <span
-              className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#3B2C25] text-xl text-[#F5EFE3] shadow-sm sm:flex"
+              className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#DCC79A] via-[#C2974A] to-[#8D6428] text-xl text-white shadow-[0_6px_16px_-6px_rgba(171,125,51,0.5)] sm:flex"
               aria-hidden
             >
               <IonIcon icon={resizeOutline} />
             </span>
 
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold text-[#332F29] sm:text-3xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#AB7D33]">
+                Catalog
+              </p>
+              <h1 className="mt-1 text-left text-[28px] font-bold leading-tight tracking-tight text-[#332F29]">
                 Size Chart Management
               </h1>
 
@@ -113,7 +116,7 @@ export default function SizeChartManagement() {
 
         {/* Error */}
         {displayError && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          <div className="mb-5 rounded-xl border border-[#F3D5CB] bg-[#FDF3EF] px-4 py-3 text-sm text-[#B4452F] shadow-card">
             {displayError}
           </div>
         )}
@@ -124,14 +127,14 @@ export default function SizeChartManagement() {
             {[0, 1, 2].map((index) => (
               <div
                 key={index}
-                className="h-48 animate-pulse rounded-2xl border border-[#E9DFC9] bg-white"
+                className="h-48 animate-pulse rounded-2xl border border-line bg-white shadow-card"
               />
             ))}
           </div>
         ) : charts.length === 0 ? (
-          <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCCFB8] bg-white text-[#A39988]">
+          <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#D9CCB6] bg-white/70 text-[#A39988] backdrop-blur">
             <span
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-[#FCFAF6] text-3xl text-[#87947A]"
+              className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FBF9F2] to-[#F5EFDF] text-3xl text-[#AB7D33] ring-1 ring-inset ring-[#EADFBF]"
               aria-hidden
             >
               <IonIcon icon={resizeOutline} />
@@ -160,8 +163,12 @@ export default function SizeChartManagement() {
             {charts.map((chart) => (
               <div
                 key={chart.id}
-                className="group flex flex-col rounded-2xl border border-[#E9DFC9] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#DCCFB8] hover:shadow-md"
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E3D8C4] hover:shadow-card-hover"
               >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#CFAE6E] to-transparent opacity-0 transition-opacity group-hover:opacity-100"
+                />
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[#332F29]">
@@ -176,7 +183,7 @@ export default function SizeChartManagement() {
                   </div>
 
                   <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FCFAF6] text-[#6B7A5E] transition-colors group-hover:bg-[#3B2C25] group-hover:text-[#F5EFE3]"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FBF9F2] text-[#AB7D33] ring-1 ring-inset ring-[#EADFBF] transition-colors group-hover:bg-gradient-to-br group-hover:from-[#CFAE6E] group-hover:to-[#AB7D33] group-hover:text-white"
                     aria-hidden
                   >
                     <IonIcon icon={resizeOutline} />
@@ -196,7 +203,7 @@ export default function SizeChartManagement() {
                           entry.rows.map((row) => (
                             <span
                               key={row.id}
-                              className="rounded-md bg-[#FCFAF6] px-2 py-0.5 text-xs font-medium text-[#786E5D]"
+                              className="rounded-md bg-[#FBF8F2] px-2 py-0.5 text-xs font-medium text-[#786E5D] ring-1 ring-inset ring-[#EFE7D8]"
                             >
                               {row.size || "—"}
                             </span>
@@ -215,7 +222,7 @@ export default function SizeChartManagement() {
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
                       chart.product_count
-                        ? "bg-[#F2F4EC] text-[#6B7A5E]"
+                        ? "bg-[#FBF9F2] text-[#AB7D33]"
                         : "bg-[#FCFAF6] text-[#A39988]"
                     }`}
                   >
@@ -228,7 +235,7 @@ export default function SizeChartManagement() {
                 <div className="mt-4 flex items-center justify-between border-t border-[#F0E8DA] pt-4">
                   <Link
                     to={`${chart.id}/edit`}
-                    className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-[#6B7A5E] transition-colors hover:bg-[#F2F4EC]"
+                    className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-[#AB7D33] transition-colors hover:bg-[#FBF9F2]"
                   >
                     <IonIcon icon={createOutline} className="text-sm" />
                     แก้ไข
