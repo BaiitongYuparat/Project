@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
@@ -12,14 +12,26 @@ import { setBody } from "../../../store/bodySlice";
 import { setBodyType } from "../../../store/bodyTypeSlice";
 import Button from "../../../components/Button";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
-import { getStylistLooks } from "../../../services/stylistService";
+import {
+  fetchShops,
+  fetchStylistProducts,
+  getStylistLooks,
+  type StylistProduct,
+} from "../../../services/stylistService";
 import type { StylistLook, StylistLooksResult } from "../../../types/stylist";
+import DressForm from "./components/DressForm";
 import LookCard from "./components/LookCard";
 import LookDetailModal from "./components/LookDetailModal";
 import LookPagination from "./components/LookPagination";
 import { lookKey } from "./components/lookUtils";
 import ShopFilter from "../../../components/shop/ShopFilter";
-import { getShops, type Shop } from "../../../services/shopService";
+import type { Shop } from "../../../services/shopService";
+import PieceByPiece from "./components/pieceByPiece/PieceByPiece";
+import {
+  pickerReducer,
+  type StylistMode,
+  type StylistPickerState,
+} from "./components/pieceByPiece/pickerLogic";
 import { setSelectedShop } from "../../../store/uiSlice";
 
 const BODY_TYPE_LABELS: Record<string, string> = {
@@ -39,7 +51,18 @@ const OCCASIONS = ["ทํางาน", "เดท", "งานแต่ง", "
 const LOOKS_PER_PAGE = 6;
 
 // เก็บใน history state ตอนกดจาก popup ไปหน้าสินค้า — กดย้อนกลับแล้วเปิด popup ลุคเดิมที่หน้าเดิม
-type ReturnState = { reopenLook?: StylistLook; looksPage?: number; occasion?: string } | null;
+type ReturnState = {
+  reopenLook?: StylistLook;
+  looksPage?: number;
+  occasion?: string;
+  /** โหมด "เลือกทีละชิ้น" — กดการ์ดไปหน้าสินค้าแล้วย้อนกลับมา ตัวกรองยังอยู่ที่เดิม */
+  picker?: StylistPickerState;
+} | null;
+
+const MODES: { key: StylistMode; label: string }[] = [
+  { key: "auto", label: "จัดลุคให้เลย" },
+  { key: "pick", label: "เลือกทีละชิ้น" },
+];
 
 export default function AIStylistPage() {
   const dispatch = useDispatch();
@@ -51,7 +74,6 @@ export default function AIStylistPage() {
 
   const location = useLocation();
   const returnState = location.state as ReturnState;
-  const [selectedOccasion, setSelectedOccasion] = useState(returnState?.occasion ?? "ทํางาน");
   const [pageLoading, setPageLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
   const [analyzeLoading, setAnalyzeLoading] = useState(false);
@@ -66,7 +88,69 @@ export default function AIStylistPage() {
   // หน้าที่ต้องกลับไปหลังโหลดลุคเสร็จ (กลับมาจากหน้าสินค้า) — ใช้ครั้งเดียว
   const restorePageRef = useRef<number | null>(returnState?.looksPage ?? null);
   const looksSectionRef = useRef<HTMLElement>(null);
-  const canLoadLooks = !!bodyType && !!user;
+  // state ของชิปโอกาส + โหมด + ตัวกรอง "เลือกทีละชิ้น" อยู่ที่เดียว (สลับโหมดแล้วโอกาสไม่รีเซ็ต)
+  const initialShop = useSelector((state: RootState) => state.ui.selectedShopId);
+  const [picker, dispatchPicker] = useReducer(
+    pickerReducer,
+    null,
+    (): StylistPickerState =>
+      returnState?.picker ?? {
+        occasion: returnState?.occasion ?? "ทํางาน",
+        mode: "auto",
+        category: "all",
+        shopId: initialShop,
+        sort: "fit",
+      },
+  );
+  const selectedOccasion = picker.occasion;
+
+  // สินค้าจริงสำหรับโหมด "เลือกทีละชิ้น" — โหลดครั้งแรกที่เปิดโหมดนี้
+  const [pickProducts, setPickProducts] = useState<StylistProduct[] | null>(null);
+  const [pickLoading, setPickLoading] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
+
+  const loadPickProducts = useCallback(() => {
+    setPickLoading(true);
+    setPickError(null);
+    fetchStylistProducts()
+      .then((data) => {
+        setPickProducts(data);
+        dispatchPicker({ type: "productsLoaded", products: data });
+      })
+      .catch((err: unknown) => {
+        setPickError(
+          (isAxiosError(err) && err.response?.data?.message) ||
+            "โหลดสินค้าไม่สําเร็จ กรุณาลองใหม่",
+        );
+      })
+      .finally(() => setPickLoading(false));
+  }, []);
+
+  const needPickProducts = picker.mode === "pick" && !!user && !!bodyType;
+  useEffect(() => {
+    if (!needPickProducts || pickProducts || pickError) return;
+    let ignore = false;
+    Promise.resolve().then(() => {
+      if (!ignore) loadPickProducts();
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [needPickProducts, pickProducts, pickError, loadPickProducts]);
+
+  const setSelectedOccasion = (occasion: string) =>
+    dispatchPicker({ type: "occasion", occasion, products: pickProducts });
+
+  // ก่อนออกจากหน้าในโหมด "เลือกทีละชิ้น" → จด state ไว้ใน history entry นี้
+  const savePickerState = () => {
+    navigate(location.pathname, {
+      replace: true,
+      state: { picker } satisfies ReturnState,
+    });
+  };
+
+  // โหมด "จัดลุคให้เลย" เท่านั้นที่เรียก AI — อยู่โหมดเลือกทีละชิ้นไม่ต้องจัดลุค
+  const canLoadLooks = !!bodyType && !!user && picker.mode === "auto";
   const bodyTypeKey = bodyType?.body_type;
 
   // ร้านที่เลือกไว้ในหน้า home ("all" = ทุกร้าน) — เปลี่ยนจากหน้านี้ได้ด้วย
@@ -75,7 +159,7 @@ export default function AIStylistPage() {
   const [shops, setShops] = useState<Shop[]>([]);
 
   useEffect(() => {
-    getShops()
+    fetchShops()
       .then((data) => {
         setShops(data);
         // ร้านที่จำไว้ไม่มีแล้ว → กลับไปดูทุกร้าน
@@ -263,9 +347,9 @@ export default function AIStylistPage() {
           <div className="absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-[#DDBBA6]/30 blur-2xl" />
 
           {bodyType ? (
-            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
               {/* ซ้าย: ผลวิเคราะห์ */}
-              <div className="flex flex-col gap-4 max-w-xl">
+              <div className="flex flex-col gap-4 max-w-xl flex-1">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#D9BBA8] bg-white/50 px-4 py-2 w-fit">
                   <span className="h-2 w-2 rounded-full bg-[#A77D65]" />
                   <span className="text-xs font-semibold tracking-widest text-[#806B5E]">
@@ -311,6 +395,17 @@ export default function AIStylistPage() {
                     {analyzeLoading ? "กําลังวิเคราะห์..." : "วิเคราะห์ใหม่"}
                   </Button>
                 </div>
+              </div>
+
+              {/* ขวา: หุ่นช่างตัด — path เดียวที่คำนวณจากค่าวัดจริง + body type */}
+              <div className="w-full max-w-[300px] shrink-0 sm:max-w-[330px]">
+                <DressForm
+                  bust={body?.chest ?? null}
+                  waist={body?.waist ?? null}
+                  hip={body?.hips ?? null}
+                  bodyType={bodyType.body_type}
+                  className="h-auto w-full"
+                />
               </div>
             </div>
           ) : (
@@ -360,7 +455,8 @@ export default function AIStylistPage() {
         )}
 
         {bodyType && (
-          <section className="flex gap-2 flex-wrap">
+          <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-2 flex-wrap">
             {OCCASIONS.map((occasion) => (
               <button
                 key={occasion}
@@ -375,11 +471,60 @@ export default function AIStylistPage() {
                 {occasion}
               </button>
             ))}
+          </div>
+
+          {/* สลับโหมด — โอกาสที่เลือกไว้ไม่รีเซ็ต */}
+          <div
+            role="tablist"
+            aria-label="โหมดการเลือกชุด"
+            className="inline-flex w-fit shrink-0 rounded-full border border-[#E8D6C5] bg-[#FCF8F3] p-1"
+          >
+            {MODES.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={picker.mode === key}
+                onClick={() => dispatchPicker({ type: "mode", mode: key })}
+                className={`rounded-full px-4 py-1.5 text-sm transition ${
+                  picker.mode === key
+                    ? "bg-[#241C16] text-[#FCF8F3]"
+                    : "text-[#8A7465] hover:text-[#241C16]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           </section>
         )}
 
+        {/* โหมดเลือกทีละชิ้น */}
+        {bodyType && picker.mode === "pick" && (
+          user ? (
+            <PieceByPiece
+              state={picker}
+              dispatch={dispatchPicker}
+              products={pickProducts}
+              loading={pickLoading}
+              error={pickError}
+              onRetry={loadPickProducts}
+              shops={shops}
+              bodyType={bodyType.body_type}
+              bust={body?.chest ?? null}
+              waist={body?.waist ?? null}
+              hip={body?.hips ?? null}
+              onBeforeLeave={savePickerState}
+            />
+          ) : (
+            <p className="rounded-xl border border-[#DCC3B3] bg-primary px-4 py-6 text-center text-sm text-[#685246]">
+              เข้าสู่ระบบเพื่อเลือกสินค้าที่เหมาะกับคุณ
+            </p>
+          )
+        )}
+
         {/* Outfit Section */}
-        {bodyType && (
+        {bodyType && picker.mode === "auto" && (
           <section ref={looksSectionRef} className="flex scroll-mt-24 flex-col gap-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
