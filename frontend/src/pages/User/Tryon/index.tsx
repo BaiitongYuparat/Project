@@ -137,6 +137,9 @@ export default function TryOnPage() {
       ? subject.images[angle] ?? null
       : null;
 
+  // ภาพผลลัพธ์แสดงเฉพาะเมื่อเป็นของโมเดล/มุมที่เลือกอยู่ — เปลี่ยนโมเดลหรือมุมแล้วให้โชว์รูปโมเดลนั้น (ผลลัพธ์ยังเก็บไว้ กลับมาเลือกโมเดลเดิมก็เห็นอีก)
+  const showResult = !!result && (!subject || result.signature.startsWith(`${subject.key}|${angle}|`));
+
   // ออกจากหน้า → หยุด poll (งานยังรันต่อที่ backend และกลับมา poll ต่อได้จาก pendingJob ใน session)
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -416,9 +419,9 @@ export default function TryOnPage() {
             onRemove={removeGarment}
             colorSelection={pending?.colorSelection ?? colorSelection}
             onColorChange={changeColor}
-            resultUrl={pending ? null : resultUrl}
+            resultUrl={pending || !showResult ? null : resultUrl}
             beforeUrl={pending ? null : beforeUrl}
-            resultLabel={result?.label}
+            resultLabel={showResult ? result?.label : undefined}
             generating={generating}
             choosing={mode === null}
             onPickMode={handleModeChange}
@@ -448,7 +451,7 @@ export default function TryOnPage() {
             {generating ? "กำลังสร้างภาพ..." : resultUrl ? "สร้างภาพใหม่ (AI)" : "สร้างภาพสวมใส่ (AI)"}
           </Button>
           <QuotaNotice userId={user?.id} refreshKey={quotaRefresh} />
-          {resultUrl && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} reported={result?.reported} reportable={result?.reportable} />}
+          {resultUrl && showResult && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} reported={result?.reported} reportable={result?.reportable} />}
           {canSaveLook && (
             <div className="mt-3">
               {savingName === null ? (
