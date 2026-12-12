@@ -48,3 +48,7 @@ export const updateMe = async (data: Partial<Pick<User, "email" | "name" | "gend
   const res = await api.put(URL_API, data); 
   return res.data;
 };
+/** ลบบัญชีของตัวเอง พร้อมข้อมูลทั้งหมด (กู้คืนไม่ได้) */
+export const deleteMyAccount = async (): Promise<void> => {
+  await api.delete("/user");
+};

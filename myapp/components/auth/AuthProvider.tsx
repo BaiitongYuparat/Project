@@ -9,6 +9,8 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import AIReportModal from "../common/AIReportModal";
+import LooksPersistence from "../tryon/LooksPersistence";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   GoogleSignin,
@@ -142,6 +144,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
       {/* บัญชีถูกระงับ — เปิดจาก login (USER_SUSPENDED) หรือ api interceptor (403 ระหว่างใช้งาน) */}
       <SuspendedAppealModal onLoginAgain={() => setVisible(true)} />
+      {/* รายงานภาพที่ AI สร้างผิดพลาด (ขอคืนโควตา) */}
+      <AIReportModal />
+      {/* เก็บลุคที่บันทึกไว้ลงเครื่องต่อบัญชี */}
+      <LooksPersistence />
       <Modal
         visible={visible}
         transparent

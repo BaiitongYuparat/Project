@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
@@ -8,6 +8,13 @@ import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "../../components/auth/AuthProvider";
 import { CustomButton } from "../../components/common/Button";
 import StateView from "../../components/common/StateView";
+import ShopDropdown from "../../components/shop/ShopDropdown";
+import LookCard, { lookKey } from "../../components/stylist/LookCard";
+import { colors } from "../../constants/theme";
+import { getShops, type Shop } from "../../service/shopService";
+import { getStylistLooks } from "../../service/stylistService";
+import { startWithProducts } from "../../store/tryOnSlice";
+import type { StylistLooksResult } from "../../types/stylist";
 import { getBodyDataById } from "../../service/bodrservice";
 import { analyzeBodyType, analyzeErrorOf, getBodyType } from "../../service/bodyTypeService";
 import { clearBody, setBody } from "../../store/bodySlice";
@@ -25,6 +32,9 @@ const BODY_TYPE_LABELS: Record<string, string> = {
 };
 
 const OCCASIONS = ["ทำงาน", "เดท", "งานแต่ง", "เที่ยว"];
+
+// แสดงทีละ 6 ลุค — กด "ดูเพิ่ม" เพื่อแสดงต่อ (เว็บใช้แบ่งหน้า)
+const LOOKS_PER_PAGE = 6;
 
 const labelOf = (bodyType: string) => BODY_TYPE_LABELS[bodyType] ?? bodyType;
 
@@ -45,6 +55,65 @@ export default function StylistScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<ReturnType<typeof analyzeErrorOf> | null>(null);
+
+  // ลุคจาก AI ตามโอกาส + ร้าน (backend cache 30 นาที)
+  const [looks, setLooks] = useState<StylistLooksResult | null>(null);
+  const [looksLoading, setLooksLoading] = useState(false);
+  const [looksError, setLooksError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(LOOKS_PER_PAGE);
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [selectedShop, setSelectedShop] = useState("all");
+  const brandId = selectedShop === "all" ? null : selectedShop;
+  const canLoadLooks = !!user && !!bodyType;
+  const bodyTypeKey = bodyType?.body_type;
+  // สลับโอกาสเร็วๆ — ใช้เฉพาะผลของคำขอล่าสุด
+  const latestRequest = useRef(0);
+
+  useEffect(() => {
+    getShops()
+      .then(setShops)
+      .catch((err) => console.log("Load shops failed:", err));
+  }, []);
+
+  const fetchLooks = useCallback(
+    (refresh: boolean) => {
+      const requestId = ++latestRequest.current;
+      const isLatest = () => requestId === latestRequest.current;
+      setLooksLoading(true);
+      setLooksError(null);
+      getStylistLooks(occasion, { brandId, refresh })
+        .then((result) => {
+          if (!isLatest()) return;
+          setLooks(result);
+          setVisibleCount(LOOKS_PER_PAGE);
+        })
+        .catch((err: any) => {
+          if (!isLatest()) return;
+          setLooks(null);
+          setLooksError(err?.response?.data?.message || "โหลดลุคแนะนำไม่สำเร็จ กรุณาลองใหม่");
+        })
+        .finally(() => {
+          if (isLatest()) setLooksLoading(false);
+        });
+    },
+    [occasion, brandId],
+  );
+
+  useEffect(() => {
+    if (!canLoadLooks) return;
+    // เลื่อนออกนอก effect body — ไม่ setState ตรงๆ ใน effect
+    const timer = setTimeout(() => fetchLooks(false), 0);
+    return () => clearTimeout(timer);
+  }, [canLoadLooks, bodyTypeKey, fetchLooks]);
+
+  const handleTryOnLook = (productIds: string[]) => {
+    if (!requireAuth()) return;
+    dispatch(startWithProducts(productIds));
+    router.navigate("/(tabs)/vto");
+  };
+
+  const openProduct = (productId: string) =>
+    router.push({ pathname: "/product/[id]", params: { id: productId } });
 
   // โหลดสัดส่วน + ผลวิเคราะห์ล่าสุดทุกครั้งที่เข้าแท็บ (เผื่อเพิ่งแก้ข้อมูลร่างกายมา)
   useFocusEffect(
@@ -270,30 +339,79 @@ export default function StylistScreen() {
               })}
             </View>
 
-            {/* ลุคแนะนำ — ยังไม่มี API (เหมือนฝั่งเว็บ) */}
+            {/* ร้านค้า */}
+            <View className="mt-3">
+              <ShopDropdown shops={shops} selectedShop={selectedShop} onChange={setSelectedShop} />
+            </View>
+
+            {/* ลุคแนะนำจาก AI */}
             <View className="mt-6">
-              <Text className="text-xl font-bold text-[#49352D]">3 ลุค{occasion}ที่คัดให้คุณ</Text>
-              <Text className="mt-0.5 text-sm text-[#8A7B72]">จากร้านค้า · เน้นช่วงเอวและบาลานซ์สัดส่วน</Text>
+              <View className="flex-row items-end justify-between">
+                <View className="flex-1">
+                  <Text className="text-xl font-bold text-[#49352D]">ลุค{occasion}ที่คัดให้คุณ</Text>
+                  <Text className="mt-0.5 text-sm text-[#8A7B72]">
+                    จับคู่จากสินค้าในร้านค้า ให้เข้ากับ {labelOf(bodyType!.body_type)}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => fetchLooks(true)}
+                  disabled={looksLoading}
+                  className={`flex-row items-center rounded-full border border-gold/40 bg-ivory px-3 py-1.5 ${
+                    looksLoading ? "opacity-50" : ""
+                  }`}
+                >
+                  <Ionicons name="refresh" size={13} color={colors.goldDeep} />
+                  <Text className="ml-1 text-xs font-semibold text-gold-ink">จัดใหม่</Text>
+                </Pressable>
+              </View>
+
+              {!!looks?.notice && !looksLoading && (
+                <Text className="mt-3 rounded-2xl bg-ivory px-4 py-3 text-xs leading-5 text-gold-ink">
+                  {looks.notice}
+                </Text>
+              )}
 
               <View className="mt-4 gap-4">
-                {[1, 2, 3].map((i) => (
-                  <View key={i} className="overflow-hidden rounded-2xl border border-[#DCC3B3] bg-white">
-                    <View className="h-56 items-center justify-center bg-[#F0E4D8]">
-                      <Text className="text-sm text-[#8A7B72]/60">ภาพชุดแนะนำ</Text>
-                    </View>
-                    <View className="gap-2 p-4">
-                      <Text className="font-semibold text-[#49352D]">ชื่อลุค</Text>
-                      <Text className="text-xs text-[#8A7B72]">เหมาะกับ {labelOf(bodyType!.body_type)}</Text>
+                {looksLoading ? (
+                  <View className="items-center py-10">
+                    <ActivityIndicator color={colors.goldDeep} />
+                    <Text className="mt-3 text-sm text-[#8A7B72]">AI กำลังจัดลุคให้คุณ...</Text>
+                  </View>
+                ) : looksError ? (
+                  <StateView
+                    icon="alert-circle-outline"
+                    title="โหลดลุคไม่สำเร็จ"
+                    message={looksError}
+                    actionLabel="ลองใหม่"
+                    onAction={() => fetchLooks(false)}
+                  />
+                ) : !looks || looks.looks.length === 0 ? (
+                  <StateView
+                    icon="shirt-outline"
+                    title="ยังจับคู่ลุคไม่ได้"
+                    message="ลองเปลี่ยนโอกาสหรือร้านค้า แล้วลองใหม่อีกครั้ง"
+                  />
+                ) : (
+                  <>
+                    {looks.looks.slice(0, visibleCount).map((look, i) => (
+                      <LookCard
+                        key={lookKey(look)}
+                        look={look}
+                        index={i}
+                        onTryOn={handleTryOnLook}
+                        onOpenProduct={openProduct}
+                      />
+                    ))}
+                    {looks.looks.length > visibleCount && (
                       <CustomButton
-                        title="ลองใส่ชุดนี้"
-                        onPress={() => {}}
+                        title={`ดูเพิ่ม (${looks.looks.length - visibleCount} ลุค)`}
+                        onPress={() => setVisibleCount((n) => n + LOOKS_PER_PAGE)}
                         variant="secondary"
                         size="sm"
-                        className="mt-2"
                       />
-                    </View>
-                  </View>
-                ))}
+                    )}
+                  </>
+                )}
               </View>
             </View>
           </>

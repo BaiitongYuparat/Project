@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useAuth } from "../../components/auth/AuthProvider";
+import { cardShadow, colors, heroShadow } from "../../constants/theme";
 import StateView from "../../components/common/StateView";
 import Chip from "../../components/shop/Chip";
 import ProductCard from "../../components/shop/ProductCard";
@@ -201,31 +202,48 @@ export default function HomeScreen() {
 
   const header = (
     <View>
-      {/* Hero */}
-      <View className="mb-5 overflow-hidden rounded-3xl bg-[#F0E4D8] p-5">
-        <Text className="text-xs font-semibold uppercase tracking-widest text-[#8A7B72]">
+      {/* Hero — การ์ดน้ำตาลเข้ม + วงแหวนทอง (โทนเดียวกับเว็บ) */}
+      <View
+        className="mb-5 overflow-hidden rounded-[28px] bg-espresso p-6"
+        style={heroShadow}
+      >
+        <View
+          pointerEvents="none"
+          className="absolute -right-16 -top-16 h-56 w-56 rounded-full border border-gold/20"
+        />
+        <View
+          pointerEvents="none"
+          className="absolute -right-4 -top-4 h-32 w-32 rounded-full border border-gold/15"
+        />
+
+        <Text className="text-xs font-medium uppercase tracking-[4px] text-gold">
           LongDress
         </Text>
-        <Text className="mt-2 text-2xl font-bold leading-8 text-[#3B2F2A]">
-          เลือกชิ้นที่ใช่{"\n"}แล้วลองทั้งลุคด้วย AI
+        <Text className="mt-3 text-2xl font-semibold leading-9 text-[#F7F1E6]">
+          เลือกชิ้นที่ใช่{"\n"}แล้ว
+          <Text className="font-normal italic text-gold-light">ลองทั้งลุค</Text>
+          ด้วย AI
         </Text>
-        <Text className="mt-2 text-sm leading-6 text-[#8A7B72]">
+        <Text className="mt-2 text-sm leading-6 text-[#F7F1E6]/70">
           ผสมเสื้อ กางเกง เดรส และกระเป๋า แล้วสร้างภาพสวมใส่ได้ในครั้งเดียว
         </Text>
 
         <Pressable
           onPress={() => router.navigate("/(tabs)/vto")}
-          className="mt-4 flex-row items-center self-start rounded-full bg-[#3B2F2A] px-5 py-2.5 active:opacity-80"
+          className="mt-5 flex-row items-center self-start rounded-full bg-gold px-5 py-2.5 active:opacity-80"
         >
-          <Ionicons name="shirt-outline" size={16} color="#FFFFFF" />
-          <Text className="ml-2 text-sm font-semibold text-white">
+          <Ionicons name="sparkles" size={15} color={colors.espresso} />
+          <Text className="ml-2 text-sm font-semibold text-espresso">
             เริ่มลองชุด
           </Text>
         </Pressable>
       </View>
 
       {/* Search */}
-      <View className="mb-3 flex-row items-center rounded-full border border-[#DCC3B3] bg-white px-4">
+      <View
+        className="mb-3 flex-row items-center rounded-full border border-espresso/10 bg-white px-4"
+        style={cardShadow}
+      >
         <Ionicons name="search-outline" size={18} color="#9C8B7E" />
         <TextInput
           value={search}
@@ -246,9 +264,9 @@ export default function HomeScreen() {
       <View className="mb-4 flex-row gap-2">
         <Pressable
           onPress={() => router.navigate("/(tabs)/myoutfit")}
-          className="flex-1 flex-row items-center justify-center rounded-full border border-[#DCC3B3] bg-[#F8F1EA] px-4 py-2.5 active:opacity-80"
+          className="flex-1 flex-row items-center justify-center rounded-full border border-gold/30 bg-ivory px-4 py-2.5 active:opacity-80"
         >
-          <Ionicons name="heart-outline" size={16} color="#7B675A" />
+          <Ionicons name="heart-outline" size={16} color={colors.goldDeep} />
           <Text className="ml-2 text-sm font-medium text-[#3B2F2A]">
             รายการโปรด ({favoriteIds.length})
           </Text>
@@ -256,9 +274,9 @@ export default function HomeScreen() {
 
         <Pressable
           onPress={() => clearFilters()}
-          className="flex-1 flex-row items-center justify-center rounded-full border border-[#DCC3B3] bg-[#F8F1EA] px-4 py-2.5 active:opacity-80"
+          className="flex-1 flex-row items-center justify-center rounded-full border border-gold/30 bg-ivory px-4 py-2.5 active:opacity-80"
         >
-          <Ionicons name="options-outline" size={16} color="#7B675A" />
+          <Ionicons name="options-outline" size={16} color={colors.goldDeep} />
           <Text className="ml-2 text-sm font-medium text-[#3B2F2A]">
             ล้างตัวกรอง
           </Text>
@@ -325,8 +343,8 @@ export default function HomeScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#FFFDFB]">
-        <ActivityIndicator color="#7B675A" />
+      <View className="flex-1 items-center justify-center bg-cream">
+        <ActivityIndicator color={colors.goldDeep} />
         <Text className="mt-3 text-sm text-[#8A7B72]">กำลังโหลดสินค้า...</Text>
       </View>
     );
@@ -335,7 +353,7 @@ export default function HomeScreen() {
   if (error) {
     return (
       <View
-        className="flex-1 justify-center bg-[#FFFDFB] px-5"
+        className="flex-1 justify-center bg-cream px-5"
         style={{ paddingTop: insets.top }}
       >
         <StateView
@@ -350,7 +368,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <View className="flex-1 bg-[#FFFDFB]" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-cream" style={{ paddingTop: insets.top }}>
       <FlatList
         data={filteredProducts}
         keyExtractor={(item) => item.id}
@@ -385,7 +403,7 @@ export default function HomeScreen() {
               setIsRefreshing(true);
               void loadData("refresh");
             }}
-            tintColor="#7B675A"
+            tintColor={colors.goldDeep}
           />
         }
         ListEmptyComponent={

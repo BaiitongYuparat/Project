@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -6,6 +7,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ScrollView,
   Text,
   useWindowDimensions,
   View,
@@ -14,27 +16,37 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useAuth } from "../../components/auth/AuthProvider";
+import { colors, heroShadow } from "../../constants/theme";
 import StateView from "../../components/common/StateView";
+import SavedLookGrid from "../../components/myoutfit/SavedLookGrid";
+import TryOnHistory from "../../components/myoutfit/TryOnHistory";
 import ProductCard from "../../components/shop/ProductCard";
 import {
   getFavoriteProducts,
   removeFavorite,
 } from "../../service/favoriteService";
-import type { Product } from "../../service/productService";
+import { getProducts, type Product } from "../../service/productService";
 import type { RootState } from "../../store/store";
 import {
   addFavoriteLocal,
   removeFavoriteLocal,
   setFavorites,
 } from "../../store/favoriteSlice";
-import { startWithProduct } from "../../store/tryOnSlice";
+import {
+  removeLook,
+  startWithLook,
+  startWithProduct,
+  type SavedLook,
+} from "../../store/tryOnSlice";
 
 const TABS = [
-  { key: "saved", label: "ที่บันทึกไว้" },
-  { key: "history", label: "ประวัติการลอง" },
+  { key: "saved", label: "ที่บันทึกไว้", icon: "bookmark-outline" },
+  { key: "history", label: "ประวัติการลอง", icon: "time-outline" },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
+
+const NO_LOOKS: SavedLook[] = [];
 
 export default function MyOutfitScreen() {
   const router = useRouter();
@@ -52,6 +64,29 @@ export default function MyOutfitScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  // แท็บย่อยใน "ที่บันทึกไว้" (เหมือนเว็บ): สินค้าที่ถูกใจ | ลุคที่บันทึก
+  const [savedView, setSavedView] = useState<"products" | "looks">("products");
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [historyKey, setHistoryKey] = useState(0);
+  const looks =
+    useSelector((state: RootState) => (user ? state.tryOn.looksByUser[user.id] : undefined)) ??
+    NO_LOOKS;
+
+  // สินค้าทั้งหมด — ใช้ทำรูปหน้าปกของลุคที่บันทึก
+  useFocusEffect(
+    useCallback(() => {
+      if (!user || savedView !== "looks") return;
+      getProducts()
+        .then(setAllProducts)
+        .catch((err) => console.log("Load products for looks failed:", err));
+    }, [user, savedView]),
+  );
+
+  const handleApplyLook = (look: SavedLook) => {
+    if (!requireAuth()) return;
+    dispatch(startWithLook(look.id));
+    router.navigate("/(tabs)/vto");
+  };
 
   // โหลดรายการโปรดทุกครั้งที่กลับเข้าหน้านี้ (เผื่อกดหัวใจจากหน้าอื่นมา)
   useFocusEffect(
@@ -122,12 +157,46 @@ export default function MyOutfitScreen() {
 
   const header = (
     <View className="mb-5">
-      <Text className="text-3xl font-bold text-[#3B2F2A]">ชุดของฉัน</Text>
-      <Text className="mt-1 text-sm text-[#8A7B72]">
-        ลุคที่คุณชอบ และทุกครั้งที่ได้ลองเป็นตัวเอง
-      </Text>
+      {/* Hero — การ์ดน้ำตาลเข้ม + วงแหวนทอง (ตามหน้า My Outfit ฝั่งเว็บ) */}
+      <View
+        className="overflow-hidden rounded-[32px] bg-espresso px-6 py-7"
+        style={heroShadow}
+      >
+        <View
+          pointerEvents="none"
+          className="absolute -right-20 -top-20 h-64 w-64 rounded-full border border-gold/20"
+        />
+        <View
+          pointerEvents="none"
+          className="absolute -right-6 -top-6 h-40 w-40 rounded-full border border-gold/15"
+        />
 
-      <View className="mt-5 flex-row gap-3">
+        <Text className="text-xs font-medium uppercase tracking-[4px] text-gold">
+          My Wardrobe
+        </Text>
+        <Text className="mt-3 text-3xl font-semibold text-[#F7F1E6]">
+          ชุด<Text className="font-normal italic text-gold-light">ของฉัน</Text>
+        </Text>
+        <Text className="mt-2 text-sm leading-6 text-[#F7F1E6]/70">
+          ลุคที่คุณชอบ และทุกครั้งที่ได้ลองเป็นตัวเอง
+        </Text>
+
+        {user && (
+          <View className="mt-5 flex-row gap-3">
+            <View className="rounded-2xl border border-[#F7F1E6]/10 bg-white/5 px-5 py-3">
+              <Text className="text-3xl text-gold-light">
+                {savedProducts.length}
+              </Text>
+              <Text className="mt-1 text-xs text-[#F7F1E6]/60">
+                ชิ้นที่บันทึก
+              </Text>
+            </View>
+          </View>
+        )}
+      </View>
+
+      {/* แท็บ — เส้นใต้ทองเมื่อเลือก */}
+      <View className="mt-6 flex-row gap-8 border-b border-espresso/10">
         {TABS.map((item) => {
           const active = tab === item.key;
 
@@ -137,32 +206,61 @@ export default function MyOutfitScreen() {
               onPress={() => setTab(item.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              className={`rounded-full border px-5 py-2.5 active:opacity-80 ${
-                active
-                  ? "border-[#3B2F2A] bg-[#3B2F2A]"
-                  : "border-[#DCC3B3] bg-white"
-              }`}
+              className="flex-row items-center pb-3 active:opacity-70"
             >
+              <Ionicons
+                name={item.icon}
+                size={16}
+                color={active ? colors.goldDeep : "rgba(59,44,37,0.45)"}
+              />
               <Text
-                className={`text-sm font-semibold ${
-                  active ? "text-white" : "text-[#3B2F2A]"
+                className={`ml-2 text-sm font-semibold ${
+                  active ? "text-espresso" : "text-espresso/45"
                 }`}
               >
                 {item.label}
-                {item.key === "saved" && user
-                  ? ` (${savedProducts.length})`
-                  : ""}
               </Text>
+              {active && (
+                <View className="absolute inset-x-0 -bottom-px h-[3px] rounded-t-full bg-gold" />
+              )}
             </Pressable>
           );
         })}
       </View>
+
+      {user && tab === "saved" && (
+        <View className="mt-4 flex-row self-start rounded-full border border-espresso/[0.07] bg-white/80 p-1">
+          {(
+            [
+              { key: "products", label: "สินค้า", icon: "heart-outline", count: savedProducts.length },
+              { key: "looks", label: "ลุค", icon: "layers-outline", count: looks.length },
+            ] as const
+          ).map((v) => {
+            const active = savedView === v.key;
+            return (
+              <Pressable
+                key={v.key}
+                onPress={() => setSavedView(v.key)}
+                className={`flex-row items-center rounded-full px-4 py-2 ${active ? "bg-espresso" : ""}`}
+              >
+                <Ionicons name={v.icon} size={14} color={active ? colors.goldLight : "rgba(59,44,37,0.6)"} />
+                <Text className={`ml-1.5 text-sm font-semibold ${active ? "text-white" : "text-espresso/60"}`}>
+                  {v.label}
+                </Text>
+                <Text className={`ml-1.5 text-[11px] ${active ? "text-gold-light" : "text-espresso/40"}`}>
+                  {v.count}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 
   const container = (children: React.ReactNode) => (
     <View
-      className="flex-1 bg-[#FFFDFB] px-4"
+      className="flex-1 bg-cream px-4"
       style={{ paddingTop: insets.top + 12 }}
     >
       {header}
@@ -183,23 +281,48 @@ export default function MyOutfitScreen() {
     );
   }
 
-  // ประวัติการลอง — ยังไม่มี API (เหมือนฝั่งเว็บ)
-  if (tab === "history") {
-    return container(
-      <StateView
-        icon="time-outline"
-        title="ยังไม่มีประวัติการลอง"
-        message="ภาพที่คุณสร้างจาก Virtual Try-On จะแสดงที่นี่"
-        actionLabel="เริ่มลองชุด"
-        onAction={() => router.navigate("/(tabs)/vto")}
-      />,
+  // ประวัติการลอง / ลุคที่บันทึก — หน้าเลื่อนธรรมดา
+  if (tab === "history" || savedView === "looks") {
+    return (
+      <View className="flex-1 bg-cream" style={{ paddingTop: insets.top + 12 }}>
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+          refreshControl={
+            tab === "history" ? (
+              <RefreshControl
+                refreshing={false}
+                onRefresh={() => setHistoryKey((k) => k + 1)}
+                tintColor={colors.goldDeep}
+              />
+            ) : undefined
+          }
+        >
+          {header}
+          {tab === "history" ? (
+            <TryOnHistory
+              cardWidth={cardWidth}
+              reloadKey={historyKey}
+              onStartTryOn={() => router.navigate("/(tabs)/vto")}
+            />
+          ) : (
+            <SavedLookGrid
+              looks={looks}
+              products={allProducts}
+              cardWidth={cardWidth}
+              onApply={handleApplyLook}
+              onRemove={(look) => dispatch(removeLook({ userId: user.id, lookId: look.id }))}
+              onStartTryOn={() => router.navigate("/(tabs)/vto")}
+            />
+          )}
+        </ScrollView>
+      </View>
     );
   }
 
   if (isLoading) {
     return container(
       <View className="items-center py-16">
-        <ActivityIndicator color="#7B675A" />
+        <ActivityIndicator color={colors.goldDeep} />
         <Text className="mt-3 text-sm text-[#8A7B72]">
           กำลังโหลดรายการโปรด...
         </Text>
@@ -221,7 +344,7 @@ export default function MyOutfitScreen() {
 
   return (
     <View
-      className="flex-1 bg-[#FFFDFB]"
+      className="flex-1 bg-cream"
       style={{ paddingTop: insets.top + 12 }}
     >
       <FlatList
@@ -255,7 +378,7 @@ export default function MyOutfitScreen() {
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={() => reload("refresh")}
-            tintColor="#7B675A"
+            tintColor={colors.goldDeep}
           />
         }
         ListEmptyComponent={

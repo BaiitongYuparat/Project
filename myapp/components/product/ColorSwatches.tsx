@@ -34,13 +34,13 @@ export default function ColorSwatches({
           accessibilityLabel="ดูสินค้าทุกสี"
           className={`h-9 items-center justify-center rounded-full border px-3 ${
             selectedColorId === null
-              ? "border-[#3E2C25] bg-[#3E2C25]"
+              ? "border-espresso bg-espresso"
               : "border-[#DCC3B3] bg-white"
           }`}
         >
           <Text
             className={`text-xs font-medium ${
-              selectedColorId === null ? "text-white" : "text-[#49352D]"
+              selectedColorId === null ? "text-gold-light" : "text-[#49352D]"
             }`}
           >
             ทั้งหมด
@@ -56,7 +56,7 @@ export default function ColorSwatches({
               onPress={() => onSelect(color.id)}
               accessibilityLabel={`เลือกสี${color.name}`}
               className={`h-10 w-10 items-center justify-center rounded-full border-2 ${
-                isSelected ? "border-[#3E2C25]" : "border-transparent"
+                isSelected ? "border-gold" : "border-transparent"
               }`}
             >
               <View

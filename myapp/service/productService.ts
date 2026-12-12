@@ -15,7 +15,14 @@ export interface Product {
     id: string;
     sort_order: number;
     image_url?: string | null;
+    color_id?: string | null;
+    view?: ImageView;
+    piece?: ProductPiece | null;
   }[];
+  /** สีของสินค้า + รูปต่อสี (ว่าง = สินค้ายังไม่มีระบบสี) */
+  colors?: ProductDetailColor[];
+  /** ชื่อร้านแบบแบน (backend ใส่ให้ในรายการสินค้า) */
+  shop_name?: string;
   brand: {
     brand_name: string;
     slug?: string | null;

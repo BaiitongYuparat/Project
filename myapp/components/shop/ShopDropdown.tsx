@@ -28,9 +28,9 @@ export default function ShopDropdown({ shops, selectedShop, onChange }: Props) {
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel="เลือกร้านค้า"
-        className="flex-row items-center rounded-full border border-[#DCC3B3] bg-white px-4 py-2.5 active:opacity-80"
+        className="flex-row items-center rounded-full border border-espresso/10 bg-white px-4 py-2.5 active:opacity-80"
       >
-        <Ionicons name="storefront-outline" size={16} color="#7B675A" />
+        <Ionicons name="storefront-outline" size={16} color="#A8854A" />
         <Text
           numberOfLines={1}
           className="ml-2 flex-1 text-sm text-[#3B2F2A]"
@@ -84,7 +84,7 @@ export default function ShopDropdown({ shops, selectedShop, onChange }: Props) {
                       {item.label}
                     </Text>
                     {active && (
-                      <Ionicons name="checkmark" size={18} color="#3B2F2A" />
+                      <Ionicons name="checkmark" size={18} color="#A8854A" />
                     )}
                   </Pressable>
                 );
