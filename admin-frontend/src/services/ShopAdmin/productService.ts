@@ -145,7 +145,10 @@ const appendCommonFields = (
     formData.append(
       "size_chart",
       JSON.stringify(
-        data.size_chart.map((row) => ({
+        // ตัดแถวที่ไม่ได้กรอกชื่อไซส์ทิ้ง (backend ปฏิเสธแถวชื่อว่าง)
+        data.size_chart
+          .filter((row) => row.size.trim())
+          .map((row) => ({
           size: row.size,
           chest: row.chest === "" ? null : row.chest,
           waist: row.waist === "" ? null : row.waist,

@@ -16,31 +16,17 @@ export class BrandAccessError extends Error {
 //---------------------BrandMember permission (enforce ใน service layer ตาม PROJECT.md)---------------------
 
 /**
- * ตรวจสิทธิ์การจัดการสมาชิกของร้าน:
- * - ทั้ง OWNER และ ADMIN จัดการ (add / remove / แก้ role) สมาชิกที่เป็น ADMIN ได้
- * - ADMIN ห้ามจัดการสมาชิกที่เป็น OWNER ในทุกกรณี
+ * ตรวจสิทธิ์การจัดการสมาชิกของร้าน (add / remove / แก้ role):
+ * - เฉพาะ OWNER เท่านั้น — ADMIN ดูรายชื่อได้อย่างเดียว
  */
 export const assertCanManageMember = (
   currentRole: BrandMemberRole | undefined,
-  targetRole: BrandMemberRole
+  _targetRole: BrandMemberRole
 ): void => {
-  if (
-    currentRole !== BrandMemberRole.OWNER &&
-    currentRole !== BrandMemberRole.ADMIN
-  ) {
+  if (currentRole !== BrandMemberRole.OWNER) {
     throw new BrandAccessError(
       403,
-      "You are not allowed to manage members of this brand"
-    );
-  }
-
-  if (
-    targetRole === BrandMemberRole.OWNER &&
-    currentRole !== BrandMemberRole.OWNER
-  ) {
-    throw new BrandAccessError(
-      403,
-      "ADMIN is not allowed to manage the brand OWNER"
+      "Only the brand OWNER is allowed to manage members"
     );
   }
 };

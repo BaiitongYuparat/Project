@@ -155,6 +155,69 @@ export const requestOwnerTransfer = async (req: Request, res: Response) => {
   }
 };
 
+// DELETE: OWNER ยกเลิกคำขอเปลี่ยน OWNER ที่ยัง PENDING — เฉพาะ OWNER ปัจจุบัน
+// DELETE /brands/:slug/members/owner-transfer
+export const cancelOwnerTransfer = async (req: Request, res: Response) => {
+  try {
+    const brandId = req.brand?.id;
+    const currentAdmin = req.admin;
+
+    if (!brandId || !currentAdmin) {
+      return res.status(403).json({ message: "Brand access required" });
+    }
+
+    if (req.brand?.role !== "OWNER") {
+      return res.status(403).json({
+        message: "Only the brand OWNER can cancel an ownership transfer request",
+      });
+    }
+
+    const pending = await prisma.ownerTransferRequest.findFirst({
+      where: { brand_id: brandId, status: OwnerTransferRequestStatus.PENDING },
+      select: { id: true },
+    });
+
+    if (!pending) {
+      return res.status(404).json({
+        message: "No pending ownership transfer request to cancel",
+      });
+    }
+
+    // เช็ค status ซ้ำใน where กันชนกับ Super Admin ที่ตัดสินพร้อมกัน
+    const { count } = await prisma.ownerTransferRequest.updateMany({
+      where: { id: pending.id, status: OwnerTransferRequestStatus.PENDING },
+      data: {
+        status: OwnerTransferRequestStatus.CANCELLED,
+        decided_by: currentAdmin.id,
+        decided_at: new Date(),
+      },
+    });
+
+    if (count === 0) {
+      return res.status(409).json({
+        message: "This request has already been decided",
+      });
+    }
+
+    const request = await prisma.ownerTransferRequest.findUnique({
+      where: { id: pending.id },
+      select: OWNER_TRANSFER_REQUEST_SELECT,
+    });
+
+    return res.status(200).json({
+      message: "Ownership transfer request cancelled",
+      request,
+    });
+
+  } catch (error) {
+    console.error("cancelOwnerTransfer error:", error);
+
+    return res.status(500).json({
+      message: "Failed to cancel ownership transfer request",
+    });
+  }
+};
+
 //===================== ฝั่ง Super Admin (auth: adminAuthMiddleware + requireSuperAdmin) =====================
 
 // GET: รายการคำขอเปลี่ยน OWNER ทั้งหมด (กรองตามสถานะได้)
@@ -169,7 +232,8 @@ export const getOwnerTransferRequests = async (
     const where =
       status === "PENDING" ||
       status === "APPROVED" ||
-      status === "REJECTED"
+      status === "REJECTED" ||
+      status === "CANCELLED"
         ? { status: status as OwnerTransferRequestStatus }
         : {};
 

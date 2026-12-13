@@ -56,6 +56,12 @@ export interface ProductDetailSizeRow {
   length?: number | null;
 }
 
+// ตารางไซส์แยกท่อน (สินค้า set: ท่อนบน / ท่อนล่าง)
+export interface ProductDetailSizeGroup {
+  label: string;
+  rows: ProductDetailSizeRow[];
+}
+
 export interface ProductDetailBrand {
   brand_name: string;
   slug?: string | null;
@@ -81,6 +87,7 @@ export interface ProductDetail {
   images: ProductDetailImage[];
   colors: ProductDetailColor[];
   size_charts: ProductDetailSizeRow[];
+  size_groups?: ProductDetailSizeGroup[];
   brand: ProductDetailBrand;
 }
 

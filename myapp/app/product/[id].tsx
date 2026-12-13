@@ -19,7 +19,7 @@ import ColorSwatches from "../../components/product/ColorSwatches";
 import ProductGallery from "../../components/product/ProductGallery";
 import SectionTitle from "../../components/product/SectionTitle";
 import ShopCard from "../../components/product/ShopCard";
-import SizeTable, { hasSizeChartData } from "../../components/product/SizeTable";
+import SizeTable, { hasAnySizeData } from "../../components/product/SizeTable";
 import type { ProductDetail } from "../../service/productService";
 import { getProductById } from "../../service/productService";
 import { startWithProduct } from "../../store/tryOnSlice";
@@ -129,7 +129,10 @@ export default function ProductDetailScreen() {
   }
 
   const colorCount = product.colors?.length ?? 0;
-  const hasSizeTable = hasSizeChartData(product.size_charts ?? []);
+  const hasSizeTable = hasAnySizeData(
+    product.size_charts ?? [],
+    product.size_groups ?? [],
+  );
 
   const specs = [
     { label: "หมวดหมู่", value: categoryLabel(product.category) },
@@ -284,7 +287,10 @@ export default function ProductDetailScreen() {
         {hasSizeTable && (
           <View>
             <SectionTitle>ตารางไซส์</SectionTitle>
-            <SizeTable rows={product.size_charts} />
+            <SizeTable
+              rows={product.size_charts}
+              groups={product.size_groups}
+            />
           </View>
         )}
 

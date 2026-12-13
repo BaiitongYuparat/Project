@@ -1,6 +1,9 @@
 import { ScrollView, Text, View } from "react-native";
 
-import type { ProductDetailSizeRow } from "../../service/productService";
+import type {
+  ProductDetailSizeGroup,
+  ProductDetailSizeRow,
+} from "../../service/productService";
 
 type MeasureKey = "chest" | "waist" | "hips" | "length";
 
@@ -24,8 +27,45 @@ export const hasSizeChartData = (rows: ProductDetailSizeRow[]) =>
     rows.some((row) => toNumber(row[measure.key]) !== null),
   );
 
-/** ตารางไซส์ — ซ่อนคอลัมน์ที่ไม่มีข้อมูลเลย */
-export default function SizeTable({ rows }: { rows: ProductDetailSizeRow[] }) {
+// มีตารางไซส์ให้แสดงหรือไม่ (นับทั้งแถวเดียวและตารางแยกท่อนของสินค้า set)
+export const hasAnySizeData = (
+  rows: ProductDetailSizeRow[],
+  groups: ProductDetailSizeGroup[] = [],
+) =>
+  hasSizeChartData(rows) ||
+  groups.some((group) => hasSizeChartData(group.rows));
+
+/** ตารางไซส์ — สินค้า set แสดงแยกท่อนบน/ท่อนล่าง */
+export default function SizeTable({
+  rows,
+  groups = [],
+}: {
+  rows: ProductDetailSizeRow[];
+  groups?: ProductDetailSizeGroup[];
+}) {
+  const visibleGroups = groups.filter((group) => hasSizeChartData(group.rows));
+
+  if (visibleGroups.length > 0) {
+    return (
+      <View className="gap-4">
+        {visibleGroups.map((group) => (
+          <View key={group.label}>
+            <Text className="mb-2 text-sm font-semibold text-[#49352D]">
+              {group.label}
+            </Text>
+
+            <RowsTable rows={group.rows} />
+          </View>
+        ))}
+      </View>
+    );
+  }
+
+  return <RowsTable rows={rows} />;
+}
+
+/** ตารางของแถวชุดเดียว — ซ่อนคอลัมน์ที่ไม่มีข้อมูลเลย */
+function RowsTable({ rows }: { rows: ProductDetailSizeRow[] }) {
   if (!hasSizeChartData(rows)) return null;
 
   const measures = MEASURES.filter((measure) =>

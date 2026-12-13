@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { getBrands, registerBrand , getBrandById  , checkBrandAccess, getBrandMembers, addBrandMember, removeBrandMember, updateBrandMemberRole, getBrandSettings, updateBrandSettings} from "../controllers/brand";
-import { getOwnerTransferRequestStatus, requestOwnerTransfer } from "../controllers/ownerTransfer";
+import { getOwnerTransferRequestStatus, requestOwnerTransfer, cancelOwnerTransfer } from "../controllers/ownerTransfer";
 import { uploadEbizRegistration, handleUploadError,uploadProductImages, uploadBrandLogoSingle } from "../middlewares/upload";
 import { adminAuthMiddleware } from "../middlewares/adminAuth";
 import { requireBrandAccess } from "../middlewares/brandAccess";
+import { registerBrandRateLimit } from "../middlewares/rateLimit";
 import { createProductController, deleteProductController, deleteProductsController, getProductByIdController, getProductsController, recheckProductImageController, updateProductController } from "../controllers/product";
 import { getSizeChartTemplatesController, getProductOptionsController } from "../controllers/productConfig";
 import { createBrandSizeChartController, deleteBrandSizeChartController, getBrandSizeChartByIdController, getBrandSizeChartsController, updateBrandSizeChartController } from "../controllers/sizeChart";
@@ -12,7 +13,7 @@ import { getShopDashboardController } from "../controllers/shopDashboard";
 const router = Router();
 
 // สมัครร้าน: เปิดให้ใครก็ได้กรอก (ไม่ต้อง login) — ระบบจะสร้างบัญชี Admin ให้เมื่อร้านได้รับอนุมัติ
-router.post("/register", uploadEbizRegistration, handleUploadError, registerBrand);
+router.post("/register", registerBrandRateLimit, uploadEbizRegistration, handleUploadError, registerBrand);
 
 // Route ฝั่งจัดการร้าน ใช้ session ผู้ดูแล (ตาราง Admin — cookie admin_token)
 router.get("/:slug/access", adminAuthMiddleware , checkBrandAccess);
@@ -47,6 +48,8 @@ router.post("/:slug/products/:productId/images/:imageId/recheck", recheckProduct
 
 router.use("/:slug/members",adminAuthMiddleware,requireBrandAccess);
 
+// ต้องอยู่ก่อน /:slug/members/:memberId ไม่งั้น "owner-transfer" จะถูกจับเป็น memberId
+router.delete("/:slug/members/owner-transfer",cancelOwnerTransfer);
 router.get("/:slug/members",getBrandMembers);
 router.post("/:slug/members",addBrandMember);
 router.patch("/:slug/members/:memberId/role",updateBrandMemberRole);

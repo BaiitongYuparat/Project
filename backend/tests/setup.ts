@@ -88,6 +88,8 @@ beforeEach(async () => {
   (prisma.$transaction as any).mockImplementation(async (arg: any) =>
     typeof arg === "function" ? arg(prisma) : Promise.all(arg)
   );
+  // pg_try_advisory_xact_lock ตอนจองโควตาลองชุด → ได้ lock เสมอ (เทสต์ที่ต้องการค่าอื่น mock ทับ)
+  (prisma.$queryRaw as any).mockResolvedValue([{ locked: true }]);
   vi.stubGlobal("fetch", blockedFetch);
 
   // ล้าง cache ในหน่วยความจำ ไม่ให้ผลของเทสต์หนึ่งรั่วไปอีกเทสต์

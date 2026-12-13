@@ -44,7 +44,7 @@ export const getMe = async (): Promise<User> => {
     return response.data;
 };
 
-export const updateMe = async (data: Partial<Pick<User, "email" | "name" | "gender">>): Promise<User> => {
+export const updateMe = async (data: Partial<Pick<User, "name" | "gender">>): Promise<User> => {
   const res = await api.put(URL_API, data); 
   return res.data;
 };

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { getUsers, deleteUser, updateUserStatus } from "../../../services/userService";
 import type { User } from "../../../types/user";
 import Button from "../../../components/Button";
@@ -72,7 +73,9 @@ export default function UserManagement() {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [query, setQuery] = useState("");
+    // รับ ?search= จากหน้า Alerts เพื่อค้นหาบัญชีต้นเหตุทันที
+    const [searchParams] = useSearchParams();
+    const [query, setQuery] = useState(searchParams.get("search") ?? "");
     const [genderFilter, setGenderFilter] = useState<"ALL" | GenderKey>("ALL");
     const [quotaUser, setQuotaUser] = useState<User | null>(null);
     const [defaultLimit, setDefaultLimit] = useState<number | null>(null);

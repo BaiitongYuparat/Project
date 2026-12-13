@@ -14,7 +14,8 @@ import {
     logOutOutline,
     settingsOutline,
     chatbubblesOutline,
-    swapHorizontalOutline
+    swapHorizontalOutline,
+    notificationsOutline
 } from "ionicons/icons";
 import { logoutAdmin as logoutAdminApi } from "../services/adminAuthService";
 import { invalidateAll } from "../services/cache";
@@ -65,6 +66,11 @@ const menuSections: Array<{ label?: string; items: MenuItem[] }> = [
                 name: "Model Management",
                 path: "/model-management",
                 icon: bodyOutline
+            },
+            {
+                name: "Alerts",
+                path: "/alerts",
+                icon: notificationsOutline
             },
             {
                 name: "System",
@@ -148,11 +154,17 @@ export default function SuperAdminSidebar() {
     const pendingReportsCount = useSelector(
         (state: RootState) => state.pendingRequests.pendingReports
     );
+    const newAlertsCount = useSelector(
+        (state: RootState) => state.pendingRequests.newAlerts
+    );
     const dispatch = useDispatch<AppDispatch>();
     const navigate = useNavigate();
 
     useEffect(() => {
         dispatch(fetchPendingCounts());
+        // alerts เกิดจากระบบเอง (ไม่ได้เกิดจากการกระทำในหน้านี้) จึง poll ทุก 60 วินาที
+        const timer = window.setInterval(() => dispatch(fetchPendingCounts()), 60_000);
+        return () => window.clearInterval(timer);
     }, [dispatch]);
 
     const handleLogout = async () => {
@@ -178,7 +190,8 @@ export default function SuperAdminSidebar() {
     const admin = useSelector((state: RootState) => state.admin.admin);
     const displayName = admin?.name?.trim() || "Super Admin";
     const initial = (admin?.name?.trim() || admin?.email || "S").charAt(0).toUpperCase();
-    const totalPending = pendingAppealsCount + pendingTransferCount + pendingReportsCount;
+    const requestsPending = pendingAppealsCount + pendingTransferCount + pendingReportsCount;
+    const totalPending = requestsPending + newAlertsCount; // จุดแจ้งเตือนบนปุ่มเมนูมือถือ
 
     return (
         <>
@@ -252,9 +265,9 @@ export default function SuperAdminSidebar() {
                                 <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#9C8B7A]">
                                     {section.label ?? "Overview"}
                                 </p>
-                                {section.label && totalPending > 0 && (
+                                {section.label && requestsPending > 0 && (
                                     <span className="rounded-full bg-admin-500 px-2 py-0.5 text-[10.5px] font-bold text-[#2A1F1A]">
-                                        {totalPending}
+                                        {requestsPending}
                                     </span>
                                 )}
                             </div>
@@ -267,7 +280,9 @@ export default function SuperAdminSidebar() {
                                           ? pendingTransferCount
                                           : item.path === "/ai-reports"
                                             ? pendingReportsCount
-                                            : 0;
+                                            : item.path === "/alerts"
+                                              ? newAlertsCount
+                                              : 0;
 
                                 return (
                                     <NavLink

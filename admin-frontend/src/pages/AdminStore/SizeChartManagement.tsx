@@ -13,8 +13,11 @@ import Button from "../../components/Button";
 
 import {
   chartsKey,
+  chartCategoryKeys,
   deleteBrandSizeChart,
+  entryLabel,
   getBrandSizeCharts,
+  sortEntries,
 } from "../../services/ShopAdmin/sizeChartService";
 import { useCachedQuery } from "../../hooks/useCachedQuery";
 import type { BrandSizeChart, ProductGender } from "../../types/product";
@@ -179,7 +182,8 @@ export default function SizeChartManagement() {
                     <p className="mt-1 text-xs text-[#8B806E]">
                       {GENDER_LABELS[chart.gender]}
                       {chart.entries.length > 0 &&
-                        ` · ${chart.entries.length} หมวดหมู่`}
+                        ` · ${chartCategoryKeys(chart).length} หมวดหมู่`}
+                      {chart.is_freesize && " · Free Size"}
                     </p>
                   </div>
 
@@ -193,10 +197,10 @@ export default function SizeChartManagement() {
 
                 {/* Category + size chips preview */}
                 <div className="mt-4 flex-1 space-y-2.5">
-                  {chart.entries.map((entry) => (
+                  {sortEntries(chart.entries).map((entry) => (
                     <div key={entry.id}>
                       <p className="text-[11px] font-medium uppercase tracking-wide text-[#A39988]">
-                        {entry.category}
+                        {entryLabel(entry.category)}
                       </p>
 
                       <div className="mt-1 flex flex-wrap gap-1">
@@ -211,7 +215,9 @@ export default function SizeChartManagement() {
                           ))
                         ) : (
                           <span className="text-xs text-[#A39988]">
-                            ยังไม่มีไซส์
+                            {chart.is_freesize
+                              ? "ไซส์เดียว (Free Size)"
+                              : "ยังไม่มีไซส์"}
                           </span>
                         )}
                       </div>

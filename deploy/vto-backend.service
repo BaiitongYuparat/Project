@@ -9,6 +9,8 @@ WorkingDirectory=/opt/vto/backend
 # สำคัญ: ถ้าไม่ใช่ production endpoint dev-login จะเปิดให้ login ด้วยอีเมลอย่างเดียว
 Environment=NODE_ENV=production
 Environment=PORT=3000
+# มี Caddy อยู่หน้า 1 ตัว — ไม่ตั้ง = ทุกคนถูกนับเป็น IP เดียวกัน (ตัวจำกัดความถี่/แจ้งเตือนจะผิด)
+Environment=TRUST_PROXY_HOPS=1
 ExecStart=/usr/bin/node dist/src/index.js
 Restart=always
 RestartSec=3

@@ -39,8 +39,13 @@ Roles are two-dimensional (`UserRole` and `BrandMemberRole` in the Prisma schema
 | Browse products, try-on, body profile | ✅ | — | — | — |
 | Brand dashboard / demand analytics | — | ✅ | ✅ | — |
 | Product management (images, details, sizes) | — | ✅ | ✅ | — |
-| Add `ADMIN` members to own brand | — | ✅ | ✅ [REQ] | — |
-| Remove members | — | ✅ | ❌ **can never remove an `OWNER`** [REQ] | — |
+| View member list | — | ✅ | ✅ (read-only) | — |
+| Edit store profile (logo, description, address, phone, socials) | — | ✅ | ✅ | — |
+| Change the store name | — | ✅ | ❌ **OWNER only** [REQ] | — |
+| Change the store website (`store_url`) | — | ✅ (logged as a `BRAND_STORE_URL_CHANGED` system alert for the super admin) | ❌ **OWNER only** [REQ] | — |
+| Add `ADMIN` members to own brand | — | ✅ | ❌ **OWNER only** [REQ] | — |
+| Remove members | — | ✅ (never an `OWNER`) | ❌ **OWNER only** [REQ] | — |
+| Change a member's role (demote `OWNER`→`ADMIN` etc.) | — | ✅ | ❌ **OWNER only** [REQ] | — |
 | Promote a member to `OWNER` / change role to `OWNER` | — | ❌ **never — any role** [REQ] | ❌ **never** [REQ] | — (goes through the transfer request) |
 | Request an ownership transfer (pick a new owner email) | — | ✅ [REQ] | ❌ | — |
 | Approve / reject ownership-transfer requests | — | — | — | ✅ [REQ] |
@@ -48,7 +53,7 @@ Roles are two-dimensional (`UserRole` and `BrandMemberRole` in the Prisma schema
 | Edit AI prompts | — | — | — | ✅ [REQ] |
 | Reports + AI rate-limit management | — | — | — | ✅ [REQ] |
 
-**Rule to enforce in the service layer** (`backend/src/services/brandAccessService.ts`), not just the UI: brand `ADMIN`s can manage members of their own brand but must never be able to delete or demote an `OWNER`.
+**Rule to enforce in the service layer** (`backend/src/services/brandAccessService.ts`), not just the UI: member management (add / remove / change role) is **OWNER-only** via `assertCanManageMember`; brand `ADMIN`s get read-only access to the member list (the UI hides the add/remove controls, the API returns 403). Nobody can delete or promote-to an `OWNER` from the shop side (see the ownership transfer rule). Social links are domain-checked (Facebook → facebook.com/fb.com, Instagram → instagram.com; LINE ID is a restricted charset). Platform-level data — brand `status`, `slug`, e-business registration document, ownership transfer — is never editable by shop admins; only a super admin can change it.
 
 **Ownership transfer rule [REQ]:** changing a member's role to `OWNER` is impossible from the shop-admin side (no role, not even the current `OWNER`; blocked in the UI and in `updateBrandMemberRole`). To change ownership, the current `OWNER` submits a request (`OwnerTransferRequest`) specifying the new owner's email (any email — the account is upserted on approval). A **super admin** then approves/rejects it in the admin-frontend ("Owner Transfer Requests", `backend/src/routes/adminRoutes.ts` → `/admin/owner-transfer-requests`). On approval the new email becomes `OWNER` and the requesting owner is demoted to `ADMIN` automatically in one transaction. A brand can have only one `PENDING` request at a time.
 
@@ -89,6 +94,7 @@ Roles are two-dimensional (`UserRole` and `BrandMemberRole` in the Prisma schema
 | AI Body-type (shape analysis + recommendations) | Shopper | Gemini (`bodyTypeService`) | ✅ |
 | **VTO generation — single-step, multi-garment** | Shopper | **Flux** | 📝 build next |
 | AI Recommendation (by occasion) | Shopper | TBD | 📝 planned |
+| System Alerts | Super admin | — | ✅ แจ้งเตือนเมื่อระบบตรวจพบความผิดปกติ: `API_FLOOD` (ยิง API ถี่ต่อบัญชี/IP), `AUTH_FAILURE` (login ล้มเหลวซ้ำต่อ IP), `AI_ERROR_SPIKE` / `AI_COST_SPIKE` (ตรวจเป็นรอบทุก 5 นาที). **แจ้งเตือนอย่างเดียว ไม่บล็อกอัตโนมัติ** — Super Admin ระงับบัญชีเองที่ User Management. ตัวนับ request เป็น in-memory ต่อ instance (`middlewares/requestMonitor.ts`), alert เก็บที่ตาราง `system_alerts` (dedupe ต้นเหตุเดียวกันภายใน 15 นาที → เพิ่ม `count`), เกณฑ์เก็บใน `ai_configs.alerts` ปรับที่หน้า **System**. หน้า `pages/SuperAdmin/alerts` + badge ที่ sidebar (poll 60 วิ). API: `/admin/alerts` (`GET`, `/summary`, `/config`, `PATCH /:id`) |
 | AI Mix & Match (ลุคตามโอกาสจากสินค้าในร้าน ไม่จำกัดจำนวน, ชิ้นซ้ำข้ามลุคได้ — หน้า AI Stylist แสดงหน้าละ 6 + page bar) | Shopper | Gemini (`mixAndMatchService`, `POST /stylist/looks`) | ✅ |
 | Admin-editable AI prompts | Super admin | — | 🚧 UI + API + versioning/test playground (prompt 3 ตัวแรกย้ายมาอยู่ DB แล้ว) |
 | AI rate limiting | Platform | — | ✅ โควตา gen รูปต่อบัญชีต่อวัน (ค่ากลางเริ่มต้น **3 รูป/วัน**, รีเซ็ตเที่ยงคืนเวลาไทย) — super admin ตั้งค่ากลาง/งานพร้อมกัน/เปิด-ปิดที่หน้า **System** (`ai_configs.tryon`: `daily_limit`, `max_pending`, `limit_enabled`) และตั้ง **override รายบัญชี / Unlimited** (บัญชีทดลอง) ที่หน้า **User Management** (`PATCH /admin/users/:id/tryon-quota`). นับเฉพาะ `SUCCESS`/`PENDING` ที่ไม่ใช่ cache และไม่ถูกคืน; `FAILED` ไม่นับ. Shopper ดูโควตาที่ `GET /tryon/quota` |
@@ -123,6 +129,8 @@ Prisma models: `User`, `Body`, `BodyType`, `Image`, `UserConsent`, `Clothing`, `
 ### Environment variables (`backend/.env` — never commit)
 
 `DATABASE_URL`, `PORT`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CLIENT_ID_APP`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_S3_BUCKET_NAME`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
+
+`TRUST_PROXY_HOPS` (ไม่บังคับ, ค่าเริ่มต้น `0`) — จำนวน proxy ที่อยู่หน้า backend ใช้หา IP จริงของ client ให้ System Alerts (`API_FLOOD`/`AUTH_FAILURE`) นับถูกต้อง. รันตรง/local dev = ไม่ต้องตั้ง; หลัง ALB หรือ Nginx 1 ตัว = `1`; CloudFront + ALB = `2`. ต้องเป็นจำนวนเต็ม ≥ 0 (ค่าไม่ถูกต้องจะ warn แล้วไม่ตั้งค่า) และ **ไม่เคยตั้งเป็น `true`** — ตั้งตามโครงสร้างจริงเท่านั้น ถ้าตั้งมากกว่าจริง client ปลอม `X-Forwarded-For` ได้ ถ้าน้อยกว่าจริงจะเห็นแต่ IP ของ proxy.
 
 Try-on (§4.2): primary = Black Forest Labs `vto-v2` (`BFL_API_KEY`); fallbacks via fal.ai (`FAL_KEY`) = `fal-ai/flux-pro/v1/vto` (`fal`) then `fal-ai/flux-2/edit` (`fal-edit`). Providers without a key are skipped automatically. Optional env: `TRYON_PROVIDER` (`bfl`|`fal`|`fal-edit`, default `bfl`), `BFL_TRYON_MODEL`, `FAL_TRYON_MODEL`, `FAL_EDIT_MODEL`, `BFL_API_BASE`, `TRYON_DAILY_LIMIT` (ใช้เป็นค่า fallback ของ `daily_limit` เมื่อยังไม่เคยตั้งใน DB; ถ้าไม่มีทั้งคู่ = 3/user/day). Provider order and prompt template live in table `ai_configs` (key `tryon`: `provider`, `fallbacks[]`, `prompt_template`, `limit_enabled`, `daily_limit`, `max_pending`) and are edited by super admin via `GET/PUT /admin/ai-config/tryon`. Fallback runs only for retryable errors (credit exhausted, outage, timeout), not for rejected input. Endpoints: `POST /tryon`, `GET /tryon/:id` (poll), `GET /tryon`.
 

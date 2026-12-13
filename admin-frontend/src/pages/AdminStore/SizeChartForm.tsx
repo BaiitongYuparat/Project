@@ -13,8 +13,19 @@ import {
 import Button from "../../components/Button";
 
 import {
+  CHART_CATEGORY_CHIPS,
+  SET_PARTS,
+  clearFreesizeNames,
   createBrandSizeChart,
+  entryHasData,
+  entryLabel,
   entryRowsToFormRows,
+  freesizeWouldDropRows,
+  isChipActive,
+  resyncSetEntry,
+  sortEntries,
+  templateCategoryOf,
+  toggleSetEntries,
   getBrandSizeChartById,
   updateBrandSizeChart,
 } from "../../services/ShopAdmin/sizeChartService";
@@ -28,8 +39,6 @@ import type {
   SizeChartRowForm,
   SizeChartTemplate,
 } from "../../types/product";
-
-const CATEGORY_OPTIONS = ["top", "bottom", "dress"] as const;
 
 const GENDER_OPTIONS: { value: ProductGender; label: string }[] = [
   { value: "UNISEX", label: "ทุกเพศ (Unisex)" },
@@ -109,7 +118,7 @@ export default function SizeChartForm() {
           name: chart.name,
           gender: chart.gender ?? "UNISEX",
           is_freesize: chart.is_freesize ?? false,
-          entries: chart.entries.map((entry) => ({
+          entries: sortEntries(chart.entries).map((entry) => ({
             category: entry.category,
             rows: entryRowsToFormRows(entry.rows),
           })),
@@ -139,20 +148,39 @@ export default function SizeChartForm() {
     }));
   };
 
-  const toggleCategory = (category: string) => {
+  // ชิปหมวด: top / bottom / dress = 1 entry, set = 2 entry (ท่อนบน + ท่อนล่าง คัดลอกจาก top/bottom)
+  const toggleCategory = (chip: string) => {
+    const targets: readonly string[] = chip === "set" ? SET_PARTS : [chip];
+    const active = isChipActive(form.entries, chip);
+
+    if (
+      active &&
+      form.entries.some(
+        (entry) => targets.includes(entry.category) && entryHasData(entry),
+      ) &&
+      !window.confirm(`เอาหมวด "${entryLabel(chip === "set" ? "set" : chip)}" ออก? ตารางที่กรอกไว้ของหมวดนี้จะหายไป`)
+    ) {
+      return;
+    }
+
     setForm((previous) => {
-      const has = previous.entries.some(
-        (entry) => entry.category === category,
-      );
+      if (chip === "set") {
+        return {
+          ...previous,
+          entries: toggleSetEntries(previous.entries, previous.is_freesize),
+        };
+      }
+
+      const has = previous.entries.some((entry) => entry.category === chip);
 
       return {
         ...previous,
         entries: has
-          ? previous.entries.filter((entry) => entry.category !== category)
+          ? previous.entries.filter((entry) => entry.category !== chip)
           : [
               ...previous.entries,
               {
-                category,
+                category: chip,
                 rows: [
                   previous.is_freesize
                     ? { ...EMPTY_ROW, size: "FREESIZE" }
@@ -181,6 +209,14 @@ export default function SizeChartForm() {
   // เปิด/ปิดโหมด Free Size (ไซส์เดียว) — เปิดแล้วแต่ละหมวดเหลือแถวเดียว size = FREESIZE
   // ตัววัด (รอบอก/เอว/สะโพก) ยังกรอกได้ตามปกติ เช่น ผ้ายืดยืดได้ถึง 34 นิ้ว
   const handleToggleFreesize = () => {
+    if (
+      !form.is_freesize &&
+      freesizeWouldDropRows(form.entries) &&
+      !window.confirm("เปิด Free Size จะเหลือแถวไซส์เดียวต่อหมวด แถวอื่นที่กรอกไว้จะหายไป ต้องการดำเนินการต่อ?")
+    ) {
+      return;
+    }
+
     setForm((previous) => {
       const nextFreesize = !previous.is_freesize;
 
@@ -198,30 +234,8 @@ export default function SizeChartForm() {
                 },
               ],
             }))
-          : previous.entries,
+          : clearFreesizeNames(previous.entries),
       };
-    });
-  };
-
-  // preset: สร้างตาราง set — เปิด entry ทั้งท่อนบน (top) และท่อนล่าง (bottom) พร้อมกัน
-  const handlePresetSet = () => {
-    setForm((previous) => {
-      const nextEntries = [...previous.entries];
-
-      for (const category of ["top", "bottom"]) {
-        if (!nextEntries.some((entry) => entry.category === category)) {
-          nextEntries.push({
-            category,
-            rows: [
-              previous.is_freesize
-                ? { ...EMPTY_ROW, size: "FREESIZE" }
-                : { ...EMPTY_ROW },
-            ],
-          });
-        }
-      }
-
-      return { ...previous, entries: nextEntries };
     });
   };
 
@@ -240,7 +254,8 @@ export default function SizeChartForm() {
   };
 
   // เริ่มจากตาราง standard — โหลด rows ตาม category + เพศที่เลือก
-  const applyStandardTemplate = (category: string) => {
+  const applyStandardTemplate = (entryCategory: string) => {
+    const category = templateCategoryOf(entryCategory);
     const candidates = templates.filter(
       (template) =>
         (template.gender === form.gender || template.gender === "UNISEX") &&
@@ -260,7 +275,7 @@ export default function SizeChartForm() {
     }
 
     setError("");
-    updateEntry(category, (entry) => ({
+    updateEntry(entryCategory, (entry) => ({
       ...entry,
       rows: template.rows.map((row) => ({
         size: row.size,
@@ -281,11 +296,11 @@ export default function SizeChartForm() {
 
       // Free Size = ไซส์เดียว → แถวเดียวเท่านั้น (ตัววัดว่างได้)
       if (form.is_freesize && filledRows.length > 1) {
-        return `หมวด "${entry.category}" แบบ Free Size ต้องมีไซส์เดียว`;
+        return `หมวด "${entryLabel(entry.category)}" แบบ Free Size ต้องมีไซส์เดียว`;
       }
 
       if (!form.is_freesize && filledRows.length === 0) {
-        return `หมวด "${entry.category}" ต้องมีไซส์อย่างน้อย 1 แถว`;
+        return `หมวด "${entryLabel(entry.category)}" ต้องมีไซส์อย่างน้อย 1 แถว`;
       }
     }
 
@@ -477,10 +492,8 @@ export default function SizeChartForm() {
               </p>
 
               <div className="mt-3 flex flex-wrap gap-2">
-                {CATEGORY_OPTIONS.map((category) => {
-                  const active = form.entries.some(
-                    (entry) => entry.category === category,
-                  );
+                {CHART_CATEGORY_CHIPS.map((category) => {
+                  const active = isChipActive(form.entries, category);
 
                   return (
                     <button
@@ -507,14 +520,10 @@ export default function SizeChartForm() {
                 })}
               </div>
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={handlePresetSet}
-              >
-                + ตาราง set (เปิด top + bottom ครบทั้งคู่)
-              </Button>
+              <p className="mt-3 text-xs text-[#A39988]">
+                Set (ชุด) จะมีตารางท่อนบนและท่อนล่างแยกกัน ค่าเริ่มต้นคัดลอกจาก top / bottom
+                ที่กรอกไว้ แล้วแก้แยกได้
+              </p>
             </div>
 
             {/* Per-category editors */}
@@ -531,16 +540,37 @@ export default function SizeChartForm() {
                     >
                       <IonIcon icon={gridOutline} className="text-base" />
                     </span>
-                    ตารางไซส์ — {entry.category}
+                    ตารางไซส์ — {entryLabel(entry.category)}
                   </p>
 
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => applyStandardTemplate(entry.category)}
-                  >
-                    เริ่มจากตาราง standard
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    {(SET_PARTS as readonly string[]).includes(entry.category) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setForm((previous) => ({
+                            ...previous,
+                            entries: resyncSetEntry(
+                              previous.entries,
+                              entry.category,
+                              previous.is_freesize,
+                            ),
+                          }))
+                        }
+                      >
+                        ดึงจาก {entry.category === "set_top" ? "top" : "bottom"} ใหม่
+                      </Button>
+                    )}
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => applyStandardTemplate(entry.category)}
+                    >
+                      เริ่มจากตาราง standard
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Rows */}

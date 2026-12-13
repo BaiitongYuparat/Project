@@ -4,9 +4,11 @@ import request from "supertest";
 import app from "../../src/app";
 import { ai } from "../../lib/gemini";
 import { sendAppealDecisionEmail, sendBrandApprovedEmail } from "../../src/services/emailService";
+import { s3 } from "../../src/middlewares/upload";
 import { db, asSuperAdmin, asShopAdmin, asShopper, superAdmin, tinyPng } from "../helpers";
 
 const generateContent = ai.models.generateContent as unknown as ReturnType<typeof vi.fn>;
+const s3Send = s3.send as unknown as ReturnType<typeof vi.fn>;
 
 describe("สิทธิ์ /admin", () => {
   it.each(["/admin/dashboard", "/admin/brands", "/admin/users", "/admin/appeals", "/admin/ai-prompts", "/admin/models"])(
@@ -127,14 +129,22 @@ describe("/admin/users", () => {
   it("DELETE ติด foreign key → 409", async () => {
     const headers = asSuperAdmin();
     db.user.findUnique.mockResolvedValue({ id: "u1" } as any);
+    db.image.findMany.mockResolvedValue([]);
+    db.clothing.findMany.mockResolvedValue([]);
+    db.tryOnLog.findMany.mockResolvedValue([]);
     db.user.delete.mockRejectedValue(Object.assign(new Error("fk"), { code: "P2003" }));
     expect((await request(app).delete("/admin/users/u1").set(headers)).status).toBe(409);
   });
 
-  it("DELETE สำเร็จ", async () => {
+  it("DELETE สำเร็จ + ลบรูปร่างกายใน S3", async () => {
     const headers = asSuperAdmin();
     db.user.findUnique.mockResolvedValue({ id: "u1" } as any);
+    db.image.findMany.mockResolvedValue([{ s3: "https://b.s3.amazonaws.com/body-images/u1/front.png" }] as any);
+    db.clothing.findMany.mockResolvedValue([]);
+    db.tryOnLog.findMany.mockResolvedValue([]);
     expect((await request(app).delete("/admin/users/u1").set(headers)).status).toBe(200);
+    expect(db.user.delete).toHaveBeenCalledWith({ where: { id: "u1" } });
+    expect(s3Send.mock.calls.map((c) => c[0].input.Key)).toEqual(["body-images/u1/front.png"]);
   });
 
   describe("PATCH /:id/tryon-quota", () => {

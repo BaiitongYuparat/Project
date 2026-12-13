@@ -3,7 +3,7 @@ import ShopAdminSidebar from "../components/ShopAdminSidebar";
 
 export default function ShopAdminLayout() {
   return (
-    <div className="min-h-screen bg-[#FAF7F1] text-left bg-[radial-gradient(1100px_480px_at_100%_-10%,rgba(207,174,110,0.22),transparent_60%),radial-gradient(900px_420px_at_0%_110%,rgba(234,223,191,0.45),transparent_60%)] bg-fixed">
+    <div className="min-h-screen bg-[#FCFAF6] text-left bg-[radial-gradient(1100px_480px_at_100%_-10%,rgba(207,174,110,0.12),transparent_60%),radial-gradient(900px_420px_at_0%_110%,rgba(234,223,191,0.28),transparent_60%)] bg-fixed">
       <ShopAdminSidebar />
 
       {/* Main Content */}

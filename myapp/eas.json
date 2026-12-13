@@ -6,7 +6,7 @@
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
-    "preview": { "distribution": "internal" },
+    "preview": { "distribution": "internal", "environment": "preview" },
     "production": {}
   }
 }

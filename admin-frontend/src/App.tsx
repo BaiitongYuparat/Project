@@ -25,6 +25,7 @@ import AiReports from "./pages/SuperAdmin/reports/AiReports";
 import ModelManagement from "./pages/SuperAdmin/modelmanagement/ModelManagement";
 import AI_PromptManagement from "./pages/SuperAdmin/ai_promptmanagement/AI_PromptManagement";
 import System from "./pages/SuperAdmin/System";
+import Alerts from "./pages/SuperAdmin/alerts/Alerts";
 
 import { getCurrentAdmin } from "./services/adminAuthService";
 import { invalidateAll } from "./services/cache";
@@ -78,6 +79,7 @@ function App() {
             <Route path="ai-reports" element={<AiReports />} />
             <Route path="model-management" element={<ModelManagement />} />
             <Route path="ai-prompt-management" element={<AI_PromptManagement />} />
+            <Route path="alerts" element={<Alerts />} />
             <Route path="system" element={<System />} />
           </Route>
         </Route>

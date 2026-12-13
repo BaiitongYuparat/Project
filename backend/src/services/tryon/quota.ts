@@ -1,4 +1,5 @@
 import { prisma } from "../../../lib/prisma";
+import type { Prisma } from "@prisma/client";
 import type { TryOnConfig } from "./config";
 
 // โควตา gen รูปต่อวัน — รีเซ็ตเที่ยงคืนเวลาไทย (UTC+7 ไม่มี DST)
@@ -39,8 +40,9 @@ export const countedLogWhere = (start: Date) => ({
 });
 
 // นับเฉพาะงานที่ gen จริง (SUCCESS/PENDING) — ไม่นับ cache, FAILED และภาพที่คืนโควตาแล้ว
-export const countUsedToday = (userId: string, start: Date) =>
-  prisma.tryOnLog.count({
+// db = ส่ง transaction client มาได้ เมื่อต้องนับแล้วจองโควตาในขั้นตอนเดียว
+export const countUsedToday = (userId: string, start: Date, db: Prisma.TransactionClient = prisma) =>
+  db.tryOnLog.count({
     where: {
       user_id: userId,
       status: { in: ["SUCCESS", "PENDING"] },

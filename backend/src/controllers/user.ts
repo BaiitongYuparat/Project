@@ -33,7 +33,7 @@ export const getUsersId = async (req: Request, res: Response) => {
 };
 
 
-// เรียกผ่าน /admin (adminRoutes) — ลบบัญชี shopper
+// เรียกผ่าน /admin (adminRoutes) — ลบบัญชี shopper พร้อมข้อมูลและรูปใน S3 ทั้งหมด (เหมือนผู้ใช้ลบเอง)
 export const deleteUser = async (req: Request, res: Response) => {
   try {
     const targetId = req.params.id as string | undefined;
@@ -47,7 +47,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       return res.status(404).json({ error: "User not found" });
     }
 
-    await prisma.user.delete({ where: { id: targetId } });
+    await purgeUser(targetId);
 
     res.json({ message: "User deleted successfully" });
   } catch (error: any) {
@@ -81,7 +81,8 @@ export const deleteMe = async (req: Request, res: Response) => {
 
 export const updateUser = async (req: Request, res: Response) => {
     const id = req.user!.id as string
-    const { name, email, gender } = req.body;
+    // ไม่รับ email — อีเมลต้องมาจาก Google ที่ยืนยันแล้วเท่านั้น (กันตั้งเป็นอีเมลของคนอื่น)
+    const { name, gender } = req.body;
     try {
         
         if (gender !== undefined && !["MALE", "FEMALE"].includes(gender)) {
@@ -91,7 +92,6 @@ export const updateUser = async (req: Request, res: Response) => {
             where: { id: id },
             data: {
                 name,
-                email,
                 gender,
             }
         })

@@ -29,10 +29,17 @@ const open = async (currentRole: 'OWNER' | 'ADMIN', request: unknown = null) => 
 const row = (name: string) => within(screen.getByText(name).closest('tr')!)
 
 describe('สิทธิ์ลบสมาชิก', () => {
-  it.each(['OWNER', 'ADMIN'] as const)('%s → ไม่มีปุ่มลบที่แถว OWNER มีเฉพาะแถว ADMIN', async (role) => {
-    await open(role)
+  it('OWNER → ไม่มีปุ่มลบที่แถว OWNER มีเฉพาะแถว ADMIN', async () => {
+    await open('OWNER')
     expect(row('คุณboss').queryByRole('button', { name: 'ลบ' })).not.toBeInTheDocument()
     expect(row('คุณstaff').getByRole('button', { name: 'ลบ' })).toBeInTheDocument()
+  })
+
+  it('ADMIN → ดูรายชื่อได้อย่างเดียว ไม่มีปุ่มลบ/เพิ่มสมาชิก', async () => {
+    await open('ADMIN')
+    expect(screen.getByText('คุณstaff')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'ลบ' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ เพิ่มสมาชิก' })).not.toBeInTheDocument()
   })
 
   it('ยืนยันก่อนลบ: ยกเลิก → ไม่ยิง / ยืนยัน → ลบแล้วหายจากตาราง', async () => {
@@ -51,7 +58,7 @@ describe('สิทธิ์ลบสมาชิก', () => {
   })
 
   it('server ปฏิเสธการลบ → แจ้งเหตุผล และสมาชิกยังอยู่', async () => {
-    await open('ADMIN')
+    await open('OWNER')
     mock.onDelete('/brands/shop-a/members/staff').reply(403, { message: 'ไม่มีสิทธิ์ลบ' })
     await userEvent.click(row('คุณstaff').getByRole('button', { name: 'ลบ' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'ลบ' }))
@@ -68,7 +75,7 @@ describe('เพิ่มสมาชิก', () => {
   }
 
   it('สำเร็จ → ส่งอีเมล แล้วปิดฟอร์ม', async () => {
-    await open('ADMIN')
+    await open('OWNER')
     mock.onPost('/brands/shop-a/members').reply(201, { message: 'ok', member: member('new', 'ADMIN') })
     await add('new@x.com')
     expect(await screen.findByText('new@x.com ถูกเพิ่มเป็น ADMIN แล้ว')).toBeInTheDocument()

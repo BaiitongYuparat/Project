@@ -125,7 +125,7 @@ describe("/brands/:slug/members — กติกา OWNER / ADMIN", () => {
   });
 
   it("POST เพิ่มสมาชิกที่อยู่แล้ว → 409", async () => {
-    const headers = asBrandMember("ADMIN");
+    const headers = asBrandMember("OWNER");
     db.admin.upsert.mockResolvedValue({ id: "new-admin" } as any);
     db.brandMember.findUnique.mockResolvedValue({ id: "exists" } as any);
     const res = await request(app).post("/brands/shop-a/members").set(headers).send({ email: "x@y.com" });
@@ -133,7 +133,7 @@ describe("/brands/:slug/members — กติกา OWNER / ADMIN", () => {
   });
 
   it("POST เพิ่มสมาชิกใหม่ → 201 เป็น ADMIN เสมอ, อีเมลเป็นตัวเล็ก", async () => {
-    const headers = asBrandMember("ADMIN");
+    const headers = asBrandMember("OWNER");
     db.admin.upsert.mockResolvedValue({ id: "new-admin" } as any);
     db.brandMember.findUnique.mockResolvedValue(null);
     db.brandMember.create.mockResolvedValue({
@@ -143,6 +143,19 @@ describe("/brands/:slug/members — กติกา OWNER / ADMIN", () => {
     expect(res.status).toBe(201);
     expect(db.admin.upsert.mock.calls[0][0].where).toEqual({ email: "x@y.com" });
     expect(db.brandMember.create.mock.calls[0][0].data.role).toBe("ADMIN");
+  });
+
+  it("ADMIN เพิ่มสมาชิกไม่ได้ (ดูได้อย่างเดียว) → 403", async () => {
+    const res = await request(app).post("/brands/shop-a/members").set(asBrandMember("ADMIN")).send({ email: "x@y.com" });
+    expect(res.status).toBe(403);
+    expect(db.brandMember.create).not.toHaveBeenCalled();
+  });
+
+  it("ADMIN ลบ ADMIN ไม่ได้ (ดูได้อย่างเดียว) → 403", async () => {
+    db.brandMember.findFirst.mockResolvedValue(member("ADMIN") as any);
+    const res = await request(app).delete("/brands/shop-a/members/m-target").set(asBrandMember("ADMIN"));
+    expect(res.status).toBe(403);
+    expect(db.brandMember.delete).not.toHaveBeenCalled();
   });
 
   it("DELETE ADMIN ลบ OWNER ไม่ได้ → 403", async () => {
@@ -161,8 +174,8 @@ describe("/brands/:slug/members — กติกา OWNER / ADMIN", () => {
     expect(db.brandMember.delete).not.toHaveBeenCalled();
   });
 
-  it("DELETE ADMIN ลบ ADMIN ได้", async () => {
-    const headers = asBrandMember("ADMIN");
+  it("DELETE OWNER ลบ ADMIN ได้", async () => {
+    const headers = asBrandMember("OWNER");
     db.brandMember.findFirst.mockResolvedValue(member("ADMIN") as any);
     const res = await request(app).delete("/brands/shop-a/members/m-target").set(headers);
     expect(res.status).toBe(200);
@@ -293,6 +306,40 @@ describe("/brands/:slug (ตั้งค่าร้าน)", () => {
     const res = await request(app).patch("/brands/shop-a").set(asBrandMember("OWNER")).send({ facebook_url: "fb.com/x" });
     expect(res.status).toBe(400);
     expect(res.body.field).toBe("facebook_url");
+  });
+
+  it("PATCH ลิงก์ Facebook เป็นโดเมนอื่น → 400", async () => {
+    const res = await request(app).patch("/brands/shop-a").set(asBrandMember("OWNER")).send({ facebook_url: "https://evil.com/shop" });
+    expect(res.status).toBe(400);
+    expect(res.body.field).toBe("facebook_url");
+  });
+
+  it("PATCH ลิงก์ Instagram เป็นโดเมนอื่น → 400", async () => {
+    const res = await request(app).patch("/brands/shop-a").set(asBrandMember("OWNER")).send({ instagram_url: "https://facebook.com/x" });
+    expect(res.status).toBe(400);
+    expect(res.body.field).toBe("instagram_url");
+  });
+
+  it("PATCH LINE ID มีอักขระแปลก → 400", async () => {
+    const res = await request(app).patch("/brands/shop-a").set(asBrandMember("OWNER")).send({ line_id: "https://evil.com" });
+    expect(res.status).toBe(400);
+    expect(res.body.field).toBe("line_id");
+  });
+
+  it("PATCH ADMIN เปลี่ยนเว็บไซต์ร้านไม่ได้ → 403", async () => {
+    const headers = asBrandMember("ADMIN");
+    db.brand.findUnique.mockResolvedValueOnce({ store_url: "https://old.com" } as any);
+    const res = await request(app).patch("/brands/shop-a").set(headers).send({ store_url: "https://new.com" });
+    expect(res.status).toBe(403);
+    expect(res.body.field).toBe("store_url");
+  });
+
+  it("PATCH OWNER ใส่เว็บไซต์ที่ไม่ใช่ http(s) → 400", async () => {
+    const headers = asBrandMember("OWNER");
+    db.brand.findUnique.mockResolvedValueOnce({ store_url: "https://old.com" } as any);
+    const res = await request(app).patch("/brands/shop-a").set(headers).send({ store_url: "javascript:alert(1)" });
+    expect(res.status).toBe(400);
+    expect(res.body.field).toBe("store_url");
   });
 
   it("PATCH ชื่อร้านซ้ำกับร้านอื่น → 409", async () => {

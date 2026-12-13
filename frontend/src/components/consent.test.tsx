@@ -5,6 +5,7 @@ import MockAdapter from 'axios-mock-adapter'
 
 import BodyModal from './BodyModal'
 import ConsentModal from './ConsentModal'
+import { CONSENT_ITEMS } from './consentItems'
 import BodyPage from '../pages/User/Profile/BodyPage'
 import PrivacyPage from '../pages/User/Profile/PrivacyPage'
 import UploadBodyImg from '../pages/User/Profile/UploadBodyImg'
@@ -28,6 +29,12 @@ beforeEach(() => {
   mock.onPost('/userconsent').reply(201, [])
 })
 afterEach(() => mock.restore())
+
+it('ข้อความขอความยินยอมบอกผู้รับข้อมูลครบ', () => {
+  const desc = (type: string) => CONSENT_ITEMS.find((item) => item.type === type)?.desc
+  for (const name of ['Google Gemini', 'Black Forest Labs', 'fal.ai']) expect(desc('photo_analysis')).toContain(name)
+  expect(desc('body_data')).toContain('Google Gemini')
+})
 
 describe('API ตอบ CONSENT_REQUIRED', () => {
   it('ยินยอม → บันทึกแล้วทำคำขอเดิมต่อ', async () => {

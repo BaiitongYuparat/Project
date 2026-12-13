@@ -132,6 +132,12 @@ export const handleUploadError = (
         return res.status(400).json({ message: "File size must not exceed 5MB" });
     }
 
+    if (err instanceof multer.MulterError && err.code === "LIMIT_UNEXPECTED_FILE") {
+        return res.status(400).json({
+            message: `อัปโหลดรูปได้ไม่เกิน ${MAX_PRODUCT_IMAGES_PER_REQUEST} รูปต่อครั้ง (หรือชื่อฟิลด์ไฟล์ไม่ถูกต้อง) — ลองบันทึกทีละส่วน`,
+        });
+    }
+
     if (err.message?.includes("Unauthorized")) {
         return res.status(401).json({ message: "Unauthorized" });
     }
@@ -253,5 +259,10 @@ export const uploadProduct = multer({
   },
 });
 
-// รองรับรูปสินค้าสูงสุด 5 รูปต่อครั้ง
-export const uploadProductImages = uploadProduct.array("images", 5);
+// รูปใหม่ของสินค้าต่อคำขอ: 1 สี ใส่ได้สูงสุด 4 มุม × 3 ท่อน (set) = 12 รูป → รับได้ราว 3 สีเต็ม
+export const MAX_PRODUCT_IMAGES_PER_REQUEST = 40;
+
+export const uploadProductImages = uploadProduct.array(
+  "images",
+  MAX_PRODUCT_IMAGES_PER_REQUEST
+);

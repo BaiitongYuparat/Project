@@ -94,6 +94,13 @@ describe("createTryOn — บล็อกเมื่อโควตาหมด
     await expect(run()).rejects.toMatchObject({ status: 429, message: expect.stringContaining("3/3") });
   });
 
+  it("มีคำขออื่นของผู้ใช้คนเดียวกันกำลังจองอยู่ (ไม่ได้ lock) → 429 ไม่สร้างงาน", async () => {
+    setup(plain, 0);
+    db.$queryRaw.mockResolvedValue([{ locked: false }] as any);
+    await expect(run()).rejects.toMatchObject({ status: 429 });
+    expect(db.tryOnLog.create).not.toHaveBeenCalled();
+  });
+
   it("บัญชี unlimited ผ่านแม้ใช้เกินค่ากลาง", async () => {
     setup({ tryon_unlimited: true, daily_limit_override: null }, 999);
     await expect(run()).resolves.toMatchObject({ status: "PENDING" });
