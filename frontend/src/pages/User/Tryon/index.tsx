@@ -404,7 +404,7 @@ export default function TryOnPage() {
       <div className="pointer-events-none absolute -left-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#E9DCC4]/60 blur-3xl" />
       <div className="pointer-events-none absolute -right-32 top-1/3 -z-10 h-[32rem] w-[32rem] rounded-full bg-[#F0E2CC]/60 blur-3xl" />
 
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 lg:py-12">
       <header className="flex flex-col gap-6 text-left lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#A8854A]">AI Virtual Fitting</p>
@@ -416,15 +416,15 @@ export default function TryOnPage() {
           </p>
         </div>
 
-        <ol className="flex items-center gap-2 sm:gap-3" aria-label="ขั้นตอนการลองชุด">
+        <ol className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 sm:gap-3" aria-label="ขั้นตอนการลองชุด">
           {steps.map((s, i) => {
             const active = i === currentStep;
             return (
-              <li key={s.label} className="flex items-center gap-2 sm:gap-3">
+              <li key={s.label} className="flex shrink-0 items-center gap-2 sm:gap-3">
                 {i > 0 && <span className={`h-px w-4 sm:w-8 ${steps[i - 1].done ? "bg-[#C9A66B]" : "bg-secondary/15"}`} />}
                 <span
                   aria-current={active ? "step" : undefined}
-                  className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition ${
+                  className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition ${
                     s.done
                       ? "bg-[#FBF7EF] text-[#7A5C2E] ring-[#C9A66B]/40"
                       : active
@@ -443,9 +443,9 @@ export default function TryOnPage() {
         </ol>
       </header>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[400px_1fr]">
-        {/* แถบซ้าย — เลือกเสื้อผ้าอย่างเดียว; หัวแท็บตรึงอยู่ รายการสินค้าเลื่อนในตัวเอง */}
-        <aside className="flex flex-col rounded-[28px] bg-white/85 p-6 shadow-[0_20px_50px_-30px_rgba(59,44,37,0.35)] ring-1 ring-secondary/5 backdrop-blur lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:self-start">
+      <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[400px_1fr]">
+        {/* แถบเลือกเสื้อผ้า — บนมือถืออยู่ใต้พื้นที่ลองใส่ (order-2) ให้เห็นภาพก่อน */}
+        <aside className="order-2 flex min-w-0 flex-col rounded-[28px] bg-white/85 p-4 shadow-[0_20px_50px_-30px_rgba(59,44,37,0.35)] ring-1 ring-secondary/5 backdrop-blur sm:p-6 lg:order-1 lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:self-start">
           <GarmentPicker
             products={products}
             error={productsError}
@@ -457,7 +457,7 @@ export default function TryOnPage() {
           />
         </aside>
 
-        <main className="lg:sticky lg:top-6 lg:self-start">
+        <main className="order-1 lg:order-2 lg:sticky lg:top-6 lg:self-start">
           <TryOnCanvas
             subject={pending?.subject ?? subject}
             angle={pending?.angle ?? angle}
@@ -521,7 +521,7 @@ export default function TryOnPage() {
                     e.preventDefault();
                     handleSaveLook();
                   }}
-                  className="flex gap-2"
+                  className="grid grid-cols-2 gap-2 min-[400px]:flex min-[400px]:items-center"
                 >
                   <input
                     autoFocus
@@ -529,14 +529,15 @@ export default function TryOnPage() {
                     onChange={(e) => setSavingName(e.target.value)}
                     maxLength={40}
                     placeholder="ตั้งชื่อลุค"
-                    className="min-w-0 flex-1 rounded-full border border-[#D9CFC2] bg-white px-4 py-2.5 text-sm text-[#332F29] outline-none focus:border-[#3B2C25]"
+                    className="col-span-2 h-10 min-w-0 rounded-full border border-[#D9CFC2] bg-white px-4 text-sm text-[#332F29] outline-none focus:border-[#3B2C25] min-[400px]:col-auto min-[400px]:flex-1"
                   />
-                  <Button variant="primary" size="md" type="submit">
+                  <Button variant="primary" size="md" type="submit" className="w-full min-[400px]:w-auto">
                     บันทึก
                   </Button>
                   <Button
                     variant="outline"
                     size="md"
+                    className="w-full min-[400px]:w-auto"
                     onClick={() => setSavingName(null)}
                   >
                     ยกเลิก

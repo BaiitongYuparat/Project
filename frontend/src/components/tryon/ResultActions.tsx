@@ -81,11 +81,30 @@ export default function ResultActions({ jobId, url, label, reported, reportable 
 
   return (
     <div className="mt-4">
-      <div className="flex gap-3">
-        <Button variant="outline" size="lg" className="flex-1" onClick={download} disabled={busy !== null}>
-          {busy === "download" ? "กำลังบันทึก..." : "ดาวน์โหลด / บันทึกภาพ"}
+      <div className="flex flex-col gap-2 min-[400px]:flex-row min-[400px]:gap-3">
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full min-[400px]:min-w-0 min-[400px]:flex-1"
+          onClick={download}
+          disabled={busy !== null}
+        >
+          {busy === "download" ? (
+            "กำลังบันทึก..."
+          ) : (
+            <>
+              <span className="min-[400px]:hidden">ดาวน์โหลดภาพ</span>
+              <span className="hidden min-[400px]:inline">ดาวน์โหลด / บันทึกภาพ</span>
+            </>
+          )}
         </Button>
-        <Button variant="outline" size="lg" className="flex-1" onClick={share} disabled={busy !== null}>
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full min-[400px]:min-w-0 min-[400px]:flex-1"
+          onClick={share}
+          disabled={busy !== null}
+        >
           {busy === "share" ? "กำลังแชร์..." : "แชร์"}
         </Button>
       </div>
