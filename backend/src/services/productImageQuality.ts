@@ -1,10 +1,11 @@
 import { prisma } from "../../lib/prisma";
 import { ai, isGeminiEnabled } from "../../lib/gemini";
-import { loadImageBase64 } from "../utils/imageUtils";
+import { imageMimeFromKey, loadImageBase64 } from "../utils/imageUtils";
 import { ImageView, ProductImageQualityStatus } from "@prisma/client";
 import {
+  composePromptText,
   getPublishedPrompt,
-  renderPromptTemplate,
+  jsonGenerationConfig,
 } from "./aiPromptRuntime";
 
 type RecheckResult =
@@ -60,14 +61,11 @@ const checkProductImage = async (
 
   // prompt มาจาก DB (Super Admin แก้ไขได้) — fallback ค่าเริ่มต้นใน aiPromptDefaults
   const runtime = await getPublishedPrompt("PRODUCT_IMAGE_QUALITY");
-  const renderedPrompt = renderPromptTemplate(runtime.user_prompt_template, {
+  const promptText = composePromptText(runtime, {
     view,
     view_label: expectedView,
     product_type: productType,
   });
-  const promptText = runtime.system_prompt.trim()
-    ? `${runtime.system_prompt.trim()}\n\n${renderedPrompt}`
-    : renderedPrompt;
 
   const response = await ai.models.generateContent({
     model: runtime.model,
@@ -75,14 +73,7 @@ const checkProductImage = async (
       { inlineData: { mimeType, data } },
       { text: promptText },
     ],
-    config: {
-      responseMimeType: "application/json",
-      temperature: runtime.temperature,
-      maxOutputTokens: runtime.max_output_tokens,
-      ...(runtime.response_schema
-        ? { responseSchema: runtime.response_schema }
-        : {}),
-    } as never,
+    config: jsonGenerationConfig(runtime),
   });
 
   const result = JSON.parse(response.text ?? "{}");
@@ -261,16 +252,7 @@ export const recheckProductImage = async (
   }
 
   // 4. ตรวจสอบประเภทไฟล์
-  const extension = image.s3_key.split(".").pop()?.toLowerCase();
-
-  const mimeTypes: Record<string, string> = {
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png",
-    webp: "image/webp",
-  };
-
-  const mimeType = extension ? mimeTypes[extension] : undefined;
+  const mimeType = imageMimeFromKey(image.s3_key);
 
   if (!mimeType) {
     return { ok: false, reason: "UNSUPPORTED" };
