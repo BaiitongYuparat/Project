@@ -8,9 +8,11 @@ export default function TabLayout() {
     return (
         <Tabs
             screenOptions={{
-                tabBarActiveTintColor: '#7B675A', // สีม่วงเข้มสำหรับไอคอนที่เลือก
-                tabBarInactiveTintColor: '#8A776A', // สีเทาสำหรับไอคอนที่ไม่ถูกเลือก
+                tabBarActiveTintColor: '#A8854A', // ทองเข้มสำหรับแท็บที่เลือก (โทนเดียวกับเว็บ)
+                tabBarInactiveTintColor: '#9A8577', // น้ำตาลอ่อนสำหรับแท็บที่ไม่ถูกเลือก
                 tabBarStyle: {
+                    backgroundColor: '#FFFFFF',
+                    borderTopColor: 'rgba(59,44,37,0.07)',
                     height: Platform.OS === 'ios' ? 85 : 65, // ปรับความสูงของ tab bar ตามแพลตฟอร์ม
                     paddingBottom: Platform.OS === 'ios' ? 25 : 10, // ปรับ padding ด้านล่างตามแพลตฟอร์ม
                     paddingTop: 4, // เพิ่ม padding ด้านบน
@@ -31,7 +33,7 @@ export default function TabLayout() {
                         <Ionicons
                             name={focused ? 'home' : 'home-outline'}
                             size={size}
-                            color={focused ? '#7B675A' : '#8A776A'}
+                            color={focused ? '#A8854A' : '#9A8577'}
                         />
                     ),
                 }}
@@ -44,7 +46,7 @@ export default function TabLayout() {
                         <Ionicons
                             name={focused ? 'sparkles' : 'sparkles-outline'}
                             size={size}
-                            color={focused ? '#7B675A' : '#8A776A'}
+                            color={focused ? '#A8854A' : '#9A8577'}
                         />
                     ),
                 }}
@@ -62,15 +64,22 @@ export default function TabLayout() {
                                 borderRadius: 25,
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                backgroundColor: '#3F322A',
-                                marginTop: -18
+                                backgroundColor: '#3B2C25',
+                                borderWidth: 1,
+                                borderColor: 'rgba(201,166,107,0.5)',
+                                marginTop: -18,
+                                shadowColor: '#3B2C25',
+                                shadowOffset: { width: 0, height: 8 },
+                                shadowOpacity: 0.3,
+                                shadowRadius: 12,
+                                elevation: 6,
 
                             }}
                         >
                             <Ionicons
                                 name="shirt-outline"
                                 size={size}
-                                color="#FFFFFF" />
+                                color="#E3C891" />
                         </View>
                     ),
                 }}
@@ -84,7 +93,7 @@ export default function TabLayout() {
                         <Ionicons
                             name={focused ? 'heart' : 'heart-outline'}
                             size={size}
-                            color={focused ? '#7B675A' : '#8A776A'}
+                            color={focused ? '#A8854A' : '#9A8577'}
                         />
                     ),
                 }}
@@ -98,7 +107,7 @@ export default function TabLayout() {
                         <Ionicons
                             name={focused ? 'person' : 'person-outline'}
                             size={size}
-                            color={focused ? '#7B675A' : '#8A776A'}
+                            color={focused ? '#A8854A' : '#9A8577'}
                         />
                     ),
                 }}

@@ -9,6 +9,9 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import AIReportModal from "../common/AIReportModal";
+import ConsentModal from "../common/ConsentModal";
+import LooksPersistence from "../tryon/LooksPersistence";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   GoogleSignin,
@@ -20,7 +23,7 @@ import { login, logout as logoutAction, setAuthChecked } from "../../store/userS
 import type { RootState } from "../../store/store";
 import { useDispatch, useSelector } from "react-redux";
 import { getMe } from "../../service/userservice"
-import { openSuspended } from "../../store/uiSlice";
+import { closeLogin, openLogin, openSuspended } from "../../store/uiSlice";
 import SuspendedAppealModal from "./SuspendedAppealModal";
 
 
@@ -40,7 +43,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  const [visible, setVisible] = useState(false); //popupเปิดอยู่ไหม
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null)
 
   const dispatch = useDispatch();
@@ -49,7 +51,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const user = useSelector((state: RootState) => state.user.user)
   const authChecked = useSelector((state: RootState) => state.user.authChecked)
 
+  // popup login เปิดอยู่ไหม — อยู่ใน Redux เพราะ api interceptor สั่งเปิดตอน session หมดอายุด้วย
+  const visible = useSelector((state: RootState) => state.ui.isLoginOpen)
+
   const isLoggedIn = !!user;
+
+  // ปิดโดยไม่ได้ login → ทิ้งงานที่ค้างไว้ ไม่ให้ไปทำงานตอน login ครั้งหลัง
+  const dismissLogin = () => {
+    setPendingAction(null)
+    dispatch(closeLogin())
+  }
 
 
   useEffect(() => {
@@ -65,9 +76,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const user = await getMe()
           dispatch(login(user))
         }
-      } catch (error) {
-        await AsyncStorage.removeItem("token")
-        dispatch(logoutAction())
+      } catch (error: any) {
+        // ลบ token เฉพาะตอน backend ปฏิเสธจริง — เน็ตหลุด/เซิร์ฟเวอร์ล่ม เก็บไว้ใช้ครั้งหน้า
+        const status = error?.response?.status
+        if (status === 401 || status === 403) {
+          await AsyncStorage.removeItem("token")
+          dispatch(logoutAction())
+        }
       } finally {
         dispatch(setAuthChecked())
       }
@@ -83,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return true
     }
     setPendingAction(() => action ?? null) // จำไว้ว่าอยากทำอะไร
-    setVisible(true) // เปิด popup
+    dispatch(openLogin()) // เปิด popup
     return false
   }
 
@@ -111,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await loginWithGoogle(idToken);
       await AsyncStorage.setItem("token", result.token);
       dispatch(login(result.user));
-      setVisible(false)
+      dispatch(closeLogin())
 
       if (result.isNewUser) {
         router.replace("/screens/profile/bodysetup")
@@ -123,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = error?.response?.data;
       if (data?.code === "USER_SUSPENDED") {
         // บัญชีถูกระงับ → ปิด popup login แล้วเปิด popup แจ้งเตือน + ยื่นคำร้อง (เหมือนเว็บ)
-        setVisible(false);
+        dispatch(closeLogin());
         setPendingAction(null);
         dispatch(openSuspended({ appealToken: data.appealToken ?? null, appeal: data.appeal ?? null }));
         return;
@@ -141,17 +156,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{ isLoggedIn, requireAuth, authChecked, logout }}>
       {children}
       {/* บัญชีถูกระงับ — เปิดจาก login (USER_SUSPENDED) หรือ api interceptor (403 ระหว่างใช้งาน) */}
-      <SuspendedAppealModal onLoginAgain={() => setVisible(true)} />
+      <SuspendedAppealModal onLoginAgain={() => dispatch(openLogin())} />
+      {/* รายงานภาพที่ AI สร้างผิดพลาด (ขอคืนโควตา) */}
+      <AIReportModal />
+      {/* ขอความยินยอมใช้ข้อมูล/รูปภาพก่อนใช้ฟีเจอร์ AI */}
+      <ConsentModal />
+      {/* เก็บลุคที่บันทึกไว้ลงเครื่องต่อบัญชี */}
+      <LooksPersistence />
       <Modal
         visible={visible}
         transparent
         animationType="fade"
         statusBarTranslucent
-        onRequestClose={() => setVisible(false)}
+        onRequestClose={dismissLogin}
       >
         <Pressable
           className="flex-1 items-center justify-center bg-black/50 px-6"
-          onPress={() => !loading && setVisible(false)}
+          onPress={() => !loading && dismissLogin()}
         >
           <Pressable onPress={() => { }} className="w-full rounded-3xl bg-[#FFFDFB] px-6 py-8">
             <Text className="mb-3 text-center text-2xl font-bold text-[#3B2F2A]">

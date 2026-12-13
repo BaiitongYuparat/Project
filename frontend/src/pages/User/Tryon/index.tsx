@@ -7,6 +7,7 @@ import ModelPicker, { type SubjectMode } from "../../../components/tryon/ModelPi
 import GarmentPicker from "../../../components/tryon/GarmentPicker";
 import SavedLooks from "../../../components/tryon/SavedLooks";
 import ResultActions from "../../../components/tryon/ResultActions";
+import QuotaNotice from "../../../components/tryon/QuotaNotice";
 import TryOnCanvas from "../../../components/tryon/TryOnCanvas";
 import {
   ANGLES,
@@ -87,8 +88,10 @@ export default function TryOnPage() {
   );
 
   const [generating, setGenerating] = useState(false);
+  // เพิ่มค่าเมื่อ gen เสร็จ เพื่อให้ QuotaNotice ดึงโควตาล่าสุด
+  const [quotaRefresh, setQuotaRefresh] = useState(0);
   // ผลลัพธ์ล่าสุด — แสดงค้างไว้จนกว่าจะสร้างภาพใหม่ (เปลี่ยนโมเดล/มุม/ชุดไม่ทำให้ภาพหาย)
-  const [result, setResult] = useState<{ id: string; url: string; signature: string; label: string } | null>(null);
+  const [result, setResult] = useState<{ id: string; url: string; signature: string; label: string; reported?: boolean; reportable?: boolean } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   // สิ่งที่กำลัง gen อยู่ — ให้หน้าจอแสดงตามนี้จนกว่าจะเสร็จ แม้ state ปัจจุบันจะเปลี่ยน
   const [pending, setPending] = useState<{
@@ -134,6 +137,9 @@ export default function TryOnPage() {
       ? subject.images[angle] ?? null
       : null;
 
+  // ภาพผลลัพธ์แสดงเฉพาะเมื่อเป็นของโมเดล/มุมที่เลือกอยู่ — เปลี่ยนโมเดลหรือมุมแล้วให้โชว์รูปโมเดลนั้น (ผลลัพธ์ยังเก็บไว้ กลับมาเลือกโมเดลเดิมก็เห็นอีก)
+  const showResult = !!result && (!subject || result.signature.startsWith(`${subject.key}|${angle}|`));
+
   // ออกจากหน้า → หยุด poll (งานยังรันต่อที่ backend และกลับมา poll ต่อได้จาก pendingJob ใน session)
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -142,7 +148,7 @@ export default function TryOnPage() {
   // ผลของงาน: สำเร็จ → แสดงภาพ, ไม่สำเร็จ → แจ้งสาเหตุ
   const applyDone = (done: Awaited<ReturnType<typeof getTryOn>>, sig: string, label: string) => {
     if (done.status === "SUCCESS" && done.image_url) {
-      setResult({ id: done.id, url: done.image_url, signature: sig, label });
+      setResult({ id: done.id, url: done.image_url, signature: sig, label, reported: done.reported, reportable: done.reportable });
     } else {
       setNotice(failedJobMessage(done.error_code));
     }
@@ -168,7 +174,7 @@ export default function TryOnPage() {
     getTryOn(look.resultId)
       .then((job) => {
         if (job.status === "SUCCESS" && job.image_url) {
-          setResult({ id: job.id, url: job.image_url, signature: sig, label: `${look.subjectName} · ${angleLabelOf(look.angle)}` });
+          setResult({ id: job.id, url: job.image_url, signature: sig, label: `${look.subjectName} · ${angleLabelOf(look.angle)}`, reported: job.reported, reportable: job.reportable });
         } else {
           setNotice("ไม่พบภาพของลุคนี้ กดสร้างภาพใหม่ได้เลย");
         }
@@ -198,7 +204,7 @@ export default function TryOnPage() {
         if (session.result) {
           const { id, signature: sig, label } = session.result;
           getTryOn(id)
-            .then((job) => job.status === "SUCCESS" && job.image_url && setResult({ id, url: job.image_url, signature: sig, label }))
+            .then((job) => job.status === "SUCCESS" && job.image_url && setResult({ id, url: job.image_url, signature: sig, label, reported: job.reported, reportable: job.reportable }))
             .catch((err) => console.error("Restore result failed:", err));
         }
         if (session.pendingJob) {
@@ -339,6 +345,7 @@ export default function TryOnPage() {
           : tryOnErrorMessage(err),
       );
     } finally {
+      setQuotaRefresh((n) => n + 1);
       if (abortRef.current === controller) {
         generatingRef.current = false;
         setPendingJob(null);
@@ -383,16 +390,62 @@ export default function TryOnPage() {
         ? "ตัวเลือกเปลี่ยนแล้ว กดสร้างภาพใหม่เพื่ออัปเดตภาพ"
         : `พร้อมสร้างภาพ ${garments.length} ชิ้น`;
 
+  // ขั้นตอนปัจจุบัน: เลือกผู้ลอง → เลือกเสื้อผ้า → สร้างภาพ
+  const steps = [
+    { label: "เลือกผู้ลอง", done: !!subject },
+    { label: "เลือกเสื้อผ้า", done: garments.length > 0 },
+    { label: "สร้างภาพ AI", done: !!resultUrl && !resultStale },
+  ];
+  const currentStep = steps.findIndex((s) => !s.done);
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-      <header className="text-left">
-        <h1 className="text-3xl font-bold text-secondary md:text-4xl">Try-On Studio</h1>
+    <div className="relative isolate overflow-hidden bg-[#FAF7F4]">
+      {/* แสงฟุ้งตกแต่งพื้นหลัง */}
+      <div className="pointer-events-none absolute -left-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#E9DCC4]/60 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 top-1/3 -z-10 h-[32rem] w-[32rem] rounded-full bg-[#F0E2CC]/60 blur-3xl" />
+
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <header className="flex flex-col gap-6 text-left lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#A8854A]">AI Virtual Fitting</p>
+          <h1 className="mt-2 text-3xl font-semibold leading-tight text-secondary md:text-[42px]">
+            Try-On <span className="font-display font-normal italic text-[#A8854A]">Studio</span>
+          </h1>
+          <p className="mt-2 max-w-md text-sm leading-relaxed text-[#8A7F72]">
+            มิกซ์แอนด์แมตช์ได้หลายชิ้นพร้อมกัน แล้วให้ AI สร้างภาพสวมใส่บนโมเดลหรือรูปของคุณเอง
+          </p>
+        </div>
+
+        <ol className="flex items-center gap-2 sm:gap-3" aria-label="ขั้นตอนการลองชุด">
+          {steps.map((s, i) => {
+            const active = i === currentStep;
+            return (
+              <li key={s.label} className="flex items-center gap-2 sm:gap-3">
+                {i > 0 && <span className={`h-px w-4 sm:w-8 ${steps[i - 1].done ? "bg-[#C9A66B]" : "bg-secondary/15"}`} />}
+                <span
+                  aria-current={active ? "step" : undefined}
+                  className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition ${
+                    s.done
+                      ? "bg-[#FBF7EF] text-[#7A5C2E] ring-[#C9A66B]/40"
+                      : active
+                        ? "bg-secondary text-[#F7F1E6] ring-secondary"
+                        : "bg-white/70 text-[#8A7F72] ring-secondary/10"
+                  }`}
+                >
+                  <span className={`font-display text-sm italic ${active ? "text-[#E3C891]" : "text-[#A8854A]"}`}>
+                    {s.done ? "✓" : `0${i + 1}`}
+                  </span>
+                  <span className="hidden sm:inline">{s.label}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </header>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[400px_1fr]">
-        {/* แถบซ้าย — scroll ในตัวเองบนจอใหญ่ */}
         {/* แถบซ้าย — เลือกเสื้อผ้าอย่างเดียว; หัวแท็บตรึงอยู่ รายการสินค้าเลื่อนในตัวเอง */}
-        <aside className="flex flex-col rounded-[28px] border border-[#E0D5C7] bg-white p-6 lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:self-start">
+        <aside className="flex flex-col rounded-[28px] bg-white/85 p-6 shadow-[0_20px_50px_-30px_rgba(59,44,37,0.35)] ring-1 ring-secondary/5 backdrop-blur lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:self-start">
           <GarmentPicker
             products={products}
             error={productsError}
@@ -412,9 +465,9 @@ export default function TryOnPage() {
             onRemove={removeGarment}
             colorSelection={pending?.colorSelection ?? colorSelection}
             onColorChange={changeColor}
-            resultUrl={pending ? null : resultUrl}
+            resultUrl={pending || !showResult ? null : resultUrl}
             beforeUrl={pending ? null : beforeUrl}
-            resultLabel={result?.label}
+            resultLabel={showResult ? result?.label : undefined}
             generating={generating}
             choosing={mode === null}
             onPickMode={handleModeChange}
@@ -437,13 +490,19 @@ export default function TryOnPage() {
           <Button
             variant="primary"
             size="lg"
-            className="mt-5 w-full"
+            className="relative mt-5 h-14 w-full overflow-hidden text-[17px] tracking-wide"
             onClick={handleGenerate}
             disabled={!canGenerate}
+            loading={generating}
           >
+            {canGenerate && (
+              <span className="pointer-events-none absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-[#E3C891]/20 to-transparent" />
+            )}
+            {!generating && <SparkleIcon />}
             {generating ? "กำลังสร้างภาพ..." : resultUrl ? "สร้างภาพใหม่ (AI)" : "สร้างภาพสวมใส่ (AI)"}
           </Button>
-          {resultUrl && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} />}
+          <QuotaNotice userId={user?.id} refreshKey={quotaRefresh} />
+          {resultUrl && showResult && !generating && <ResultActions jobId={result!.id} url={resultUrl} label={result?.label} reported={result?.reported} reportable={result?.reportable} />}
           {canSaveLook && (
             <div className="mt-3">
               {savingName === null ? (
@@ -500,5 +559,13 @@ export default function TryOnPage() {
         />
       )}
     </div>
+    </div>
   );
 }
+
+const SparkleIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="text-[#E3C891]">
+    <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" opacity=".7" />
+  </svg>
+);

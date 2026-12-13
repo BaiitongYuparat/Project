@@ -48,3 +48,12 @@ export const deleteUser = async (id: string) => {
   const res = await api.delete(`/admin/users/${id}`);
   return res.data;
 };
+
+// ตั้งโควตา gen รูปรายบัญชี — daily_limit_override: null = ใช้ค่ากลาง
+export const updateUserTryOnQuota = async (
+  id: string,
+  data: { unlimited?: boolean; daily_limit_override?: number | null }
+): Promise<User> => {
+  const res = await api.patch(`/admin/users/${id}/tryon-quota`, data);
+  return res.data;
+};

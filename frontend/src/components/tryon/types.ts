@@ -61,6 +61,12 @@ export const productPrice = (product: Product) => {
 
 export const formatBaht = (value: number) => `฿${value.toLocaleString("th-TH")}`;
 
+/** ราคาสำหรับแสดง — อาจเป็น string (Prisma Decimal) หรือ null (ร้านไม่ได้ตั้งราคา) */
+export const formatPrice = (price?: number | string | null) => {
+  const value = price == null || price === "" ? Number.NaN : Number(price);
+  return Number.isFinite(value) ? formatBaht(value) : "ราคาไม่ระบุ";
+};
+
 /** สินค้านี้มีรูปมุมที่เลือกหรือไม่ (ดูทั้งรูปรวมและรูปต่อสี) — รูปที่ไม่ระบุมุมนับเป็นด้านหน้า */
 export const hasView = (product: Product, angle: Angle): boolean => {
   const view = angle.toUpperCase();

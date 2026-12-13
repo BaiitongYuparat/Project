@@ -168,8 +168,8 @@ code {
 .pd-lift:hover {
   transform: translateY(-4px);
   box-shadow:
-    0 3px 6px rgb(62 44 37 / 0.08),
-    0 20px 40px -14px rgb(62 44 37 / 0.3);
+    0 0 0 1px rgb(201 166 107 / 0.35),
+    0 24px 44px -22px rgb(168 133 74 / 0.5);
 }
 
 /* ปุ่มลองใส่ — แสงวาบกวาดผ่านเมื่อ hover */

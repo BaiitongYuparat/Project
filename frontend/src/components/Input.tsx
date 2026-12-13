@@ -9,6 +9,10 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & { //ดึง props �
   error?: string;
   hint?: string;
   suffix?: ReactNode;
+  /** soft = ช่องครีมขอบทอง (หน้าโปรไฟล์) */
+  variant?: "default" | "soft";
+  /** วาง label ซ้าย ช่องกรอกขวา */
+  inline?: boolean;
 };
 
 export default function Input({
@@ -18,6 +22,8 @@ export default function Input({
   suffix,
   id,
   className = "",
+  variant = "default",
+  inline = false,
   ...rest 
 }: InputProps) {
   const autoId = useId();
@@ -25,24 +31,37 @@ export default function Input({
   const messageId = `${inputId}-msg`;
 
   return (
-    <div>
+    <div className={inline ? "grid grid-cols-[1fr_9rem] items-center gap-x-3" : undefined}>
+      <div className="text-left">
       <label
         htmlFor={inputId}
-        className="mb-1 block text-md font-medium text-gray-700 text-left"
+        className={`block font-medium text-left ${
+          variant === "soft" ? "text-sm text-secondary" : "text-md text-gray-700"
+        } ${inline ? "" : "mb-1"}`}
       >
         {label}
       </label>
+      {inline && hint && (
+        <p id={`${inputId}-hint`} className="mt-0.5 text-xs text-[#8A7F72]">{hint}</p>
+      )}
+      </div>
 
       <div className="relative">
         <input
           id={inputId}
           aria-invalid={!!error}
-          aria-describedby={error || hint ? messageId : undefined}
-          className={`w-full rounded-lg border-2 px-4 py-2.5 outline-none focus:ring-2 disabled:bg-gray-100
+          aria-describedby={error ? messageId : hint ? (inline ? `${inputId}-hint` : messageId) : undefined}
+          className={`w-full outline-none focus:ring-2 px-4 ${
+            variant === "soft"
+              ? "h-12 rounded-2xl border bg-[#FBF7EF] text-base font-semibold placeholder:font-normal placeholder:text-[#B9AEA4] disabled:opacity-60"
+              : "rounded-lg border-2 py-2.5 disabled:bg-gray-100"
+          }
             ${
               error
                 ? "text-red-500 border-red-500 focus:border-red-500 focus:ring-red-100"
-                : "text-secondary border-primary focus:border-secondary focus:ring-primary"
+                : variant === "soft"
+                  ? "text-secondary border-[#C9A66B]/30 focus:border-[#C9A66B] focus:ring-[#C9A66B]/20"
+                  : "text-secondary border-primary focus:border-secondary focus:ring-primary"
             }
             ${suffix ? "pr-14" : ""} ${className}`}
           {...rest}
@@ -54,10 +73,10 @@ export default function Input({
         )}
       </div>
 
-      {(error || hint) && (
+      {(error || (hint && !inline)) && (
         <p
           id={messageId}
-          className={`mt-1 text-sm ${error ? "text-red-600" : "text-gray-500"}`}
+          className={`mt-1 text-sm ${inline ? "col-span-2 text-right" : "text-left"} ${error ? "text-red-600" : "text-gray-500"}`}
         >
           {error ?? hint}
         </p>

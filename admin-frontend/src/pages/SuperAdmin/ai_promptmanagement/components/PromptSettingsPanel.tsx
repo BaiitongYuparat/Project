@@ -10,7 +10,7 @@ type PromptSettingsPanelProps = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition-colors placeholder:text-stone-400 focus:border-admin-400 focus:ring-2 focus:ring-stone-300";
+  "w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-sand-900 outline-none transition-colors placeholder:text-sand-400 focus:border-admin-400 focus:border-admin-300 focus:ring-2 focus:ring-admin-200";
 
 // response_format / response_schema ไม่แสดงให้แก้ในหน้านี้ — ผูกกับโค้ด backend
 // ค่าเดิมยังอยู่ใน draft และถูกส่งกลับตอนบันทึกตามปกติ
@@ -23,7 +23,7 @@ export default function PromptSettingsPanel({
       <div>
         <label
           htmlFor="prompt-model"
-          className="mb-1 block text-sm font-medium text-stone-700"
+          className="mb-1 block text-sm font-medium text-sand-700"
         >
           Model AI
         </label>
@@ -43,7 +43,7 @@ export default function PromptSettingsPanel({
             </option>
           ))}
         </select>
-        <p className="mt-1 text-xs text-stone-400">
+        <p className="mt-1 text-xs text-sand-400">
           ถ้าโมเดลที่ใช้อยู่ใช้งานไม่ได้ ให้เลือกโมเดลอื่นแล้วบันทึก/เผยแพร่ใหม่
         </p>
       </div>

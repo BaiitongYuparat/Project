@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { useFavorites } from "../../context/useFavorites";
 import type { Product } from "../../services/productService";
-import { colorOf, formatBaht, garmentImage, hasView, productPrice, slotOf, type Angle, type ColorSelection } from "./types";
+import { colorOf, formatPrice, garmentImage, hasView, productPrice, slotOf, type Angle, type ColorSelection } from "./types";
 
 import Button from "../Button";
 
@@ -134,6 +134,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
     <section className="flex min-h-0 flex-1 flex-col">
       {/* ส่วนหัว — ตรึงอยู่ ไม่เลื่อนตามรายการสินค้า */}
       <div className="shrink-0">
+        <p className="font-display text-base italic text-[#A8854A]">Wardrobe</p>
         <h2 className="text-xl font-semibold text-[#332F29]">เลือกเสื้อผ้า</h2>
 
         {/* แถบเลือกหมวด */}
@@ -160,7 +161,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
                   )}
                 </span>
                 {active && (
-                  <span className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-[#3B2C25]" />
+                  <span className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full bg-gradient-to-r from-[#C9A66B] to-[#A8854A]" />
                 )}
               </button>
             );
@@ -311,7 +312,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
                 <p className="mt-2 truncate text-sm font-medium text-[#332F29]">{product.name}</p>
                 <p className="truncate text-xs text-[#8A7F72]">
                   {product.shop_name ? `${product.shop_name} · ` : ""}
-                  {genderLabel(product.gender)} · {formatBaht(productPrice(product))}
+                  {genderLabel(product.gender)} · {formatPrice(product.price)}
                 </p>
               </button>
             );

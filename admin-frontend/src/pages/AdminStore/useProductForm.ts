@@ -998,7 +998,7 @@ const handleOverrideFromChart = (chartId: string) => {
               color.existing_images.some(
                 (image) =>
                   image.view === "FRONT" &&
-                  image.piece === piece &&
+                  (image.piece === piece || image.piece === null) &&
                   !color.removed_image_ids.includes(image.id),
               );
 

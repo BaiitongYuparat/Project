@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import type * as ImagePickerTypes from "expo-image-picker";
 import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "../../../components/auth/AuthProvider";
+import { CustomButton } from "../../../components/common/Button";
 import BodyPhotoHints from "../../../components/profile/BodyPhotoHints";
 import { getBodyDataById } from "../../../service/bodrservice";
 import {
@@ -13,6 +15,8 @@ import {
     verifyBodyImage,
     type PickedImage,
 } from "../../../service/bodyImageService";
+import { ensureConsent } from "../../../service/userconsentservice";
+import { cardShadow, colors, heroShadow, screenHeader } from "../../../constants/theme";
 import { setBody } from "../../../store/bodySlice";
 import type { RootState } from "../../../store/store";
 
@@ -31,9 +35,9 @@ type TempKeyMap = Partial<Record<AngleKey, string>>;
 type ErrorMap = Partial<Record<AngleKey, string>>;
 
 const BORDER: Record<VerifyStatus | "error", string> = {
-    idle: "border-[#DCC3B3]",
-    verifying: "border-yellow-400",
-    passed: "border-green-400",
+    idle: "border-transparent",
+    verifying: "border-gold",
+    passed: "border-green-500",
     failed: "border-red-400",
     error: "border-red-400",
 };
@@ -149,13 +153,15 @@ export default function BodyImages() {
     };
 
     const pickImage = (angle: AngleKey, label: string) => {
-        requireAuth(() =>
+        requireAuth(async () => {
+            // ต้องยินยอมให้ใช้รูปภาพก่อน จึงจะเลือกรูปได้
+            if (!(await ensureConsent("photo_analysis"))) return;
             Alert.alert(`รูปด้าน${label}`, "เลือกวิธีเพิ่มรูป", [
                 { text: "ถ่ายรูป", onPress: () => launch(angle, "camera") },
                 { text: "เลือกจากคลังรูป", onPress: () => launch(angle, "library") },
                 { text: "ยกเลิก", style: "cancel" },
-            ]),
-        );
+            ]);
+        });
     };
 
     const allNewFilesVerified = ANGLES.every((a) => !files[a.key] || status[a.key] === "passed");
@@ -210,7 +216,7 @@ export default function BodyImages() {
 
     if (!authChecked || !isLoggedIn || (!body?.id && !bodyChecked)) {
         return (
-            <View className="flex-1 items-center justify-center bg-[#FFFCFA]">
+            <View className="flex-1 items-center justify-center bg-cream">
                 <ActivityIndicator />
             </View>
         );
@@ -218,26 +224,47 @@ export default function BodyImages() {
 
     // มุมที่มี error
     const failedAngles = ANGLES.filter((a) => angleErrors[a.key]);
+    const readyCount = ANGLES.filter((a) => files[a.key] || savedImages[a.key]).length;
     const submitDisabled = saving || !hasNewImages || !allNewFilesVerified;
 
     return (
         <>
-            <Stack.Screen options={{ headerShown: true, title: "รูปภาพร่างกาย" }} />
+            <Stack.Screen options={{ ...screenHeader, title: "รูปภาพร่างกาย" }} />
             <ScrollView
-                className="flex-1 bg-[#FFFCFA]"
-                contentContainerStyle={{ padding: 20, paddingBottom: 48, gap: 20 }}
+                className="flex-1 bg-cream"
+                contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}
             >
-                <View>
-                    <Text className="text-xl font-bold text-[#3B2F2A]">รูปภาพของฉัน</Text>
-                    <Text className="mt-1 text-sm text-[#8A7B72]">
-                        อัพโหลดรูปร่างกาย 4 มุม เพื่อให้ AI ลองเสื้อผ้าได้แม่นยำขึ้น
-                    </Text>
+                {/* สรุปความคืบหน้า */}
+                <View className="overflow-hidden rounded-[28px] bg-espresso p-6" style={heroShadow}>
+                    <View
+                        pointerEvents="none"
+                        className="absolute -right-16 -top-16 h-48 w-48 rounded-full border border-gold/20"
+                    />
+                    <View className="flex-row items-end justify-between">
+                        <View className="mr-4 flex-1">
+                            <Text className="text-xl font-semibold text-[#F7F1E6]">รูปภาพของฉัน</Text>
+                            <Text className="mt-1 text-sm leading-6 text-[#F7F1E6]/70">
+                                เพิ่มรูปให้ครบ 4 มุม เพื่อให้ AI ลองเสื้อผ้าได้แม่นยำขึ้น
+                            </Text>
+                        </View>
+                        <Text className="text-3xl font-semibold text-gold-light">
+                            {readyCount}<Text className="text-base text-[#F7F1E6]/60">/4</Text>
+                        </Text>
+                    </View>
+                    <View className="mt-4 flex-row gap-1.5">
+                        {ANGLES.map((a, index) => (
+                            <View
+                                key={a.key}
+                                className={`h-1.5 flex-1 rounded-full ${index < readyCount ? "bg-gold" : "bg-white/15"}`}
+                            />
+                        ))}
+                    </View>
                 </View>
 
                 {!body?.id && (
                     <Pressable
                         onPress={() => router.push({ pathname: "/screens/profile/bodyedit", params: { mode: "edit" } })}
-                        className="rounded-xl border border-yellow-300 bg-yellow-50 p-3"
+                        className="rounded-[22px] border border-yellow-300 bg-yellow-50 p-4"
                     >
                         <Text className="text-sm text-yellow-800">
                             ยังไม่มีข้อมูลสัดส่วนร่างกาย กรุณากรอกข้อมูลก่อนบันทึกรูป (แตะเพื่อไปกรอก)
@@ -258,13 +285,16 @@ export default function BodyImages() {
                         return (
                             <View
                                 key={angle.key}
-                                className={`gap-2 rounded-xl border-2 bg-white p-3 ${border}`}
-                                style={{ width: "48%" }}
+                                className={`rounded-[22px] border-2 bg-white p-2.5 ${border}`}
+                                style={[cardShadow, { width: "48%" }]}
                             >
                                 <Pressable
                                     onPress={() => pickImage(angle.key, angle.label)}
                                     disabled={angleStatus === "verifying"}
-                                    className="h-48 items-center justify-center overflow-hidden rounded-lg bg-[#F0E4D8]"
+                                    accessibilityLabel={`รูปด้าน${angle.label}`}
+                                    className={`h-56 items-center justify-center overflow-hidden rounded-2xl bg-ivory ${
+                                        uri ? "" : "border border-dashed border-gold/60"
+                                    }`}
                                 >
                                     {uri ? (
                                         <Image
@@ -273,7 +303,12 @@ export default function BodyImages() {
                                             contentFit="contain"
                                         />
                                     ) : (
-                                        <Text className="text-sm text-[#8A7B72]">+ เพิ่มรูป</Text>
+                                        <>
+                                            <View className="h-12 w-12 items-center justify-center rounded-full border border-gold/30 bg-white">
+                                                <Ionicons name="camera-outline" size={22} color={colors.goldDeep} />
+                                            </View>
+                                            <Text className="mt-2 text-xs text-[#8A7F72]">แตะเพื่อเพิ่มรูป</Text>
+                                        </>
                                     )}
                                     {angleStatus === "verifying" && (
                                         <View className="absolute inset-0 items-center justify-center bg-black/50">
@@ -283,19 +318,19 @@ export default function BodyImages() {
                                     )}
                                 </Pressable>
 
-                                <View className="flex-row items-center justify-between">
-                                    <Text className="font-medium text-[#3B2F2A]">{angle.label}</Text>
-                                    {angleStatus === "verifying" && <Text className="text-xs text-yellow-600">กำลังตรวจ...</Text>}
-                                    {angleStatus === "passed" && <Text className="text-xs text-green-600">✓ ผ่าน</Text>}
-                                    {angleStatus === "failed" && <Text className="text-xs text-red-500">✗ ไม่ผ่าน</Text>}
+                                <View className="mt-2.5 flex-row items-center justify-between px-1">
+                                    <Text className="text-[15px] font-semibold text-espresso">{angle.label}</Text>
+                                    {angleStatus === "verifying" && <Text className="text-xs text-gold-deep">กำลังตรวจ...</Text>}
+                                    {angleStatus === "passed" && <Text className="text-xs font-semibold text-green-700">✓ ผ่าน</Text>}
+                                    {angleStatus === "failed" && <Text className="text-xs font-semibold text-red-600">✗ ไม่ผ่าน</Text>}
                                 </View>
 
                                 <Pressable
                                     onPress={() => pickImage(angle.key, angle.label)}
                                     disabled={angleStatus === "verifying"}
-                                    className={`items-center rounded-lg border border-[#DCC3B3] py-1.5 ${angleStatus === "verifying" ? "opacity-50" : ""}`}
+                                    className={`mt-2 items-center rounded-full border border-gold/40 bg-ivory py-2 active:opacity-70 ${angleStatus === "verifying" ? "opacity-50" : ""}`}
                                 >
-                                    <Text className="text-sm text-[#3B2F2A]">{uri ? "เปลี่ยนรูป" : "อัพโหลดรูป"}</Text>
+                                    <Text className="text-xs font-semibold text-gold-ink">{uri ? "เปลี่ยนรูป" : "อัพโหลดรูป"}</Text>
                                 </Pressable>
                             </View>
                         );
@@ -304,7 +339,7 @@ export default function BodyImages() {
 
                 {/* แสดง error ทุกมุมที่ fail พร้อมเหตุผล ไม่หายเมื่อแก้มุมอื่น */}
                 {failedAngles.length > 0 && (
-                    <View className="rounded-lg border border-red-200 bg-red-50 p-4">
+                    <View className="rounded-[22px] border border-red-200 bg-red-50 p-4">
                         <Text className="mb-2 text-sm font-semibold text-red-700">
                             รูปที่ไม่ผ่านการตรวจสอบ ({failedAngles.length} มุม)
                         </Text>
@@ -320,22 +355,16 @@ export default function BodyImages() {
                 )}
 
                 {success && (
-                    <View className="rounded-lg bg-green-50 p-3">
+                    <View className="rounded-2xl bg-green-50 p-4">
                         <Text className="text-sm text-green-600">อัพโหลดรูปสำเร็จแล้ว ✓</Text>
                     </View>
                 )}
 
-                <Pressable
+                <CustomButton
+                    title={saving ? "กำลังบันทึก..." : "บันทึกรูปภาพ"}
                     onPress={handleSubmit}
                     disabled={submitDisabled}
-                    className={`items-center rounded-xl bg-[#3B2F2A] py-3.5 ${submitDisabled ? "opacity-50" : ""}`}
-                >
-                    {saving ? (
-                        <ActivityIndicator color="#fff" />
-                    ) : (
-                        <Text className="font-bold text-white">บันทึกรูปภาพ</Text>
-                    )}
-                </Pressable>
+                />
             </ScrollView>
         </>
     );

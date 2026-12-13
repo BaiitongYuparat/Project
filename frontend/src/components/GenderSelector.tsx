@@ -1,29 +1,32 @@
-import type { Gender } from "../types/user"
+import { IonIcon } from "@ionic/react";
+import { femaleOutline, maleOutline, personOutline } from "ionicons/icons";
 
-const OPTIONS: { label: string; value: Gender }[] = [
-  { label: "ผู้หญิง", value: "FEMALE" },
-  { label: "ผู้ชาย", value: "MALE" },
-]
+import FormCard from "./FormCard";
+import type { Gender } from "../types/user";
+
+const OPTIONS: { label: string; value: Gender; icon: string }[] = [
+  { label: "ผู้หญิง", value: "FEMALE", icon: femaleOutline },
+  { label: "ผู้ชาย", value: "MALE", icon: maleOutline },
+];
 
 type Props = {
-  value: Gender | ""
-  onChange: (value: Gender) => void
-}
+  value: Gender | "";
+  onChange: (value: Gender) => void;
+};
 
 export default function GenderSelector({ value, onChange }: Props) {
   return (
-    <div>
-      <p className="mb-2 text-base text-[#3E322D]">เพศ</p>
+    <FormCard icon={personOutline} title="เพศ" desc="ใช้เลือกวิธีวิเคราะห์รูปร่างให้ตรงกับคุณ">
       <div className="flex gap-3">
         {OPTIONS.map((opt) => {
-          const selected = value === opt.value
+          const selected = value === opt.value;
           return (
             <label
               key={opt.value}
-              className={`flex h-14 flex-1 cursor-pointer items-center justify-center rounded-full border-2 text-base transition ${
+              className={`flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border text-base font-semibold transition focus-within:ring-2 focus-within:ring-[#C9A66B]/50 ${
                 selected
-                  ? "border-[#3E322D] bg-[#3E322D] font-bold text-white"
-                  : "border-[#E8DDD5] bg-[#FFFDFB] text-[#3E322D] hover:bg-[#F3EBE4]"
+                  ? "border-secondary bg-secondary text-[#F7F1E6]"
+                  : "border-[#C9A66B]/30 bg-[#FBF7EF] text-secondary hover:bg-[#F5EDDD]"
               }`}
             >
               <input
@@ -34,11 +37,12 @@ export default function GenderSelector({ value, onChange }: Props) {
                 onChange={() => onChange(opt.value)}
                 className="sr-only"
               />
+              <IonIcon icon={opt.icon} className={selected ? "text-[#E3C891]" : "text-[#A8854A]"} />
               {opt.label}
             </label>
-          )
+          );
         })}
       </div>
-    </div>
-  )
+    </FormCard>
+  );
 }

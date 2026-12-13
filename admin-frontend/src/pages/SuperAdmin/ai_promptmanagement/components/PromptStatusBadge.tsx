@@ -19,7 +19,7 @@ export default function PromptStatusBadge({
         className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
           published
             ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-            : "bg-stone-100 text-stone-600 ring-stone-200"
+            : "bg-sand-100 text-sand-600 ring-sand-200"
         }`}
       >
         {published

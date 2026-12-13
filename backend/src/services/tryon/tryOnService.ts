@@ -1,3 +1,4 @@
+import { getDayWindow } from "./quota";
 import { createHash } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
@@ -6,6 +7,7 @@ import { prisma } from "../../../lib/prisma";
 import { s3 } from "../../middlewares/upload";
 import { deleteImage, getImageUrl, toS3Key } from "../../utils/s3Utils";
 import { getProviderOrder, getTryOnConfig, type TryOnConfig } from "./config";
+import { getQuotaStatus } from "./quota";
 import {
   ProviderName,
   runProvider,
@@ -17,8 +19,6 @@ const BUCKET = process.env.AWS_S3_BUCKET_NAME!;
 const MAX_ITEMS = 4; // canvas 2x2
 const CANVAS_PX = 1024; // ≤1MP ตามที่ BFL/fal แนะนำสำหรับ garment
 const PERSON_MAX_PX = 1024;
-const MAX_PENDING_PER_USER = 2;
-const DAILY_LIMIT = Number(process.env.TRYON_DAILY_LIMIT ?? 30);
 
 export class TryOnInputError extends Error {
   constructor(message: string, public readonly status: number = 400) {
@@ -240,21 +240,19 @@ export const createTryOn = async (params: CreateTryOnParams) => {
     throw new TryOnInputError("ฟีเจอร์ลองเสื้อยังไม่เปิดใช้งาน", 503);
   }
 
-  // คุมค่าใช้จ่าย: จำกัดงานค้างและจำนวนต่อวันต่อผู้ใช้ (ไม่นับผลที่มาจาก cache)
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-  const [pending, today] = await Promise.all([
+  // คุมค่าใช้จ่าย: จำกัดงานค้างและโควตาต่อวันต่อผู้ใช้ (ไม่นับ cache / งานที่ล้มเหลว / ภาพที่คืนโควตาแล้ว)
+  // บัญชี unlimited ข้ามเฉพาะโควตารายวัน — ยังจำกัดงานพร้อมกันเพื่อกันกดรัว
+  const [pending, quota] = await Promise.all([
     prisma.tryOnLog.count({ where: { user_id: userId, status: "PENDING" } }),
-    prisma.tryOnLog.count({
-      where: {
-        user_id: userId,
-        created_at: { gte: startOfDay },
-        OR: [{ provider: null }, { provider: { not: "cache" } }],
-      },
-    }),
+    getQuotaStatus(userId, config),
   ]);
-  if (pending >= MAX_PENDING_PER_USER) throw new TryOnInputError("มีงานที่กำลังประมวลผลอยู่ กรุณารอสักครู่", 429);
-  if (today >= DAILY_LIMIT) throw new TryOnInputError("ใช้ครบโควตาลองเสื้อวันนี้แล้ว", 429);
+  if (pending >= config.max_pending) throw new TryOnInputError("มีงานที่กำลังประมวลผลอยู่ กรุณารอสักครู่", 429);
+  if (quota.limit !== null && quota.used >= quota.limit) {
+    throw new TryOnInputError(
+      `ใช้ครบโควตาสร้างภาพวันนี้แล้ว (${quota.used}/${quota.limit} รูป) โควตาจะรีเซ็ตเที่ยงคืน`,
+      429,
+    );
+  }
 
   const log = await prisma.tryOnLog.create({ data: { ...baseData, status: "PENDING" } });
 
@@ -355,11 +353,26 @@ export const serializeTryOn = async (log: {
   view: ImageView | null;
   result_s3_key: string | null;
   created_at: Date;
-}) => ({
-  id: log.id,
-  status: log.status,
-  error_code: log.error_code,
-  view: log.view?.toLowerCase() ?? null,
-  image_url: log.result_s3_key ? await getImageUrl(log.result_s3_key) : null,
-  created_at: log.created_at,
-});
+  provider?: string | null;
+  refunded_at?: Date | null;
+  _count?: { aiReports: number };
+}) => {
+  const reported = (log._count?.aiReports ?? 0) > 0;
+  return {
+    id: log.id,
+    status: log.status,
+    error_code: log.error_code,
+    view: log.view?.toLowerCase() ?? null,
+    image_url: log.result_s3_key ? await getImageUrl(log.result_s3_key) : null,
+    created_at: log.created_at,
+    // เคยถูกรายงานแล้ว (สถานะใดก็ได้) → frontend แสดง "ถูกรายงานแล้ว" แทนปุ่มรายงาน
+    reported,
+    // รายงานเพื่อขอคืนโควตาได้: gen สำเร็จจริง (ไม่ใช่ cache), วันนี้, ยังไม่คืนโควตา, ยังไม่เคยถูกรายงาน — เงื่อนไขเดียวกับ GET /tryon/reportable
+    reportable:
+      !reported &&
+      log.status === "SUCCESS" &&
+      log.provider !== "cache" &&
+      !log.refunded_at &&
+      log.created_at >= getDayWindow().start,
+  };
+};

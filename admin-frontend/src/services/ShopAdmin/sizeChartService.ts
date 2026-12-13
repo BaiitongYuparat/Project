@@ -12,7 +12,8 @@ import type {
 // รายการตารางไซส์ — stale-while-revalidate 30 วิ
 const CHARTS_TTL_MS = 30_000;
 
-const chartsKey = (slug: string) => `charts:${slug}`;
+// หน้า list ต้องส่ง key นี้ให้ useCachedQuery — ไม่งั้น hook อ่าน cache ไม่เจอและค้างข้อมูลเก่า
+export const chartsKey = (slug: string) => `charts:${slug}`;
 
 // ---------- ตารางไซส์กลางของร้าน ----------
 

@@ -58,7 +58,7 @@ export default function PublishPromptModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1C1410]/55 backdrop-blur-sm p-4"
       onClick={saving ? undefined : onCancel}
       role="presentation"
     >
@@ -78,17 +78,17 @@ export default function PublishPromptModal({
             onClick={onCancel}
             disabled={saving}
             aria-label="ปิดหน้าต่าง"
-            className="rounded-lg p-1.5 text-2xl text-stone-500 hover:bg-stone-100 disabled:opacity-40"
+            className="rounded-lg p-1.5 text-2xl text-sand-500 hover:bg-sand-100 disabled:opacity-40"
           >
             <IonIcon icon={closeOutline} />
           </button>
         </div>
 
-        <h2 id={titleId} className="mt-3 text-lg font-semibold text-stone-900">
+        <h2 id={titleId} className="mt-3 text-lg font-semibold text-sand-900">
           เผยแพร่ prompt
         </h2>
-        <p className="mt-1 text-sm text-stone-500">
-          <span className="font-medium text-stone-700">{promptName}</span>{" "}
+        <p className="mt-1 text-sm text-sand-500">
+          <span className="font-medium text-sand-700">{promptName}</span>{" "}
           {nextVersion ? `จะเป็นเวอร์ชัน v${nextVersion}` : ""} — AI
           จะเริ่มใช้ทันทีหลังยืนยัน
         </p>

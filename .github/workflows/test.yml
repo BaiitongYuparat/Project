@@ -1,0 +1,49 @@
+name: Test
+
+# รันเทส + typecheck ของทั้ง 4 แอป — เทสใช้ mock ทั้งหมด ไม่ต้องตั้ง secret
+# (ยังไม่บังคับ lint เพราะมี error เดิมค้างอยู่)
+on:
+  push:
+    branches: [Main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: backend
+            typecheck: npx prisma generate && npx tsc --noEmit && npx tsc --noEmit -p tests/tsconfig.json
+          - app: frontend
+            typecheck: npx tsc -b && npx tsc --noEmit -p tsconfig.test.json
+          - app: admin-frontend
+            typecheck: npx tsc -b && npx tsc --noEmit -p tsconfig.test.json
+          - app: myapp
+            # expo-env.d.ts ถูก gitignore (Expo สร้างให้ตอน expo start) → สร้างเองก่อนเช็ค type
+            typecheck: echo '/// <reference types="expo/types" />' > expo-env.d.ts && npx tsc --noEmit
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: ${{ matrix.typecheck }}
+      - name: Test
+        run: npm test

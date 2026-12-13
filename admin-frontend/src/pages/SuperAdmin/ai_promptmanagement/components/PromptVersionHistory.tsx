@@ -36,7 +36,7 @@ export default function PromptVersionHistory({
 
   if (loading) {
     return (
-      <div className="py-12 text-center text-sm text-stone-400">
+      <div className="py-12 text-center text-sm text-sand-400">
         กำลังโหลดประวัติ...
       </div>
     );
@@ -55,7 +55,7 @@ export default function PromptVersionHistory({
 
   if (versions.length === 0) {
     return (
-      <div className="py-12 text-center text-sm text-stone-400">
+      <div className="py-12 text-center text-sm text-sand-400">
         ยังไม่มีประวัติเวอร์ชัน — จะมีหลังจากกดเผยแพร่ครั้งแรก
       </div>
     );
@@ -63,13 +63,13 @@ export default function PromptVersionHistory({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-sand-500">
         ทุกครั้งที่กดเผยแพร่ ระบบจะเก็บ snapshot ไว้ — กด “ใช้งาน” เพื่อให้ AI ใช้เวอร์ชันนั้นทันที หรือย้อนกลับเป็นฉบับร่างเพื่อแก้ต่อ
       </p>
 
-      <div className="overflow-x-auto rounded-xl border border-stone-200">
+      <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-stone-200 bg-stone-50 text-xs text-stone-500">
+          <thead className="border-b border-line bg-sand-50 text-[11px] font-semibold uppercase tracking-wider text-sand-500">
             <tr>
               <th className="px-4 py-3 font-normal">เวอร์ชัน</th>
               <th className="px-4 py-3 font-normal">เผยแพร่เมื่อ</th>
@@ -132,10 +132,10 @@ function FragmentRow({
 }) {
   return (
     <>
-      <tr className="border-b border-stone-100 align-top hover:bg-stone-50">
+      <tr className="border-b border-line/70 align-top hover:bg-sand-50/80">
         <td className="px-4 py-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-stone-900">
+            <span className="font-semibold text-sand-900">
               v{version.version}
             </span>
             {isCurrent && (
@@ -145,13 +145,13 @@ function FragmentRow({
             )}
           </div>
         </td>
-        <td className="whitespace-nowrap px-4 py-3 text-stone-600">
+        <td className="whitespace-nowrap px-4 py-3 text-sand-600">
           {formatDateTime(version.created_at)}
         </td>
-        <td className="px-4 py-3 text-stone-600">
+        <td className="px-4 py-3 text-sand-600">
           {version.created_by?.name ?? "-"}
         </td>
-        <td className="hidden max-w-xs px-4 py-3 text-stone-600 sm:table-cell">
+        <td className="hidden max-w-xs px-4 py-3 text-sand-600 sm:table-cell">
           {version.change_note || "-"}
         </td>
         <td className="px-4 py-3">
@@ -184,19 +184,19 @@ function FragmentRow({
       </tr>
 
       {expanded && (
-        <tr className="border-b border-stone-100 bg-stone-50/60">
+        <tr className="border-b border-line/70 bg-sand-50/60">
           <td colSpan={5} className="px-4 py-3">
             <div className="space-y-2">
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-sand-500">
                 Model AI {version.snapshot.model} · format{" "}
                 {version.snapshot.response_format}
               </p>
               {version.snapshot.system_prompt?.trim() && (
-                <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-900 p-3 font-mono text-[11px] text-stone-100">
+                <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-sand-900 p-3 font-mono text-[11px] text-sand-100">
                   {version.snapshot.system_prompt}
                 </pre>
               )}
-              <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-900 p-3 font-mono text-[11px] text-stone-100">
+              <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-sand-900 p-3 font-mono text-[11px] text-sand-100">
                 {version.snapshot.user_prompt_template}
               </pre>
             </div>

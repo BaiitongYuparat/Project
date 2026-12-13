@@ -38,7 +38,7 @@ export default function AddMemberForm({ onAdd }: AddMemberFormProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white rounded-xl border border-[#E9DFC9] p-5"
+      className="rounded-2xl border border-line bg-white p-5 shadow-card"
     >
       <h3 className="text-lg font-semibold text-[#332F29] mb-1">
         เพิ่มสมาชิกใหม่

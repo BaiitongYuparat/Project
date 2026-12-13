@@ -2,6 +2,7 @@ import { Request, Response } from "express"
 import { prisma } from "../../lib/prisma"
 import { purgeUser } from "../services/userDeletionService"
 import { cookieOptions } from "./auth"
+import { MAX_DAILY_LIMIT } from "../services/tryon/config"
 
 // เรียกผ่าน /admin (adminRoutes) — Super Admin เท่านั้น
 // แสดง user ทุกคนในตาราง User (บัญชี admin/เจ้าของร้านอยู่ตาราง Admin แยกอยู่แล้ว จึงไม่ต้องกรอง)
@@ -141,5 +142,45 @@ export const updateUserStatus = async (req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to update user status" });
+  }
+};
+
+// เรียกผ่าน /admin — ตั้งโควตา gen รูปรายบัญชี
+// body: { unlimited?: boolean, daily_limit_override?: number | null }  (null = ใช้ค่ากลาง)
+export const updateUserTryOnQuota = async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const { unlimited, daily_limit_override } = req.body as {
+      unlimited?: unknown;
+      daily_limit_override?: unknown;
+    };
+
+    const data: { tryon_unlimited?: boolean; daily_limit_override?: number | null } = {};
+    if (unlimited !== undefined) {
+      if (typeof unlimited !== "boolean") return res.status(400).json({ error: "Invalid unlimited" });
+      data.tryon_unlimited = unlimited;
+    }
+    if (daily_limit_override !== undefined) {
+      if (
+        daily_limit_override !== null &&
+        !(typeof daily_limit_override === "number" &&
+          Number.isInteger(daily_limit_override) &&
+          daily_limit_override >= 0 &&
+          daily_limit_override <= MAX_DAILY_LIMIT)
+      ) {
+        return res.status(400).json({ error: `daily_limit_override ต้องเป็นจำนวนเต็ม 0–${MAX_DAILY_LIMIT} หรือ null` });
+      }
+      data.daily_limit_override = daily_limit_override;
+    }
+    if (Object.keys(data).length === 0) return res.status(400).json({ error: "Nothing to update" });
+
+    const target = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!target) return res.status(404).json({ error: "User not found" });
+
+    const user = await prisma.user.update({ where: { id }, data });
+    res.json(user);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to update try-on quota" });
   }
 };

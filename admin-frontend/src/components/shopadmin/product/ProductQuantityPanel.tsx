@@ -155,7 +155,7 @@ export default function ProductQualityPanel({
 
   if (!product) {
     return (
-      <div className="rounded-2xl border border-[#EADFCE] bg-white p-6">
+      <div className="rounded-2xl border border-line bg-white shadow-card p-6">
         <h2 className="text-base font-semibold text-gray-900">
           ตรวจสอบรูปภาพสินค้า
         </h2>
@@ -239,7 +239,7 @@ export default function ProductQualityPanel({
   };
 
   return (
-    <div className="rounded-2xl border border-[#EADFCE] bg-white p-6">
+    <div className="rounded-2xl border border-line bg-white shadow-card p-6">
       <h2 className="text-base font-semibold text-gray-900">
         ตรวจสอบรูปภาพสินค้า
       </h2>
@@ -348,7 +348,7 @@ export default function ProductQualityPanel({
                             aria-current={active}
                             className={`min-w-0 flex-1 truncate text-left ${
                               active
-                                ? "font-medium text-[#6B7A5E]"
+                                ? "font-medium text-[#AB7D33]"
                                 : "text-gray-900"
                             }`}
                           >

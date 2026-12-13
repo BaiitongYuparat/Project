@@ -338,6 +338,26 @@ describe("GET /brands/size-chart-templates, /brands/product-options", () => {
     const res = await request(app).get("/brands/product-options").set(headers);
     expect(res.status).toBe(200);
   });
+
+  it("size-chart-templates กรองเพศ (รวม UNISEX) และหมวด", async () => {
+    const headers = asShopAdmin();
+    db.sizeChartTemplate.findMany.mockResolvedValue([{ id: "t1" }] as any);
+    const res = await request(app).get("/brands/size-chart-templates?gender=MALE&category=top").set(headers);
+    expect(res.status).toBe(200);
+    expect(res.body.templates).toHaveLength(1);
+    expect(db.sizeChartTemplate.findMany.mock.calls[0][0]!.where).toEqual({
+      gender: { in: ["MALE", "UNISEX"] }, OR: [{ category: "top" }, { category: null }],
+    });
+  });
+
+  it("size-chart-templates เพศไม่รู้จัก → ไม่กรอง, DB ล่ม → 500", async () => {
+    const headers = asShopAdmin();
+    db.sizeChartTemplate.findMany.mockResolvedValueOnce([] as any);
+    await request(app).get("/brands/size-chart-templates?gender=KID").set(headers);
+    expect(db.sizeChartTemplate.findMany.mock.calls[0][0]!.where).toEqual({});
+    db.sizeChartTemplate.findMany.mockRejectedValueOnce(new Error("down"));
+    expect((await request(app).get("/brands/size-chart-templates").set(headers)).status).toBe(500);
+  });
 });
 
 void vi;

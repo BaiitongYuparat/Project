@@ -12,6 +12,10 @@ export interface TryOnJob {
   view: Angle | null;
   image_url: string | null;
   created_at: string;
+  /** เคยถูกรายงานแล้ว — รายงานซ้ำไม่ได้ */
+  reported?: boolean;
+  /** รายงานขอคืนโควตาได้ (ภาพวันนี้ ไม่ใช่ cache ยังไม่เคยรายงาน) */
+  reportable?: boolean;
 }
 
 export type TryOnSourceInput = { type: "body" } | { type: "model"; model_id: string };
@@ -27,6 +31,34 @@ export interface StartTryOnInput {
 /** สร้างงาน generate (backend ตอบ 202 แล้วทำงานเบื้องหลัง) */
 export async function startTryOn(input: StartTryOnInput): Promise<{ id: string; status: TryOnStatus }> {
   const response = await api.post<{ id: string; status: TryOnStatus }>("/tryon", input);
+  return response.data;
+}
+
+export interface TryOnQuota {
+  unlimited: boolean;
+  /** null = ไม่จำกัด */
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  /** เวลารีเซ็ตโควตา (ISO) — เที่ยงคืนเวลาไทย */
+  resets_at: string;
+}
+
+/** โควตา gen รูปของวันนี้ */
+export async function getTryOnQuota(): Promise<TryOnQuota> {
+  const response = await api.get<TryOnQuota>("/tryon/quota");
+  return response.data;
+}
+
+export interface ReportableTryOn {
+  id: string;
+  image_url: string;
+  created_at: string;
+}
+
+/** ภาพของวันนี้ที่รายงานเพื่อขอคืนโควตาได้ */
+export async function listReportableTryOns(): Promise<ReportableTryOn[]> {
+  const response = await api.get<ReportableTryOn[]>("/tryon/reportable");
   return response.data;
 }
 

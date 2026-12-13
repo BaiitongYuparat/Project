@@ -6,6 +6,7 @@ import ShopPage from "../pages/User/shop/ShopPage";
 import ProfilePage from "../pages/User/Profile";
 import BodyPage from "../pages/User/Profile/BodyPage";
 import UploadBodyImg from "../pages/User/Profile/UploadBodyImg";
+import PrivacyPage from "../pages/User/Profile/PrivacyPage";
 import RegisterPage from "../pages/User/RegisterStore/RegisterPage";
 import TryOnPage from "../pages/User/Tryon";
 import AIStylistPage from "../pages/User/AIStylist";
@@ -31,6 +32,7 @@ function AppRoutes() {
           <Route index element={<Navigate to="BodyPage" replace />} />
           <Route path="BodyPage" element={<BodyPage />} />
           <Route path="UploadBodyImg" element={<UploadBodyImg />} />
+          <Route path="Privacy" element={<PrivacyPage />} />
         </Route>
         <Route path="/my-outfit" element={<MyOutfitPage />} />
       </Route>

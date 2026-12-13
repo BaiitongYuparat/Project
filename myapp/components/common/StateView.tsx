@@ -1,5 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
+
+import { colors } from "../../constants/theme";
 import { CustomButton } from "./Button";
 
 type Props = {
@@ -10,7 +12,7 @@ type Props = {
   onAction?: () => void;
 };
 
-/** สถานะว่าง / ผิดพลาด ใช้ซ้ำได้ทุกหน้า */
+/** สถานะว่าง / ผิดพลาด โทนทอง (ตาม EmptyState ฝั่งเว็บ) ใช้ซ้ำได้ทุกหน้า */
 export default function StateView({
   icon = "sparkles-outline",
   title,
@@ -19,17 +21,23 @@ export default function StateView({
   onAction,
 }: Props) {
   return (
-    <View className="items-center justify-center rounded-3xl border border-dashed border-[#DCC3B3] bg-white px-6 py-12">
-      <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-[#F0E4D8]">
-        <Ionicons name={icon} size={26} color="#7B675A" />
+    <View className="relative items-center justify-center overflow-hidden rounded-[28px] border border-dashed border-gold/40 bg-white/70 px-6 py-14">
+      {/* วงแหวนตกแต่งมุมขวาบน */}
+      <View
+        pointerEvents="none"
+        className="absolute -right-16 -top-16 h-48 w-48 rounded-full border border-gold/15"
+      />
+
+      <View className="mb-4 h-16 w-16 items-center justify-center rounded-full border border-gold/30 bg-ivory">
+        <Ionicons name={icon} size={28} color={colors.goldDeep} />
       </View>
 
-      <Text className="text-center text-base font-bold text-[#3B2F2A]">
+      <Text className="text-center text-base font-semibold text-espresso">
         {title}
       </Text>
 
       {!!message && (
-        <Text className="mt-2 text-center text-sm leading-6 text-[#8A7B72]">
+        <Text className="mt-1.5 text-center text-sm leading-6 text-espresso/60">
           {message}
         </Text>
       )}

@@ -174,8 +174,9 @@ export default function OwnerTransferRequests() {
         <div className="space-y-5">
             <header className="flex flex-col gap-3 pb-2 text-left sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-xl font-bold text-stone-900">คำขอเปลี่ยน OWNER</h1>
-                    <p className="mt-1 text-sm text-stone-500">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-admin-600">Requests</p>
+                    <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-sand-900">คำขอเปลี่ยน OWNER</h1>
+                    <p className="mt-1 text-sm text-sand-500">
                         คำขอจากเจ้าของร้านที่ต้องการโอนความเป็น OWNER ให้บัญชีอีเมลอื่น — อนุมัติแล้วระบบจะเปลี่ยนบทบาทให้อัตโนมัติ
                     </p>
                 </div>
@@ -189,10 +190,10 @@ export default function OwnerTransferRequests() {
                             key={t.key}
                             type="button"
                             onClick={() => setTab(t.key)}
-                            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-300 ${
+                            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-300 ${
                                 tab === t.key
-                                    ? "bg-admin-600 text-white"
-                                    : "bg-white text-stone-600 ring-1 ring-inset ring-stone-200 hover:bg-stone-50"
+                                    ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                                    : "border border-line bg-white text-sand-600 hover:border-admin-400"
                             }`}
                         >
                             {t.label}
@@ -200,7 +201,7 @@ export default function OwnerTransferRequests() {
                                 <span
                                     className={`rounded-full px-1.5 text-xs font-semibold ${
                                         tab === t.key
-                                            ? "bg-white text-stone-800"
+                                            ? "bg-white text-sand-800"
                                             : "bg-amber-100 text-amber-700"
                                     }`}
                                 >
@@ -212,7 +213,7 @@ export default function OwnerTransferRequests() {
                 </div>
                 <div className="relative sm:ml-auto sm:w-72">
                     <svg
-                        className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500"
+                        className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sand-500"
                         viewBox="0 0 20 20"
                         fill="none"
                         stroke="currentColor"
@@ -227,28 +228,28 @@ export default function OwnerTransferRequests() {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="ค้นหาชื่อร้าน หรืออีเมล"
-                        className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-12 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-300"
+                        className="w-full rounded-xl border border-line bg-white py-2.5 pl-12 pr-4 text-sm text-sand-900 placeholder:text-sand-400 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
                     />
                 </div>
             </div>
 
             {/* List */}
-            <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-4 sm:px-6 md:px-8 md:py-5">
-                    <h2 className="text-base font-bold text-stone-900 sm:text-lg">รายการคำขอ</h2>
-                    <span className="text-sm text-stone-500">
+                    <h2 className="text-base font-bold text-sand-900 sm:text-lg">รายการคำขอ</h2>
+                    <span className="text-sm text-sand-500">
                         {visible.length.toLocaleString("th-TH")} รายการ
                     </span>
                 </div>
 
                 {loading && (
-                    <div className="border-t border-stone-200 px-4 py-10 text-center text-stone-400">
+                    <div className="border-t border-line px-4 py-10 text-center text-sand-400">
                         กำลังโหลด...
                     </div>
                 )}
 
                 {!loading && error && (
-                    <div className="border-t border-stone-200 px-4 py-10 text-center text-red-600">
+                    <div className="border-t border-line px-4 py-10 text-center text-red-600">
                         {error}{" "}
                         <Button variant="outline" size="sm" className="ml-2" onClick={fetchRequests}>
                             ลองใหม่
@@ -257,7 +258,7 @@ export default function OwnerTransferRequests() {
                 )}
 
                 {!loading && !error && visible.length === 0 && (
-                    <div className="border-t border-stone-200 px-4 py-10 text-center text-stone-400">
+                    <div className="border-t border-line px-4 py-10 text-center text-sand-400">
                         {requests.length === 0
                             ? "ยังไม่มีคำขอเปลี่ยน OWNER"
                             : "ไม่พบคำขอที่ตรงกับเงื่อนไข"}
@@ -267,15 +268,15 @@ export default function OwnerTransferRequests() {
                 {!loading && !error && visible.length > 0 && (
                     <>
                         {/* Mobile */}
-                        <ul className="divide-y divide-stone-100 border-t border-stone-200 md:hidden">
+                        <ul className="divide-y divide-line border-t border-line md:hidden">
                             {visible.map((request) => (
                                 <li key={request.id} className="px-4 py-4 sm:px-6">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-medium text-stone-900">
+                                            <p className="truncate text-sm font-medium text-sand-900">
                                                 {request.brand.brand_name}
                                             </p>
-                                            <p className="break-all text-xs text-stone-500">
+                                            <p className="break-all text-xs text-sand-500">
                                                 {request.current_owner_email} → {request.new_owner_email}
                                             </p>
                                         </div>
@@ -284,7 +285,7 @@ export default function OwnerTransferRequests() {
                                         </div>
                                     </div>
                                     <div className="mt-3 flex items-center justify-between">
-                                        <span className="text-xs text-stone-400">
+                                        <span className="text-xs text-sand-400">
                                             {formatDateTime(request.created_at)}
                                         </span>
                                         <Button size="sm" variant="cream-outline" onClick={() => openDetail(request)}>
@@ -298,7 +299,7 @@ export default function OwnerTransferRequests() {
                         {/* Desktop */}
                         <div className="hidden overflow-x-auto md:block">
                             <table className="w-full text-left text-sm">
-                                <thead className="border-y border-stone-200 bg-stone-50 text-xs text-stone-500">
+                                <thead className="border-y border-line bg-sand-50 text-[11px] font-semibold uppercase tracking-wider text-sand-500">
                                     <tr>
                                         <th scope="col" className="px-8 py-4 font-normal">ร้านค้า</th>
                                         <th scope="col" className="px-4 py-4 font-normal">OWNER เดิม → OWNER ใหม่</th>
@@ -310,26 +311,26 @@ export default function OwnerTransferRequests() {
                                 </thead>
                                 <tbody>
                                     {visible.map((request) => (
-                                        <tr key={request.id} className="border-b border-stone-100 hover:bg-stone-50">
+                                        <tr key={request.id} className="border-b border-line/70 hover:bg-sand-50/80">
                                             <td className="px-8 py-4">
-                                                <p className="font-medium text-stone-900">
+                                                <p className="font-medium text-sand-900">
                                                     {request.brand.brand_name}
                                                 </p>
                                             </td>
                                             <td className="max-w-xs px-4 py-4">
-                                                <p className="break-all text-stone-700">
+                                                <p className="break-all text-sand-700">
                                                     {request.current_owner_email} → {request.new_owner_email}
                                                 </p>
                                             </td>
                                             <td className="px-4 py-4">
-                                                <p className="text-stone-700">
+                                                <p className="text-sand-700">
                                                     {request.requester.name ?? "-"}
                                                 </p>
-                                                <p className="break-all text-xs text-stone-500">
+                                                <p className="break-all text-xs text-sand-500">
                                                     {request.requester.email}
                                                 </p>
                                             </td>
-                                            <td className="whitespace-nowrap px-4 py-4 text-stone-600">
+                                            <td className="whitespace-nowrap px-4 py-4 text-sand-600">
                                                 {formatDateTime(request.created_at)}
                                             </td>
                                             <td className="px-4 py-4">
@@ -365,19 +366,19 @@ export default function OwnerTransferRequests() {
                     role="dialog"
                     aria-modal="true"
                     onClick={() => !deciding && setSelected(null)}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1410]/55 backdrop-blur-sm px-4"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
                         className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
                     >
                         {/* Header */}
-                        <div className="flex items-start justify-between gap-3 border-b border-stone-200 px-6 py-4">
+                        <div className="flex items-start justify-between gap-3 border-b border-line px-6 py-4">
                             <div className="min-w-0">
-                                <h3 className="truncate text-lg font-semibold text-stone-900">
+                                <h3 className="truncate text-lg font-semibold text-sand-900">
                                     {selected.brand.brand_name}
                                 </h3>
-                                <p className="mt-0.5 text-sm text-stone-500">
+                                <p className="mt-0.5 text-sm text-sand-500">
                                     คำขอเปลี่ยน OWNER
                                 </p>
                             </div>
@@ -386,7 +387,7 @@ export default function OwnerTransferRequests() {
                                 onClick={() => setSelected(null)}
                                 disabled={deciding}
                                 aria-label="ปิดหน้าต่าง"
-                                className="rounded-lg p-1.5 text-2xl text-stone-500 hover:bg-stone-100 disabled:opacity-40"
+                                className="rounded-lg p-1.5 text-2xl text-sand-500 hover:bg-sand-100 disabled:opacity-40"
                             >
                                 <IonIcon icon={closeOutline} />
                             </button>
@@ -398,25 +399,25 @@ export default function OwnerTransferRequests() {
                                 <StatusBadge status={selected.status} />
                             </div>
 
-                            <div className="mt-3 grid gap-1 text-sm text-stone-500">
+                            <div className="mt-3 grid gap-1 text-sm text-sand-500">
                                 <p>
-                                    ยื่นเมื่อ: <span className="text-stone-700">{formatDateTime(selected.created_at)}</span>
+                                    ยื่นเมื่อ: <span className="text-sand-700">{formatDateTime(selected.created_at)}</span>
                                 </p>
                                 {selected.decided_at && (
                                     <p>
                                         พิจารณาเมื่อ:{" "}
-                                        <span className="text-stone-700">
+                                        <span className="text-sand-700">
                                             {formatDateTime(selected.decided_at)}
                                         </span>
                                     </p>
                                 )}
                             </div>
 
-                            <div className="mt-4 rounded-xl bg-stone-50 p-4 ring-1 ring-stone-200">
-                                <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">
+                            <div className="mt-4 rounded-xl bg-sand-50 p-4 ring-1 ring-sand-200">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-sand-400">
                                     รายละเอียดการโอน
                                 </p>
-                                <div className="mt-2 space-y-1 text-sm text-stone-700">
+                                <div className="mt-2 space-y-1 text-sm text-sand-700">
                                     <p>
                                         OWNER เดิม:{" "}
                                         <span className="font-medium">{selected.current_owner_email}</span>
@@ -425,16 +426,16 @@ export default function OwnerTransferRequests() {
                                         OWNER ใหม่:{" "}
                                         <span className="font-medium">{selected.new_owner_email}</span>
                                     </p>
-                                    <p className="text-xs text-stone-500">
+                                    <p className="text-xs text-sand-500">
                                         เมื่ออนุมัติ OWNER เดิมจะถูกเปลี่ยนบทบาทเป็น ADMIN โดยอัตโนมัติ
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="mt-3 grid gap-1 text-sm text-stone-500">
+                            <div className="mt-3 grid gap-1 text-sm text-sand-500">
                                 <p>
                                     ผู้ยื่น:{" "}
-                                    <span className="text-stone-700">
+                                    <span className="text-sand-700">
                                         {selected.requester.name ?? "-"} · {selected.requester.email}
                                     </span>
                                 </p>
@@ -449,7 +450,7 @@ export default function OwnerTransferRequests() {
 
                         {/* Footer actions */}
                         {selected.status === "PENDING" && (
-                            <div className="flex flex-col gap-2 border-t border-stone-200 px-6 py-4 sm:flex-row">
+                            <div className="flex flex-col gap-2 border-t border-line px-6 py-4 sm:flex-row">
                                 <Button
                                     variant="cream-outline"
                                     className="flex-1"

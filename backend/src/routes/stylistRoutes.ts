@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { getStylistLooksController } from "../controllers/stylist";
+import { getStylistLooksController, getStylistProductsController } from "../controllers/stylist";
+import { requireConsent } from "../middlewares/requireConsent";
 
 const router = Router();
 
@@ -24,6 +25,8 @@ const stylistRateLimit = (req: Request, res: Response, next: NextFunction) => {
   return next();
 };
 
-router.post("/looks", stylistRateLimit, getStylistLooksController);
+router.post("/looks", requireConsent("body_data"), stylistRateLimit, getStylistLooksController);
+// ไม่เรียก AI — ไม่ต้องจำกัดจำนวนครั้ง
+router.get("/products", getStylistProductsController);
 
 export default router;

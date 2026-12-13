@@ -13,13 +13,13 @@ export default function Chip({ label, active = false, onPress }: Props) {
       onPress={onPress}
       className={`rounded-full border px-4 py-2 active:opacity-80 ${
         active
-          ? "border-[#3B2F2A] bg-[#3B2F2A]"
-          : "border-[#DCC3B3] bg-white"
+          ? "border-espresso bg-espresso"
+          : "border-espresso/10 bg-white"
       }`}
     >
       <Text
         className={`text-sm ${
-          active ? "font-semibold text-white" : "text-[#3B2F2A]"
+          active ? "font-semibold text-gold-light" : "text-espresso/80"
         }`}
       >
         {label}

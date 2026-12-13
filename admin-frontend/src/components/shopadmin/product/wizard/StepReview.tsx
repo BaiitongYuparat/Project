@@ -27,7 +27,7 @@ function ReviewSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[#E9DFC9] bg-white p-5">
+    <section className="rounded-2xl border border-line bg-white shadow-card p-5">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-[#332F29]">{title}</h3>
 

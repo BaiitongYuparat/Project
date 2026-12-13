@@ -8,6 +8,8 @@ import {
   expandOutline,
 } from "ionicons/icons";
 
+import FormCard from "../../../components/FormCard";
+
 // สรุปจากเงื่อนไขตรวจรูปใน backend/src/services/bodyImageValidationService.ts
 const RULES = [
   {
@@ -34,22 +36,15 @@ const RULES = [
 
 export default function BodyPhotoHints() {
   return (
-    <div className="rounded-xl border border-orange-800/30 p-4">
-      <div className="mb-3 flex items-center gap-2">
-        <IonIcon icon={cameraOutline} className="text-lg text-secondary" />
-        <h3 className="font-semibold">วิธีถ่ายรูปให้ผ่านการตรวจสอบ</h3>
-      </div>
-      <ul className="grid gap-2 sm:grid-cols-2">
+    <FormCard icon={cameraOutline} title="วิธีถ่ายรูปให้ผ่านการตรวจสอบ" desc="AI จะตรวจรูปทุกมุมก่อนบันทึก">
+      <ul className="grid gap-3 rounded-2xl bg-[#FBF7EF] p-4 sm:grid-cols-2 xl:grid-cols-5">
         {RULES.map((rule) => (
-          <li key={rule.text} className="flex items-start gap-2">
-            <IonIcon
-              icon={rule.icon}
-              className="mt-0.5 shrink-0 text-base text-secondary/80"
-            />
-            <span className="text-sm text-secondary/80">{rule.text}</span>
+          <li key={rule.text} className="flex items-start gap-3">
+            <IonIcon icon={rule.icon} className="mt-0.5 shrink-0 text-base text-[#A8854A]" />
+            <span className="text-[13px] leading-5 text-[#6B5A4E]">{rule.text}</span>
           </li>
         ))}
       </ul>
-    </div>
+    </FormCard>
   );
 }

@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch } from "react-redux";
 
 import { useAuth } from "../../components/auth/AuthProvider";
+import { cardShadow, colors, heroShadow } from "../../constants/theme";
 import StateView from "../../components/common/StateView";
 import ColorSwatches from "../../components/product/ColorSwatches";
 import ProductGallery from "../../components/product/ProductGallery";
@@ -143,15 +144,15 @@ export default function ProductDetailScreen() {
   const galleryWidth = width - 32 - 24;
 
   return (
-    <View className="flex-1 bg-[#FAF5EF]">
+    <View className="flex-1 bg-cream">
       {/* Top bar */}
       <View
-        className="flex-row items-center justify-between border-b border-[#EADCCF] bg-[#FAF5EF] px-4 pb-3"
+        className="flex-row items-center justify-between border-b border-espresso/[0.07] bg-cream px-4 pb-3"
         style={{ paddingTop: insets.top + 8 }}
       >
         <Pressable
           onPress={goBack}
-          className="flex-row items-center rounded-full border border-[#DCC3B3] bg-white px-4 py-2 active:bg-[#F4EAE0]"
+          className="flex-row items-center rounded-full border border-espresso/10 bg-white px-4 py-2 active:bg-ivory"
         >
           <Ionicons name="arrow-back" size={16} color="#49352D" />
           <Text className="ml-1.5 text-sm font-medium text-[#49352D]">
@@ -176,7 +177,7 @@ export default function ProductDetailScreen() {
         }}
       >
         {/* Gallery */}
-        <View className="rounded-3xl border border-[#DCC3B3] bg-white p-3">
+        <View className="rounded-[28px] border border-espresso/[0.07] bg-white p-3" style={cardShadow}>
           <ProductGallery
             key={selectedColorId ?? "all"}
             images={galleryImages}
@@ -186,21 +187,21 @@ export default function ProductDetailScreen() {
         </View>
 
         {/* ข้อมูลหลัก */}
-        <View className="gap-5 rounded-3xl border border-[#DCC3B3] bg-white p-5">
+        <View className="gap-5 rounded-[28px] border border-espresso/[0.07] bg-white p-5" style={cardShadow}>
           <View>
             <View className="flex-row flex-wrap items-center gap-2">
-              <View className="rounded-full border border-[#DCC3B3] bg-[#FAF5EF] px-3 py-1">
-                <Text className="text-xs font-medium text-[#503C32]">
+              <View className="rounded-full border border-gold/30 bg-ivory px-3 py-1">
+                <Text className="text-xs font-medium text-gold-ink">
                   {categoryLabel(product.category)}
                 </Text>
               </View>
-              <View className="rounded-full border border-[#DCC3B3] bg-[#FAF5EF] px-3 py-1">
-                <Text className="text-xs font-medium text-[#503C32]">
+              <View className="rounded-full border border-gold/30 bg-ivory px-3 py-1">
+                <Text className="text-xs font-medium text-gold-ink">
                   {genderLabel(product.gender)}
                 </Text>
               </View>
               {product.brand?.brand_name ? (
-                <Text className="ml-auto text-xs font-medium text-[#947D6D]">
+                <Text className="ml-auto text-xs font-medium text-gold-deep">
                   โดย {product.brand.brand_name}
                 </Text>
               ) : null}
@@ -211,19 +212,23 @@ export default function ProductDetailScreen() {
             </Text>
           </View>
 
-          <View className="flex-row items-center justify-between rounded-2xl border border-[#EFE3D6] bg-[#FAF5EF] px-5 py-4">
+          <View className="flex-row items-center justify-between overflow-hidden rounded-2xl bg-espresso px-5 py-4">
+            <View
+              pointerEvents="none"
+              className="absolute -right-10 -top-10 h-32 w-32 rounded-full border border-gold/20"
+            />
             <View>
-              <Text className="text-[11px] font-medium uppercase tracking-wider text-[#947D6D]">
+              <Text className="text-[11px] font-medium uppercase tracking-[3px] text-gold">
                 ราคาสินค้า
               </Text>
-              <Text className="mt-0.5 text-3xl font-bold text-[#3E2C25]">
+              <Text className="mt-0.5 text-3xl font-semibold text-gold-light">
                 {formatPrice(product.price)}
               </Text>
             </View>
 
             {colorCount > 0 && (
-              <View className="rounded-full border border-[#EADCCF] bg-white px-3 py-1">
-                <Text className="text-xs font-medium text-[#6B5446]">
+              <View className="rounded-full border border-[#F7F1E6]/15 bg-white/5 px-3 py-1">
+                <Text className="text-xs font-medium text-[#F7F1E6]/80">
                   มีให้เลือก {colorCount} สี
                 </Text>
               </View>
@@ -243,7 +248,7 @@ export default function ProductDetailScreen() {
             <SectionTitle subtitle="รายละเอียดเนื้อผ้า การตัดเย็บ และคำแนะนำเพิ่มเติม">
               คำอธิบายสินค้า
             </SectionTitle>
-            <View className="rounded-3xl border border-[#DCC3B3] bg-white p-5">
+            <View className="rounded-[28px] border border-espresso/[0.07] bg-white p-5" style={cardShadow}>
               <Text className="text-[15px] leading-7 text-[#49352D]">
                 {product.description}
               </Text>
@@ -255,7 +260,7 @@ export default function ProductDetailScreen() {
         {specs.length > 0 && (
           <View>
             <SectionTitle>ข้อมูลเพิ่มเติม</SectionTitle>
-            <View className="rounded-3xl border border-[#DCC3B3] bg-white px-5">
+            <View className="rounded-[28px] border border-espresso/[0.07] bg-white px-5" style={cardShadow}>
               {specs.map((row, i) => (
                 <View
                   key={row.label}
@@ -294,7 +299,7 @@ export default function ProductDetailScreen() {
 
       {/* แถบราคา + ปุ่มลองใส่ ติดด้านล่าง */}
       <View
-        className="absolute inset-x-0 bottom-0 flex-row items-center justify-between border-t border-[#EADCCF] bg-white px-5 pt-3"
+        className="absolute inset-x-0 bottom-0 flex-row items-center justify-between border-t border-espresso/[0.07] bg-white px-5 pt-3"
         style={{ paddingBottom: Math.max(insets.bottom, 14) }}
       >
         <View className="mr-4 flex-1">
@@ -308,10 +313,11 @@ export default function ProductDetailScreen() {
 
         <Pressable
           onPress={handleTryOn}
-          className="flex-row items-center rounded-full bg-[#3E2C25] px-6 py-3.5 active:opacity-85"
+          className="flex-row items-center rounded-full bg-espresso px-6 py-3.5 active:opacity-85"
+          style={heroShadow}
         >
-          <Ionicons name="shirt-outline" size={18} color="#FFFFFF" />
-          <Text className="ml-2 text-sm font-semibold text-white">
+          <Ionicons name="sparkles" size={16} color={colors.goldLight} />
+          <Text className="ml-2 text-sm font-semibold text-[#F7F1E6]">
             ลองใส่ชุดนี้
           </Text>
         </Pressable>

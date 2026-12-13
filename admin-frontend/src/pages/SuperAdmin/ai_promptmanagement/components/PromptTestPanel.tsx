@@ -16,7 +16,7 @@ type PromptTestPanelProps = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition-colors placeholder:text-stone-400 focus:border-admin-400 focus:ring-2 focus:ring-stone-300";
+  "w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-sand-900 outline-none transition-colors placeholder:text-sand-400 focus:border-admin-400 focus:border-admin-300 focus:ring-2 focus:ring-admin-200";
 
 export default function PromptTestPanel({
   promptId,
@@ -83,7 +83,7 @@ export default function PromptTestPanel({
       </div>
 
       {draft.variables.length === 0 ? (
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-sand-500">
           prompt นี้ไม่มีตัวแปร — กดปุ่มด้านล่างเพื่อทดสอบได้เลย
         </p>
       ) : (
@@ -92,10 +92,10 @@ export default function PromptTestPanel({
             <div key={variable.name}>
               <label
                 htmlFor={`test-var-${variable.name}`}
-                className="mb-1 block text-left text-sm font-medium text-stone-700"
+                className="mb-1 block text-left text-sm font-medium text-sand-700"
               >
                 {variable.label}{" "}
-                <span className="font-mono text-xs text-stone-400">
+                <span className="font-mono text-xs text-sand-400">
                   {`{{${variable.name}}}`}
                 </span>
                 {variable.required && (
@@ -117,7 +117,7 @@ export default function PromptTestPanel({
                       return next;
                     });
                   }}
-                  className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-stone-700 hover:file:bg-stone-200"
+                  className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-sand-600 file:mr-3 file:rounded-lg file:border-0 file:bg-sand-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-sand-700 hover:file:bg-sand-200"
                 />
               ) : getTestSelectOptions(variable.name, variable.example) ? (
                 <select
@@ -163,7 +163,7 @@ export default function PromptTestPanel({
               )}
 
               {variable.description && (
-                <p className="mt-1 text-xs text-stone-400">
+                <p className="mt-1 text-xs text-sand-400">
                   {variable.description}
                 </p>
               )}
@@ -172,8 +172,8 @@ export default function PromptTestPanel({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-stone-100 pt-3">
-        <p className="text-xs text-stone-400">
+      <div className="flex items-center justify-between gap-3 border-t border-line/70 pt-3">
+        <p className="text-xs text-sand-400">
           ใช้ draft ปัจจุบันในฟอร์ม (ยังไม่ต้องบันทึก)
         </p>
         <Button
@@ -199,11 +199,11 @@ export default function PromptTestPanel({
       )}
 
       {result && (
-        <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500">
+        <div className="space-y-3 rounded-xl border border-line bg-sand-50 p-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-sand-500">
             <span>
               ใช้เวลา{" "}
-              <span className="font-semibold text-stone-700">
+              <span className="font-semibold text-sand-700">
                 {result.latency_ms.toLocaleString("th-TH")} ms
               </span>
             </span>
@@ -225,20 +225,20 @@ export default function PromptTestPanel({
 
           {result.parsed !== null && (
             <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-stone-400">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-sand-400">
                 ผลลัพธ์ (JSON ที่ parse แล้ว)
               </p>
-              <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-white p-3 font-mono text-xs text-stone-800 ring-1 ring-inset ring-stone-200">
+              <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-white p-3 font-mono text-xs text-sand-800 ring-1 ring-inset ring-sand-200">
                 {JSON.stringify(result.parsed, null, 2)}
               </pre>
             </div>
           )}
 
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-stone-400">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-sand-400">
               คำตอบดิบจาก AI
             </p>
-            <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-900 p-3 font-mono text-xs text-stone-100">
+            <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-sand-900 p-3 font-mono text-xs text-sand-100">
               {result.raw || "(ว่าง)"}
             </pre>
           </div>

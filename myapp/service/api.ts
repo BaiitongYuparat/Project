@@ -1,5 +1,6 @@
 import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { requestConsent } from "./consentGate";
 import { store } from "../store/store";
 import { logout } from "../store/userSlice";
 import { openLogin, openSuspended } from "../store/uiSlice";
@@ -44,6 +45,12 @@ api.interceptors.response.use(
       await AsyncStorage.removeItem("token").catch(() => undefined);
       store.dispatch(logout());
       store.dispatch(openLogin());
+    }
+
+    // ยังไม่ได้ยินยอมให้ใช้ข้อมูล → เปิด popup ให้ยินยอมก่อน แล้วทำคำขอเดิมต่อให้เลย
+    const data = error?.response?.data;
+    if (status === 403 && data?.code === "CONSENT_REQUIRED" && error.config) {
+      if (await requestConsent(data.consent_type)) return api.request(error.config);
     }
 
     return Promise.reject(error);

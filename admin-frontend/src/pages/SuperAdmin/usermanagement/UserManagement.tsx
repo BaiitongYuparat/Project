@@ -2,55 +2,67 @@ import { useEffect, useMemo, useState } from "react";
 import { getUsers, deleteUser, updateUserStatus } from "../../../services/userService";
 import type { User } from "../../../types/user";
 import Button from "../../../components/Button";
+import TryOnQuotaModal from "./TryOnQuotaModal";
+import { getTryOnRateLimit } from "../../../services/SuperAdmin/tryonConfigService";
 
 const formatNumber = (n: number) => n.toLocaleString("th-TH");
 
 type GenderKey = "male" | "female" | "other";
 
-const GENDER_LABEL: Record<GenderKey, { label: string; className: string }> = {
-    male: { label: "ชาย", className: "bg-sky-50 text-sky-700 ring-sky-200" },
-    female: { label: "หญิง", className: "bg-pink-50 text-pink-700 ring-pink-200" },
-    other: { label: "-", className: "bg-stone-100 text-stone-600 ring-stone-200" },
+// ป้ายทุกอันในหน้านี้ใช้รูปทรงเดียวกัน (Pill) ต่างกันแค่โทนสี — ให้ดูเป็นชุดเดียวกับธีมทอง/น้ำตาล
+type Tone = "rose" | "sky" | "sand" | "gold" | "emerald" | "red" | "amber" | "violet";
+
+const TONE: Record<Tone, { pill: string }> = {
+    rose: { pill: "bg-rose-50 text-rose-700 ring-rose-200/70" },
+    sky: { pill: "bg-sky-50 text-sky-700 ring-sky-200/70" },
+    sand: { pill: "bg-sand-50 text-sand-700 ring-sand-200" },
+    gold: { pill: "bg-admin-50 text-admin-800 ring-admin-200" },
+    emerald: { pill: "bg-emerald-50 text-emerald-700 ring-emerald-200/70" },
+    red: { pill: "bg-red-50 text-red-700 ring-red-200/70" },
+    amber: { pill: "bg-amber-50 text-amber-800 ring-amber-200/70" },
+    violet: { pill: "bg-violet-50 text-violet-700 ring-violet-200/70" },
 };
 
-const USER_ROLE_LABEL: Record<"USER", { label: string; className: string }> = {
-    USER: { label: "ผู้ใช้", className: "bg-stone-100 text-stone-600 ring-stone-200" },
-};
+function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+    const t = TONE[tone];
+    return (
+        <span
+            className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-none ring-1 ring-inset ${t.pill}`}
+        >
+            {children}
+        </span>
+    );
+}
 
+const GENDER_LABEL: Record<GenderKey, { label: string; tone: Tone }> = {
+    male: { label: "ชาย", tone: "sky" },
+    female: { label: "หญิง", tone: "rose" },
+    other: { label: "-", tone: "sand" },
+};
 
 function GenderBadge({ gender }: { gender?: string | null }) {
     const g = (gender ?? "").toLowerCase();
     const key: GenderKey = g === "male" || g === "female" ? g : "other";
     const s = GENDER_LABEL[key];
-    return (
-        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${s.className}`}>
-            {key === "other" ? gender || s.label : s.label}
-        </span>
-    );
+    return <Pill tone={s.tone}>{key === "other" ? gender || s.label : s.label}</Pill>;
 }
 
 function RoleBadge() {
     // ตาราง User เหลือเฉพาะ shopper — บัญชีผู้ดูแลอยู่ตาราง Admin (แยกตาราง/หน้า login)
-    const s = USER_ROLE_LABEL.USER;
-    return (
-        <span className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${s.className}`}>
-            {s.label}
-        </span>
-    );
+    return <Pill tone="sand">ผู้ใช้</Pill>;
 }
 
 function StatusBadge({ status }: { status?: string | null }) {
     const suspended = status === "suspended";
-    return (
-        <span
-            className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${suspended
-                ? "bg-red-50 text-red-700 ring-red-200"
-                : "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                }`}
-        >
-            {suspended ? "ถูกระงับ" : "ใช้งานปกติ"}
-        </span>
-    );
+    return <Pill tone={suspended ? "red" : "emerald"}>{suspended ? "ถูกระงับ" : "ใช้งานปกติ"}</Pill>;
+}
+
+// สรุปโควตา gen รูปของบัญชี: Unlimited / กำหนดเอง / ค่ากลาง
+function QuotaBadge({ user, defaultLimit }: { user: User; defaultLimit: number | null }) {
+    if (user.tryon_unlimited) return <Pill tone="violet">Unlimited</Pill>;
+    if (user.daily_limit_override != null)
+        return <Pill tone="amber">{user.daily_limit_override}/วัน (กำหนดเอง)</Pill>;
+    return <Pill tone="gold">{defaultLimit !== null ? `${defaultLimit}/วัน (ค่ากลาง)` : "ค่ากลาง"}</Pill>;
 }
 
 //จำนวนหน้าที่กำหนดให้แสดง
@@ -62,6 +74,8 @@ export default function UserManagement() {
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState("");
     const [genderFilter, setGenderFilter] = useState<"ALL" | GenderKey>("ALL");
+    const [quotaUser, setQuotaUser] = useState<User | null>(null);
+    const [defaultLimit, setDefaultLimit] = useState<number | null>(null);
 
 
     const [page, setPage] = useState(1);
@@ -84,6 +98,10 @@ export default function UserManagement() {
 
     useEffect(() => {
         fetchUsers();
+        // ค่ากลางไว้แสดงในป้ายโควตา — โหลดไม่ได้ก็ยังใช้หน้านี้ได้
+        getTryOnRateLimit()
+            .then((c) => setDefaultLimit(c.daily_limit))
+            .catch(() => setDefaultLimit(null));
     }, []);
 
     useEffect(() => {
@@ -157,14 +175,17 @@ export default function UserManagement() {
     return (
         <div className="space-y-5">
             <header className="flex flex-col gap-3 pb-2 text-left sm:flex-row sm:items-center sm:justify-between">
-                <h1 className="text-xl font-bold text-stone-900 ">User Management</h1>
+                <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-admin-600">Users</p>
+                    <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-sand-900">User Management</h1>
+                </div>
             </header>
 
 
             <div className="flex flex-col gap-3 sm:flex-row">
                 <div className="relative flex-1">
                     <svg
-                        className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500"
+                        className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sand-500"
                         viewBox="0 0 20 20"
                         fill="none"
                         stroke="currentColor"
@@ -179,14 +200,14 @@ export default function UserManagement() {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="ค้นหาชื่อ หรืออีเมลผู้ใช้"
-                        className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-12 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-300"
+                        className="w-full rounded-xl border border-line bg-white py-2.5 pl-12 pr-4 text-sm text-sand-900 placeholder:text-sand-400 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
                     />
                 </div>
                 <select
                     value={genderFilter}
                     onChange={(e) => setGenderFilter(e.target.value as "ALL" | GenderKey)}
                     aria-label="กรองตามเพศ"
-                    className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-300 sm:w-44"
+                    className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-sand-900 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200 sm:w-44"
                 >
                     <option value="ALL">เพศ: ทั้งหมด</option>
                     <option value="male">ชาย</option>
@@ -196,20 +217,20 @@ export default function UserManagement() {
 
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-4 sm:px-6 md:px-8 md:py-5">
-                    <h2 className="text-base font-bold text-stone-900 sm:text-lg">รายชื่อผู้ใช้</h2>
-                    <span className="text-sm text-stone-500">{formatNumber(visible.length)} คน</span>
+                    <h2 className="text-base font-bold text-sand-900 sm:text-lg">รายชื่อผู้ใช้</h2>
+                    <span className="text-sm text-sand-500">{formatNumber(visible.length)} คน</span>
                 </div>
 
                 {loading && (
-                    <div className="border-t border-stone-200 px-4 py-10 text-center text-stone-400">
+                    <div className="border-t border-line px-4 py-10 text-center text-sand-400">
                         กำลังโหลด...
                     </div>
                 )}
 
                 {!loading && error && (
-                    <div className="border-t border-stone-200 px-4 py-10 text-center text-red-600">
+                    <div className="border-t border-line px-4 py-10 text-center text-red-600">
                         {error}{" "}
                         <Button variant="outline" size="sm" className="ml-2" onClick={fetchUsers}>
                             ลองใหม่
@@ -218,7 +239,7 @@ export default function UserManagement() {
                 )}
 
                 {!loading && !error && visible.length === 0 && (
-                    <div className="border-t border-stone-200 px-4 py-10 text-center text-stone-400">
+                    <div className="border-t border-line px-4 py-10 text-center text-sand-400">
                         {users.length === 0 ? "ยังไม่มีผู้ใช้" : "ไม่พบผู้ใช้ที่ตรงกับเงื่อนไข"}
                     </div>
                 )}
@@ -226,13 +247,13 @@ export default function UserManagement() {
                 {!loading && !error && visible.length > 0 && (
                     <>
                         {/* Mobile */}
-                        <ul className="divide-y divide-stone-100 border-t border-stone-200 md:hidden">
+                        <ul className="divide-y divide-line border-t border-line md:hidden">
                             {paged.map((user) => (
                                 <li key={user.id} className="px-4 py-4 sm:px-6">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="truncate text-sm font-medium text-stone-900">{user.name}</p>
-                                            <p className="break-all text-xs text-stone-500">{user.email ?? "-"}</p>
+                                            <p className="truncate text-sm font-medium text-sand-900">{user.name}</p>
+                                            <p className="break-all text-xs text-sand-500">{user.email ?? "-"}</p>
                                         </div>
                                         <div className="flex shrink-0 flex-col items-end gap-1">
                                             <GenderBadge gender={user.gender} />
@@ -242,7 +263,11 @@ export default function UserManagement() {
                                     </div>
                                     <div className="mt-3 flex items-center gap-2">
                                         <StatusBadge status={user.status} />
+                                        <QuotaBadge user={user} defaultLimit={defaultLimit} />
                                         <div className="ml-auto flex gap-2">
+                                            <Button size="sm" variant="outline" onClick={() => setQuotaUser(user)}>
+                                                โควตา
+                                            </Button>
                                             <Button
                                                 size="sm"
                                                 variant="warning"
@@ -269,20 +294,22 @@ export default function UserManagement() {
                         {/* Desktop */}
                         <div className="hidden overflow-x-auto md:block">
                             <table className="w-full text-left text-sm">
-                                <thead className="border-y border-stone-200 bg-stone-50 text-xs text-stone-500">
+                                <thead className="border-y border-line bg-sand-50 text-[11px] font-semibold uppercase tracking-wider text-sand-500">
                                     <tr>
                                         <th scope="col" className="px-8 py-4 font-normal">ผู้ใช้</th>
                                         <th scope="col" className="px-4 py-4 font-normal">อีเมล</th>
                                         <th scope="col" className="px-4 py-4 font-normal">เพศ</th>
                                         <th scope="col" className="px-4 py-4 font-normal">บทบาท</th>
+                                        <th scope="col" className="px-4 py-4 font-normal">สถานะ</th>
+                                        <th scope="col" className="px-4 py-4 font-normal">โควตา gen รูป</th>
                                         <th scope="col" className="px-8 py-4" />
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {paged.map((user) => (
-                                        <tr key={user.id} className="border-b border-stone-100 hover:bg-stone-50">
-                                            <td className="px-8 py-4 font-medium text-stone-900">{user.name}</td>
-                                            <td className="break-all px-4 py-4 text-stone-600">{user.email ?? "-"}</td>
+                                        <tr key={user.id} className="border-b border-line/70 hover:bg-sand-50/80">
+                                            <td className="px-8 py-4 font-medium text-sand-900">{user.name}</td>
+                                            <td className="break-all px-4 py-4 text-sand-600">{user.email ?? "-"}</td>
                                             <td className="px-4 py-4">
                                                 <GenderBadge gender={user.gender} />
                                             </td>
@@ -292,8 +319,14 @@ export default function UserManagement() {
                                             <td className="px-4 py-4">
                                                 <StatusBadge status={user.status} />
                                             </td>
+                                            <td className="px-4 py-4">
+                                                <QuotaBadge user={user} defaultLimit={defaultLimit} />
+                                            </td>
                                             <td className="px-8 py-4">
                                                 <div className="flex justify-end gap-2">
+                                                    <Button size="sm" variant="outline" onClick={() => setQuotaUser(user)}>
+                                                        โควตา
+                                                    </Button>
                                                     <Button
                                                         size="sm"
                                                         variant="warning"
@@ -318,18 +351,18 @@ export default function UserManagement() {
                             </table>
                         </div>
 
-                        <div className="flex flex-col gap-3 border-t border-stone-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8">
-                            <p className="text-sm text-stone-500">
+                        <div className="flex flex-col gap-3 border-t border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8">
+                            <p className="text-sm text-sand-500">
                                 แสดง {formatNumber(from)}–{formatNumber(to)} จาก {formatNumber(visible.length)} ผู้ใช้
                             </p>
 
                             <div className="flex items-center gap-2">
-                                <span className="text-sm text-stone-500">แถวต่อหน้า</span>
+                                <span className="text-sm text-sand-500">แถวต่อหน้า</span>
                                 <select
                                     value={pageSize}
                                     onChange={(e) => setPageSize(Number(e.target.value))}
                                     aria-label="แถวต่อหน้า"
-                                    className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-300"
+                                    className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
                                 >
                                     {PAGE_SIZE_OPTIONS.map((n) => (
                                         <option key={n} value={n}>{n}</option>
@@ -341,7 +374,7 @@ export default function UserManagement() {
                                     onClick={() => setPage(currentPage - 1)}
                                     disabled={currentPage <= 1}
                                     aria-label="หน้าก่อนหน้า"
-                                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                         <path d="M12.5 4.5L7 10l5.5 5.5" />
@@ -357,7 +390,7 @@ export default function UserManagement() {
                                     onClick={() => setPage(currentPage + 1)}
                                     disabled={currentPage >= totalPages}
                                     aria-label="หน้าถัดไป"
-                                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                         <path d="M7.5 4.5L13 10l-5.5 5.5" />
@@ -369,6 +402,17 @@ export default function UserManagement() {
                 )}
             </div>
 
+            {quotaUser && (
+                <TryOnQuotaModal
+                    user={quotaUser}
+                    defaultLimit={defaultLimit}
+                    onClose={() => setQuotaUser(null)}
+                    onSaved={(updated) => {
+                        setUsers((prev) => prev.map((u) => (u.id === updated.id ? { ...u, ...updated } : u)));
+                        setQuotaUser(null);
+                    }}
+                />
+            )}
         </div>
     );
 }

@@ -7,7 +7,19 @@ export type TryOnConfig = {
   provider: ProviderName; // ตัวหลัก (ค่าเริ่มต้น bfl = vto-v2)
   fallbacks: ProviderName[]; // ตัวสำรองตามลำดับ (ค่าเริ่มต้น fal vto v1 แล้ว fal flux-2/edit)
   prompt_template: string; // ใช้ {garments} แทนคำบรรยายชิ้นเสื้อผ้า
+  // Rate limit ต่อบัญชี (super admin ปรับได้ที่หน้า System)
+  limit_enabled: boolean; // false = ปิดการจำกัดโควตารายวันทุกคน
+  daily_limit: number; // จำนวนรูปที่ gen ได้ต่อบัญชีต่อวัน (ค่าเริ่มต้น 3)
+  max_pending: number; // งานที่ประมวลผลพร้อมกันได้ต่อบัญชี
 };
+
+export const MAX_DAILY_LIMIT = 1000;
+export const MAX_PENDING_LIMIT = 20;
+const DEFAULT_DAILY_LIMIT = 3;
+const DEFAULT_MAX_PENDING = 2;
+
+const asInt = (v: unknown, min: number, max: number): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? v : null;
 
 const DEFAULT_PROMPT =
   "The person of image 1, maintaining exactly their face and pose, wearing the {garments} of image 2.";
@@ -44,6 +56,10 @@ export const getTryOnConfig = async (): Promise<TryOnConfig> => {
       typeof stored.prompt_template === "string" && stored.prompt_template.includes("{garments}")
         ? stored.prompt_template
         : DEFAULT_PROMPT,
+    limit_enabled: typeof stored.limit_enabled === "boolean" ? stored.limit_enabled : true,
+    daily_limit:
+      asInt(stored.daily_limit, 0, MAX_DAILY_LIMIT) ?? asInt(Number(process.env.TRYON_DAILY_LIMIT), 0, MAX_DAILY_LIMIT) ?? DEFAULT_DAILY_LIMIT,
+    max_pending: asInt(stored.max_pending, 1, MAX_PENDING_LIMIT) ?? DEFAULT_MAX_PENDING,
   };
 };
 
@@ -59,6 +75,9 @@ export const saveTryOnConfig = async (
       typeof input.prompt_template === "string" && input.prompt_template.includes("{garments}")
         ? input.prompt_template
         : current.prompt_template,
+    limit_enabled: typeof input.limit_enabled === "boolean" ? input.limit_enabled : current.limit_enabled,
+    daily_limit: asInt(input.daily_limit, 0, MAX_DAILY_LIMIT) ?? current.daily_limit,
+    max_pending: asInt(input.max_pending, 1, MAX_PENDING_LIMIT) ?? current.max_pending,
   };
   await prisma.aiConfig.upsert({
     where: { key: CONFIG_KEY },

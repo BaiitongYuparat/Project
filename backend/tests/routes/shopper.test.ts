@@ -1,5 +1,5 @@
 // endpoint ฝั่ง shopper: /user, /body, /favorites, /userconsent, /body-type, /clothings, /appeals
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import app from "../../src/app";
 import { ai } from "../../lib/gemini";
@@ -62,7 +62,6 @@ describe("/user", () => {
     const headers = asShopper();
     db.image.findMany.mockResolvedValue([{ s3: "temp/user-1/a.png" }] as any);
     db.clothing.findMany.mockResolvedValue([{ image_url: "https://s3.test/clothings/user-1/b.png" }] as any);
-    db.aiReport.findMany.mockResolvedValue([] as any);
     db.tryOnLog.findMany.mockResolvedValue([{ result_s3_key: "tryon/c.png" }] as any);
 
     const res = await request(app).delete("/user").set(headers);
@@ -215,9 +214,58 @@ describe("/userconsent", () => {
     expect(revoke.update.revoked_at).toBeInstanceOf(Date);
   });
 
-  it("POST ไม่ส่ง consents → 500 (ไม่ได้ validate input)", async () => {
-    const res = await request(app).post("/userconsent").set(asShopper()).send({});
-    expect(res.status).toBe(500);
+  it.each([
+    ["ไม่ส่ง consents", {}],
+    ["รายการว่าง", { consents: [] }],
+    ["type ไม่รู้จัก", { consents: [{ type: "other", granted: true }] }],
+    ["granted ไม่ใช่ boolean", { consents: [{ type: "body_data", granted: "false" }] }],
+  ])("POST %s → 400 ไม่บันทึก", async (_name, body) => {
+    const res = await request(app).post("/userconsent").set(asShopper()).send(body);
+    expect(res.status).toBe(400);
+    expect(db.userConsent.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("ต้องยินยอมก่อนใช้งาน", () => {
+  it.each([
+    ["post", "/body", "body_data"],
+    ["put", "/body", "body_data"],
+    ["post", "/body-type/analyze", "body_data"],
+    ["post", "/stylist/looks", "body_data"],
+    ["post", "/images/verify/front", "photo_analysis"],
+    ["post", "/images/body", "photo_analysis"],
+  ])("%s %s ยังไม่เคยยินยอม/ถอนแล้ว → 403 CONSENT_REQUIRED", async (method, path, type) => {
+    const headers = asShopper();
+    for (const row of [null, { granted: false }]) {
+      db.userConsent.findUnique.mockResolvedValue(row as any);
+      const res = await (request(app) as any)[method](path).set(headers).send({});
+      expect(res.status).toBe(403);
+      expect(res.body).toMatchObject({ code: "CONSENT_REQUIRED", consent_type: type });
+    }
+    expect(db.userConsent.findUnique.mock.calls[0][0].where).toEqual({ user_id_type: { user_id: shopper.id, type } });
+    expect(db.body.create).not.toHaveBeenCalled();
+    expect(db.body.update).not.toHaveBeenCalled();
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("POST /tryon: รูปตัวเองต้องยินยอม แต่ลองบนโมเดลไม่ต้อง", async () => {
+    const headers = asShopper();
+    db.userConsent.findUnique.mockResolvedValue(null);
+    const items = [{ product_id: "p-1" }];
+    const own = await request(app).post("/tryon").set(headers).send({ items, source: { type: "body" } });
+    expect(own.status).toBe(403);
+    expect(own.body).toMatchObject({ code: "CONSENT_REQUIRED", consent_type: "photo_analysis" });
+    const model = await request(app).post("/tryon").set(headers).send({ items, source: { type: "model", model_id: "m-1" } });
+    expect(model.body.code).toBeUndefined();
+  });
+
+  it("ยังดูและลบข้อมูลเดิมได้แม้ไม่ยินยอม", async () => {
+    const headers = asShopper();
+    db.userConsent.findUnique.mockResolvedValue(null);
+    db.body.findMany.mockResolvedValue([] as any);
+    db.body.deleteMany.mockResolvedValue({ count: 1 });
+    expect((await request(app).get("/body").set(headers)).status).toBe(200);
+    expect((await request(app).delete("/body/body-1").set(headers)).status).toBe(204);
   });
 });
 
@@ -377,5 +425,25 @@ describe("/appeals (คำร้องขอปลดระงับ — ใช�
       .send({ title: `  ${valid.title}  `, message: valid.message });
     expect(res.status).toBe(201);
     expect(db.appeal.create.mock.calls[0][0].data.title).toBe(valid.title);
+  });
+
+  it("appeal token ปลอม / หมดอายุ / ผู้ใช้ถูกลบไปแล้ว → 401", async () => {
+    const mine = (token: string) => request(app).get("/appeals/mine").set("x-appeal-token", token);
+    expect((await mine("garbage")).body.message).toBe("Invalid appeal token");
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 60 * 60_000 });
+    const expired = signAppealToken(shopper.id);
+    vi.useRealTimers();
+    expect((await mine(expired)).body.message).toBe("Appeal token expired");
+
+    db.user.findUnique.mockResolvedValue(null);
+    const res = await mine(signAppealToken(shopper.id));
+    expect(res.status).toBe(401);
+    expect(res.body.message).toBe("User not found");
+  });
+
+  it("DB ล่มระหว่างตรวจ appeal token → 500", async () => {
+    db.user.findUnique.mockRejectedValue(new Error("down"));
+    expect((await request(app).get("/appeals/mine").set("Cookie", appealCookie())).status).toBe(500);
   });
 });

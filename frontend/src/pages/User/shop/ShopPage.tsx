@@ -21,9 +21,12 @@ import {
   chevronDownOutline,
   closeCircleOutline,
   heartOutline,
-  imageOutline,
   searchOutline,
   alertCircleOutline,
+  arrowForwardOutline,
+  layersOutline,
+  sparklesOutline,
+  bodyOutline,
   swapVerticalOutline,
 } from "ionicons/icons";
 import HeroBannerCarousel from "../../../components/shop/HeroBannerCarousel";
@@ -66,6 +69,31 @@ const chipActive =
   "bg-gradient-to-b from-[#4F3D34] to-secondary font-medium text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.18),inset_0_1px_0_rgba(255,255,255,0.14)]";
 const chipIdle =
   "bg-white text-secondary/70 ring-1 ring-inset ring-secondary/10 hover:text-secondary hover:ring-secondary/25";
+// ฟีเจอร์ AI ที่โปรโมตใต้แบนเนอร์
+const FEATURES = [
+  {
+    icon: layersOutline,
+    title: "ลองหลายชิ้นในครั้งเดียว",
+    desc: "มิกซ์เสื้อ กางเกง เดรส และเครื่องประดับ แล้วให้ AI สร้างภาพสวมใส่",
+    cta: "เข้า Try-On Studio",
+    path: "/tryon",
+  },
+  {
+    icon: sparklesOutline,
+    title: "AI Stylist จัดลุคให้",
+    desc: "ให้ AI จับคู่ลุคจากสินค้าในร้านที่เข้ากับสไตล์ของคุณ",
+    cta: "ให้ AI จัดลุค",
+    path: "/ai",
+  },
+  {
+    icon: bodyOutline,
+    title: "วิเคราะห์รูปร่าง",
+    desc: "อัปโหลดรูปของคุณ เพื่อรับคำแนะนำทรงที่เหมาะกับรูปร่าง",
+    cta: "เริ่มวิเคราะห์",
+    path: "/pages/profile/BodyPage",
+  },
+];
+
 const selectClass =
   "h-10 w-full cursor-pointer appearance-none rounded-full border-0 bg-white pl-10 pr-9 text-sm text-secondary outline-none ring-1 ring-inset ring-secondary/10 transition hover:ring-secondary/25 focus:ring-2 focus:ring-secondary/30";
 
@@ -262,7 +290,7 @@ export default function ShopPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-white">
+      <main className="min-h-screen bg-[#FAF7F4]">
         <div className="mx-auto max-w-[1400px] px-5 py-7 md:px-10 lg:px-14">
           {/* Skeleton: แบนเนอร์ */}
           <div className="mb-8 h-[300px] animate-pulse rounded-2xl bg-primary md:h-[360px]" />
@@ -290,7 +318,7 @@ export default function ShopPage() {
 
   if (error) {
     return (
-      <main className="min-h-screen bg-white">
+      <main className="min-h-screen bg-[#FAF7F4]">
         <div className="mx-auto flex min-h-[70vh] max-w-[1400px] items-center justify-center px-5">
           <div className="w-full max-w-sm rounded-2xl border border-secondary/20 bg-white p-10 text-center shadow-sm">
             <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-primary text-secondary">
@@ -322,9 +350,39 @@ export default function ShopPage() {
   }
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="relative isolate min-h-screen overflow-hidden bg-[#FAF7F4]">
+      {/* แสงฟุ้งตกแต่งพื้นหลัง */}
+      <div className="pointer-events-none absolute -left-40 top-[420px] -z-10 h-[30rem] w-[30rem] rounded-full bg-[#E9DCC4]/50 blur-3xl" />
+      <div className="pointer-events-none absolute -right-40 top-[900px] -z-10 h-[34rem] w-[34rem] rounded-full bg-[#F0E2CC]/60 blur-3xl" />
+
       <div className="mx-auto max-w-[1400px] px-5 py-7 md:px-10 lg:px-14">
         <HeroBannerCarousel />
+
+        {/* ฟีเจอร์ AI */}
+        <section aria-label="ฟีเจอร์ AI" className="mb-10 grid gap-4 md:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <button
+              key={f.path}
+              type="button"
+              onClick={() => navigate(f.path)}
+              className="group relative flex items-start gap-4 overflow-hidden rounded-[24px] bg-white/85 p-5 text-left shadow-[0_1px_2px_rgba(59,44,37,0.05),0_12px_32px_-18px_rgba(59,44,37,0.25)] ring-1 ring-secondary/[0.06] backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-22px_rgba(168,133,74,0.5)] hover:ring-[#C9A66B]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A66B]"
+            >
+              <span className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full border border-[#C9A66B]/15 transition group-hover:border-[#C9A66B]/35" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FBF7EF] to-[#F0E2CC] text-secondary ring-1 ring-inset ring-[#C9A66B]/30 transition group-hover:from-[#C9A66B] group-hover:to-[#A8854A] group-hover:text-white">
+                <IonIcon icon={f.icon} className="text-2xl" />
+              </span>
+              <span className="min-w-0">
+                <span className="font-display text-sm italic text-[#A8854A]">0{i + 1}</span>
+                <span className="block text-base font-semibold text-secondary">{f.title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-secondary/60">{f.desc}</span>
+                <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#7A5C2E]">
+                  {f.cta}
+                  <IonIcon icon={arrowForwardOutline} className="transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
+              </span>
+            </button>
+          ))}
+        </section>
 
         {/* Search toolbar */}
         <section className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -355,15 +413,6 @@ export default function ShopPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="lg"
-              className="flex-1 lg:flex-none"
-            >
-              <IonIcon icon={imageOutline} className="text-lg" />
-              ค้นหาด้วยรูป
-            </Button>
-
             <Button
               variant="outline"
               size="lg"
@@ -462,14 +511,16 @@ export default function ShopPage() {
         {/* Heading */}
         <section className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <h2 className="text-xl font-bold text-secondary md:text-2xl">
-              เลือกชิ้นที่ใช่ แล้วลองเลย
+            <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#A8854A]">The Collection</p>
+            <h2 className="mt-2 text-2xl font-semibold text-secondary md:text-3xl">
+              เลือกชิ้นที่ใช่ <span className="font-display font-normal italic text-[#A8854A]">แล้วลองเลย</span>
             </h2>
-
-            <p className="mt-1 text-sm text-secondary/60">
-              พบสินค้า {filteredProducts.length} รายการ
-            </p>
           </div>
+
+          <p className="flex items-center gap-2 text-sm text-secondary/60">
+            <span className="h-px w-8 bg-[#C9A66B]/50" />
+            พบสินค้า <span className="font-semibold text-secondary">{filteredProducts.length}</span> รายการ
+          </p>
         </section>
 
         {/* Active filter chips */}
@@ -511,7 +562,7 @@ export default function ShopPage() {
         />
 
         {filteredProducts.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-[#DCC3B3] bg-white py-16 text-center">
+          <div className="rounded-[28px] border border-dashed border-[#C9A66B]/40 bg-white/70 py-16 text-center">
             <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-primary text-secondary">
               <IonIcon icon={searchOutline} className="block h-8 w-8 leading-none" />
             </div>

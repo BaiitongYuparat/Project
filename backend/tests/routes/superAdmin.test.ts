@@ -136,6 +136,39 @@ describe("/admin/users", () => {
     db.user.findUnique.mockResolvedValue({ id: "u1" } as any);
     expect((await request(app).delete("/admin/users/u1").set(headers)).status).toBe(200);
   });
+
+  describe("PATCH /:id/tryon-quota", () => {
+    const patch = (headers: Record<string, string>, body: object) =>
+      request(app).patch("/admin/users/u1/tryon-quota").set(headers).send(body);
+
+    it.each([
+      [{ unlimited: true }, { tryon_unlimited: true }],
+      [{ daily_limit_override: 10 }, { daily_limit_override: 10 }],
+      [{ daily_limit_override: 0 }, { daily_limit_override: 0 }],
+      [{ unlimited: false, daily_limit_override: null }, { tryon_unlimited: false, daily_limit_override: null }],
+    ])("%j → บันทึก", async (body, data) => {
+      const headers = asSuperAdmin();
+      db.user.findUnique.mockResolvedValue({ id: "u1" } as any);
+      db.user.update.mockResolvedValue({ id: "u1" } as any);
+      expect((await patch(headers, body)).status).toBe(200);
+      expect(db.user.update).toHaveBeenCalledWith({ where: { id: "u1" }, data });
+    });
+
+    it.each([
+      {}, { unlimited: "yes" }, { daily_limit_override: -1 }, { daily_limit_override: 1.5 },
+      { daily_limit_override: 1001 }, { daily_limit_override: "5" },
+    ])("%j → 400", async (body) => {
+      expect((await patch(asSuperAdmin(), body)).status).toBe(400);
+      expect(db.user.update).not.toHaveBeenCalled();
+    });
+
+    it("ผู้ใช้ไม่พบ → 404, SHOP_ADMIN → 403", async () => {
+      const headers = asSuperAdmin();
+      db.user.findUnique.mockResolvedValue(null);
+      expect((await patch(headers, { unlimited: true })).status).toBe(404);
+      expect((await patch(asShopAdmin(), { unlimited: true })).status).toBe(403);
+    });
+  });
 });
 
 describe("/admin/appeals (พิจารณาคำร้องปลดระงับ)", () => {
@@ -191,13 +224,13 @@ describe("/admin/appeals (พิจารณาคำร้องปลดระ
 });
 
 describe("/admin/ai-reports", () => {
-  it("GET → แปลง image_url เป็น presigned URL", async () => {
+  it("GET → ส่งภาพลองชุดที่ถูกรายงานเป็น presigned URL โดยไม่เผย key", async () => {
     const headers = asSuperAdmin();
     db.aiReport.findMany.mockResolvedValue([
-      { id: "r1", image_url: "https://test-bucket.s3.x.amazonaws.com/report-screenshots/u1/a.png" },
+      { id: "r1", tryOnLog: { result_s3_key: "tryon/u1/a.jpg" } },
     ] as any);
     const res = await request(app).get("/admin/ai-reports").set(headers);
-    expect(res.body[0].image_url).toBe("https://signed.test/report-screenshots/u1/a.png");
+    expect(res.body[0]).toEqual({ id: "r1", try_on_image_url: "https://signed.test/tryon/u1/a.jpg" });
   });
 
   it("PUT status ไม่ถูกต้อง → 400", async () => {
@@ -218,7 +251,7 @@ describe("/admin/ai-reports", () => {
   it("PUT APPROVED → บันทึกผู้จัดการ, กลับเป็น PENDING → ล้างผู้จัดการ", async () => {
     const headers = asSuperAdmin();
     db.aiReport.findUnique.mockResolvedValue({ id: "r1" } as any);
-    db.aiReport.update.mockResolvedValue({ id: "r1", image_url: null } as any);
+    db.aiReport.update.mockResolvedValue({ id: "r1", tryOnLog: null } as any);
     await request(app).put("/admin/ai-reports/r1/status").set(headers).send({ status: "APPROVED", admin_note: " ok " });
     expect(db.aiReport.update.mock.calls[0][0].data).toMatchObject({ status: "APPROVED", admin_note: "ok", handled_by: superAdmin.id });
 
@@ -471,6 +504,79 @@ describe("/admin/ai-prompts (จัดการ prompt)", () => {
     }
     expect(statuses.at(-1)).toBe(429);
   });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["response_format ไม่รู้จัก", { response_format: "XML" }],
+    ["variables ไม่ใช่ array", { variables: "x" }],
+    ["variable ไม่ใช่ object", { variables: [1] }],
+    ["variable ไม่มีชื่อ", { variables: [{ label: "L" }] }],
+    ["max_output_tokens ต่ำเกิน", { max_output_tokens: 1 }],
+  ])("PUT draft %s → 400", async (_label, body) => {
+    const res = await request(app).put("/admin/ai-prompts/pr1/draft").set(asSuperAdmin()).send({ user_prompt_template: "x", ...body });
+    expect(res.status).toBe(400);
+    expect(db.aiPrompt.update).not.toHaveBeenCalled();
+  });
+
+  it("GET รายการเวอร์ชัน → พร้อมชื่อผู้สร้าง", async () => {
+    const headers = asSuperAdmin();
+    db.aiPrompt.findUnique.mockResolvedValue(row as any);
+    db.aiPromptVersion.findMany.mockResolvedValue([
+      { id: "v2", version: 2, snapshot: {}, change_note: null, created_by: superAdmin.id, created_at: new Date() },
+      { id: "v1", version: 1, snapshot: {}, change_note: null, created_by: null, created_at: new Date() },
+    ] as any);
+    db.admin.findMany.mockResolvedValue([{ id: superAdmin.id, name: "Super" }] as any);
+    const res = await request(app).get("/admin/ai-prompts/pr1/versions").set(headers);
+    const list = res.body.versions ?? res.body;
+    expect(list.map((v: any) => v.created_by?.name ?? null)).toEqual(["Super", null]);
+  });
+
+  it("restore สำเร็จ → โหลดลงฉบับร่าง ไม่เปลี่ยนเวอร์ชันที่ใช้งาน", async () => {
+    const headers = asSuperAdmin();
+    db.aiPrompt.findUnique.mockResolvedValue({ ...row, published_version: 2 } as any);
+    db.aiPromptVersion.findFirst.mockResolvedValue({ id: "v1", version: 1, snapshot: { system_prompt: "old", response_format: "TEXT" } } as any);
+    db.aiPrompt.update.mockImplementation((async (a: any) => ({ ...row, published_version: 2, ...a.data })) as any);
+    db.admin.findMany.mockResolvedValue([] as any);
+    const res = await request(app).post("/admin/ai-prompts/pr1/versions/v1/restore").set(headers);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ system_prompt: "old", response_format: "TEXT", published_version: 2, has_unpublished_changes: true });
+  });
+
+  describe("DELETE draft (ทิ้งฉบับร่าง)", () => {
+    const discard = (headers: Record<string, string>) => request(app).delete("/admin/ai-prompts/pr1/draft").set(headers);
+    const echoUpdate = () => db.aiPrompt.update.mockImplementation((async (a: any) => ({ ...row, ...a.data })) as any);
+
+    it("เคยเผยแพร่ → กลับไปเวอร์ชันที่ใช้งาน", async () => {
+      const headers = asSuperAdmin();
+      db.aiPrompt.findUnique.mockResolvedValue({ ...row, published_version: 2 } as any);
+      db.aiPromptVersion.findUnique.mockResolvedValue({ snapshot: { system_prompt: "live" } } as any);
+      db.admin.findMany.mockResolvedValue([] as any);
+      echoUpdate();
+      const res = await discard(headers);
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ system_prompt: "live", has_unpublished_changes: false });
+    });
+
+    it("ยังไม่เคยเผยแพร่ → กลับไปค่าเริ่มต้นของระบบ", async () => {
+      const { DEFAULT_AI_PROMPTS } = await import("../../src/services/aiPromptDefaults");
+      const fallback = DEFAULT_AI_PROMPTS[0];
+      const headers = asSuperAdmin();
+      db.aiPrompt.findUnique.mockResolvedValue({ ...row, key: fallback.key } as any);
+      db.admin.findMany.mockResolvedValue([] as any);
+      echoUpdate();
+      const res = await discard(headers);
+      expect(res.status).toBe(200);
+      expect(res.body.user_prompt_template).toBe(fallback.user_prompt_template);
+    });
+
+    it("ไม่มีเวอร์ชันให้ย้อน → 409", async () => {
+      const headers = asSuperAdmin();
+      db.aiPrompt.findUnique.mockResolvedValue({ ...row, key: "UNKNOWN" } as any);
+      expect((await discard(headers)).status).toBe(409);
+      expect(db.aiPrompt.update).not.toHaveBeenCalled();
+    });
+  });
+
+
 });
 
 describe("/admin/dashboard, /admin/products", () => {

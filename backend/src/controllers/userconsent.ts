@@ -1,7 +1,12 @@
 import { prisma } from "../../lib/prisma";
 import { Request, Response } from "express";
 
-const CONSENT_TYPES = ["body_data", "photo_analysis"];
+import { CONSENT_TYPES, type ConsentType } from "../middlewares/requireConsent";
+
+type ConsentInput = { type: ConsentType; granted: boolean };
+
+const isConsentInput = (value: any): value is ConsentInput =>
+    CONSENT_TYPES.includes(value?.type) && typeof value.granted === "boolean";
 
 export const getconsent = async (req: Request, res: Response) => {
     const userId = req.user!.id as string
@@ -17,11 +22,14 @@ export const getconsent = async (req: Request, res: Response) => {
 
 export const setConsent = async (req: Request, res: Response) => {
     const userId = req.user!.id as string;
-    const { consents } = req.body;
+    const consents: unknown = req.body?.consents;
+    if (!Array.isArray(consents) || consents.length === 0 || !consents.every(isConsentInput)) {
+        return res.status(400).json({ message: "consents must be [{ type, granted }]" });
+    }
     try {
          const now = new Date();
         const results = await prisma.$transaction(
-            consents.map(({ type, granted }: { type: string; granted: boolean }) => {
+            consents.map(({ type, granted }) => {
                 const data = granted
                     ? { granted: true, granted_at: now, revoked_at: null }
                     : { granted: false, revoked_at: now };

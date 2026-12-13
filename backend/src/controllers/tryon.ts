@@ -10,8 +10,13 @@ import {
 } from "../services/tryon/tryOnService";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { Readable } from "stream";
+import { hasConsent, sendConsentRequired } from "../middlewares/requireConsent";
 import { s3 } from "../middlewares/upload";
+import { getImageUrl } from "../utils/s3Utils";
 import { getTryOnConfig, saveTryOnConfig } from "../services/tryon/config";
+import { countedLogWhere, getDayWindow, getQuotaStatus } from "../services/tryon/quota";
+
+const REPORT_COUNT = { _count: { select: { aiReports: true } } } as const;
 
 const parseItems = (raw: unknown): TryOnItem[] | null => {
   if (!Array.isArray(raw)) return null;
@@ -41,6 +46,11 @@ export const startTryOn = async (req: Request, res: Response) => {
         ? { type: "model", model_id: s.model_id }
         : { type: "body" };
 
+    // ใช้รูปของผู้ใช้เอง → ต้องยินยอมก่อน (ลองบนโมเดลไม่ต้อง)
+    if (source.type === "body" && !(await hasConsent(req.user!.id, "photo_analysis"))) {
+      return sendConsentRequired(res, "photo_analysis");
+    }
+
     const log = await createTryOn({
       userId: req.user!.id,
       source,
@@ -61,6 +71,7 @@ export const getTryOn = async (req: Request, res: Response) => {
   try {
     const log = await prisma.tryOnLog.findFirst({
       where: { id: String(req.params.id), user_id: req.user!.id },
+      include: REPORT_COUNT,
     });
     if (!log) return res.status(404).json({ message: "Not found" });
     return res.json(await serializeTryOn(log));
@@ -93,6 +104,39 @@ export const downloadTryOn = async (req: Request, res: Response) => {
   }
 };
 
+// GET /tryon/quota — โควตา gen รูปของวันนี้ { unlimited, limit, used, remaining, resets_at }
+export const getTryOnQuota = async (req: Request, res: Response) => {
+  try {
+    return res.json(await getQuotaStatus(req.user!.id, await getTryOnConfig()));
+  } catch (err) {
+    console.error("getTryOnQuota error:", err);
+    return res.status(500).json({ message: "Failed to load quota" });
+  }
+};
+
+// GET /tryon/reportable — ภาพของวันนี้ที่รายงานเพื่อขอคืนโควตาได้ (SUCCESS, gen จริง, ยังไม่คืนโควตา, ยังไม่เคยถูกรายงาน)
+export const listReportableTryOns = async (req: Request, res: Response) => {
+  try {
+    const logs = await prisma.tryOnLog.findMany({
+      where: { user_id: req.user!.id, status: "SUCCESS", ...countedLogWhere(getDayWindow().start), aiReports: { none: {} } },
+      orderBy: { created_at: "desc" },
+      take: 50,
+      select: { id: true, result_s3_key: true, created_at: true },
+    });
+    const items = await Promise.all(
+      logs.map(async (log) => ({
+        id: log.id,
+        image_url: log.result_s3_key ? await getImageUrl(log.result_s3_key) : null,
+        created_at: log.created_at,
+      })),
+    );
+    return res.json(items.filter((i) => i.image_url));
+  } catch (err) {
+    console.error("listReportableTryOns error:", err);
+    return res.status(500).json({ message: "Failed to load reportable images" });
+  }
+};
+
 // GET /tryon — ประวัติล่าสุด
 export const listTryOns = async (req: Request, res: Response) => {
   try {
@@ -100,6 +144,7 @@ export const listTryOns = async (req: Request, res: Response) => {
       where: { user_id: req.user!.id, status: "SUCCESS" },
       orderBy: { created_at: "desc" },
       take: 20,
+      include: REPORT_COUNT,
     });
     return res.json(await Promise.all(logs.map(serializeTryOn)));
   } catch (err) {

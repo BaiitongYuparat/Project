@@ -52,7 +52,7 @@ export default function ProductGallery({
   };
 
   const arrowButtonClass =
-    "absolute top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#DCC3B3] bg-white/85 text-[#49352D] shadow-sm backdrop-blur-sm transition-transform hover:scale-105 active:scale-95 motion-reduce:transition-none";
+    "absolute top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 ring-1 ring-[#C9A66B]/30 text-[#49352D] shadow-sm backdrop-blur-sm transition-transform hover:scale-105 active:scale-95 motion-reduce:transition-none";
 
   return (
     <section className="flex flex-col gap-3">
@@ -69,7 +69,7 @@ export default function ProductGallery({
             goToImage(1);
           }
         }}
-        className={`relative aspect-square overflow-hidden rounded-2xl border border-[#DCC3B3] bg-[#F3E1D4] ${focusRing}`}
+        className={`relative aspect-square overflow-hidden rounded-[22px] bg-gradient-to-br from-[#F6EEE4] to-[#EEDFCF] ${focusRing}`}
       >
         {activeImage?.image_url ? (
           <img
@@ -126,10 +126,10 @@ export default function ProductGallery({
               type="button"
               onClick={() => setActiveId(image.id)}
               aria-label={`ดูรูป${viewLabel(image.view) ?? "สินค้า"}`}
-              className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border bg-[#F3E1D4] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+              className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-[#F3E9DE] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
                 image.id === activeImage?.id
-                  ? "border-[#3E2C25] ring-2 ring-[#3E2C25]/30"
-                  : "border-[#DCC3B3] hover:border-[#C9A98F]"
+                  ? "ring-2 ring-[#C9A66B]"
+                  : "opacity-70 ring-1 ring-secondary/10 hover:opacity-100"
               }`}
             >
               {image.image_url ? (

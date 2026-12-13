@@ -672,7 +672,8 @@ export const updateProductWithImages = async (
             id: { in: removeColorIds },
             product_id: productId,
           },
-          select: { id: true },
+          // เก็บ s3_key ไว้ก่อน — cascade ลบแค่แถวใน DB ไม่ได้ลบไฟล์ใน S3
+          select: { id: true, images: { select: { s3_key: true } } },
         })
       : [];
 
@@ -841,7 +842,10 @@ export const updateProductWithImages = async (
     }
 
     return {
-      deletedKeys: imagesToRemove.map((image) => image.s3_key),
+      deletedKeys: [
+        ...colorsToRemove.flatMap((color) => color.images),
+        ...imagesToRemove,
+      ].map((image) => image.s3_key),
       newImages: createdImages,
     };
   }, { timeout: 20000, maxWait: 5000 });

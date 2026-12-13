@@ -13,6 +13,7 @@ import {
 } from "../services/brandAccessService";
 import { sendBrandApprovedEmail } from "../services/emailService";
 import { invalidateBrandAccess } from "../utils/accessCache";
+import { withDbRetry } from "../utils/dbRetry";
 //สร้าง slug ไว้เป็น url ที่ไม่ซ้ำกัน
 const generateSlug = (brandName: string) => {
   return brandName
@@ -74,19 +75,21 @@ export const getBrands = async (req: Request, res: Response) => {
 // ไม่ส่งข้อมูลติดต่อเจ้าของร้าน (email / owner_name) ออกไป — ต่างจาก /admin/brands
 export const getPublicShops = async (_req: Request, res: Response) => {
   try {
-    const brands = await prisma.brand.findMany({
-      where: {
-        status: "APPROVED",
-        products: {
-          some: {
-            is_active: true,
-            images: { some: { quality_status: "PASSED" } },
+    const brands = await withDbRetry(() =>
+      prisma.brand.findMany({
+        where: {
+          status: "APPROVED",
+          products: {
+            some: {
+              is_active: true,
+              images: { some: { quality_status: "PASSED" } },
+            },
           },
         },
-      },
-      select: { id: true, brand_name: true, slug: true, logo_key: true },
-      orderBy: { brand_name: "asc" },
-    });
+        select: { id: true, brand_name: true, slug: true, logo_key: true },
+        orderBy: { brand_name: "asc" },
+      })
+    );
 
     const shops = await Promise.all(
       brands.map(async ({ logo_key, ...brand }) => ({

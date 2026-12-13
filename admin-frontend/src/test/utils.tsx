@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { render } from '@testing-library/react'
 
 import adminReducer, { loginAdmin, setAdminAuthChecked } from '../store/adminSlice'
+import { invalidateAll } from '../services/cache'
 import pendingRequestsReducer from '../store/pendingRequestsSlice'
 import type { Admin } from '../types/admin'
 
@@ -44,4 +45,29 @@ export const renderWithProviders = (
     </Provider>
   )
   return { store, ...render(ui, { wrapper: Wrapper }) }
+}
+
+/** แสดงหน้าที่อ่าน param จาก URL (เช่น :slug) — cache ฝั่ง client ถูกล้างให้ก่อนทุกครั้ง */
+export const renderPage = (
+  ui: ReactElement,
+  { admin = superAdmin, path = '/', route = path }: { admin?: Admin | null; path?: string; route?: string } = {},
+) => {
+  invalidateAll()
+  return renderWithProviders(
+    <Routes>
+      <Route path={path} element={ui} />
+      <Route path="*" element={null} />
+    </Routes>,
+    { admin, route },
+  )
+}
+
+/** ค่าใน FormData ที่ส่งไปกับ request — แปลง JSON ให้ถ้าแปลงได้ */
+export const formOf = (request: { data?: unknown }) => {
+  const form = request.data as FormData
+  return {
+    raw: form,
+    text: (key: string) => form.get(key),
+    json: (key: string) => JSON.parse(String(form.get(key))),
+  }
 }

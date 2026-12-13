@@ -28,10 +28,11 @@ function StatCard({
   caption: string;
 }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-4">
-      <p className="text-sm text-stone-600">{title}</p>
-      <p className="mt-1 truncate text-2xl font-bold text-stone-900">{value}</p>
-      <p className="mt-1 text-xs text-stone-500">{caption}</p>
+    <div className="relative overflow-hidden rounded-2xl bg-white p-5 border border-line shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-card-hover">
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-admin-300 to-transparent" />
+      <p className="text-sm text-sand-500">{title}</p>
+      <p className="mt-1 truncate text-[28px] font-bold leading-9 tracking-tight tabular-nums text-sand-900">{value}</p>
+      <p className="mt-1.5 text-xs text-sand-400">{caption}</p>
     </div>
   );
 }
@@ -149,10 +150,11 @@ export default function AI_PromptManagement() {
     <div className="space-y-5">
       <header className="flex flex-col gap-3 pb-2 text-left sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-stone-900">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-admin-600">AI Configuration</p>
+          <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-tight text-sand-900">
             AI Prompt Management
           </h1>
-          <p className="mt-1 text-sm text-stone-500">
+          <p className="mt-1 text-sm text-sand-500">
             แก้ prompt ที่ AI ใช้งานจริง — บันทึกเป็นฉบับร่างก่อน
             แล้วเผยแพร่เมื่อพร้อม (ย้อนกลับเวอร์ชันได้)
           </p>
@@ -199,10 +201,10 @@ export default function AI_PromptManagement() {
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors focus:outline-none ${
                 filter === key
-                  ? "bg-admin-600 text-white"
-                  : "bg-white text-stone-600 ring-1 ring-inset ring-stone-200 hover:bg-stone-50"
+                  ? "bg-gradient-to-b from-[#4F3D34] to-[#3B2C25] text-[#F7F1E6] shadow-[0_1px_2px_rgba(28,20,16,0.2),inset_0_1px_0_rgba(255,255,255,0.14)]"
+                  : "border border-line bg-white text-sand-600 hover:border-admin-400"
               }`}
             >
               {STATUS_FILTER_LABEL[key]}
@@ -212,7 +214,7 @@ export default function AI_PromptManagement() {
 
         <div className="relative sm:ml-auto sm:w-80">
           <svg
-            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500"
+            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-sand-500"
             viewBox="0 0 20 20"
             fill="none"
             stroke="currentColor"
@@ -227,20 +229,20 @@ export default function AI_PromptManagement() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อ prompt หรือ key"
-            className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-12 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-stone-300"
+            className="w-full rounded-xl border border-line bg-white py-2.5 pl-12 pr-4 text-sm text-sand-900 placeholder:text-sand-400 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
           />
         </div>
       </div>
 
       {/* รายการ */}
       {loading && (
-        <div className="rounded-2xl border border-stone-200 bg-white py-16 text-center text-stone-400">
+        <div className="rounded-2xl border border-line bg-white shadow-card py-16 text-center text-sand-400">
           กำลังโหลด...
         </div>
       )}
 
       {!loading && error && (
-        <div className="rounded-2xl border border-stone-200 bg-white py-16 text-center text-red-600">
+        <div className="rounded-2xl border border-line bg-white shadow-card py-16 text-center text-red-600">
           {error}{" "}
           <Button variant="outline" size="sm" className="ml-2" onClick={fetchPrompts}>
             ลองใหม่
@@ -249,7 +251,7 @@ export default function AI_PromptManagement() {
       )}
 
       {!loading && !error && visible.length === 0 && (
-        <div className="rounded-2xl border border-stone-200 bg-white py-16 text-center text-stone-400">
+        <div className="rounded-2xl border border-line bg-white shadow-card py-16 text-center text-sand-400">
           {prompts.length === 0
             ? "ยังไม่มี prompt ในระบบ — รัน seed เพื่อสร้างค่าเริ่มต้น"
             : "ไม่พบ prompt ที่ตรงกับเงื่อนไข"}
@@ -258,7 +260,7 @@ export default function AI_PromptManagement() {
 
       {!loading && !error && visible.length > 0 && (
         <>
-          <p className="text-sm text-stone-500">
+          <p className="text-sm text-sand-500">
             {formatNumber(visible.length)} รายการ
           </p>
 

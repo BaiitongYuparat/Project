@@ -86,20 +86,20 @@
 //     return (
 //         <div className="space-y-5">
 //             <header className="flex flex-col gap-3 pb-2 text-left sm:flex-row sm:items-center sm:justify-between">
-//                 <h1 className="text-xl font-bold text-stone-900 ">Admin Management</h1>
+//                 <h1 className="text-xl font-bold text-sand-900 ">Admin Management</h1>
 //             </header>
 
-//             <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white ">
+//             <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card ">
 //                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-4 sm:px-6 md:px-8 md:py-5">
-//                     <h2 className="text-base font-bold text-stone-900 sm:text-lg">Admin ร้านค้า</h2>
+//                     <h2 className="text-base font-bold text-sand-900 sm:text-lg">Admin ร้านค้า</h2>
 //                     {!loading && !error && (
-//                         <span className="text-sm text-stone-500">
+//                         <span className="text-sm text-sand-500">
 //                             ทั้งหมด {formatNumber(members.length)} รายการ
 //                         </span>
 //                     )}
 //                 </div>
 
-//                 {loading && <p className="px-8 py-10 text-center text-stone-500">กำลังโหลด...</p>}
+//                 {loading && <p className="px-8 py-10 text-center text-sand-500">กำลังโหลด...</p>}
 //                 {error && <p className="px-8 py-10 text-center text-red-600">{error}</p>}
 
 //                 {/* Desktop */}
@@ -107,7 +107,7 @@
 //                     <>
 //                         <div className="hidden overflow-x-auto md:block">
 //                             <table className="w-full text-left text-sm">
-//                                 <thead className="border-y border-stone-200 bg-stone-50 text-xs text-stone-500">
+//                                 <thead className="border-y border-line bg-sand-50 text-[11px] font-semibold uppercase tracking-wider text-sand-500">
 //                                     <tr>
 //                                         <th scope="col" className="px-8 py-4 font-normal">ผู้ดูแล</th>
 //                                         <th scope="col" className="px-4 py-4 font-normal">ร้านค้า</th>
@@ -117,16 +117,16 @@
 //                                         <th scope="col" className="px-4 py-4 font-normal">สถานะ</th>
 //                                     </tr>
 //                                 </thead>
-//                                 <tbody className="divide-y divide-stone-100">
+//                                 <tbody className="divide-y divide-line">
 //                                     {members.length === 0 ? (
 //                                         <tr>
-//                                             <td colSpan={6} className="px-8 py-10 text-center text-stone-500">
+//                                             <td colSpan={6} className="px-8 py-10 text-center text-sand-500">
 //                                                 ไม่พบข้อมูล
 //                                             </td>
 //                                         </tr>
 //                                     ) : (
 //                                         paged.map((m) => (
-//                                             <tr key={m.id} className="text-stone-800">
+//                                             <tr key={m.id} className="text-sand-800">
 //                                                 <td className="px-8 py-4">{m.name}</td>
 //                                                 <td className="px-4 py-4">{m.brand_name}</td>
 //                                                 <td className="px-4 py-4">{m.email ?? "-"}</td>
@@ -141,19 +141,19 @@
 //                                 </tbody>
 //                             </table>
 //                         </div>
-//                         <ul className="divide-y divide-stone-100 md:hidden">
+//                         <ul className="divide-y divide-line md:hidden">
 //                             {members.length === 0 ? (
-//                                 <li className="px-4 py-10 text-center text-stone-500">ไม่พบข้อมูล</li>
+//                                 <li className="px-4 py-10 text-center text-sand-500">ไม่พบข้อมูล</li>
 //                             ) : (
 //                                 members.map((m) => (
-//                                     <li key={m.id} className="space-y-1 px-4 py-4 text-sm text-stone-800">
+//                                     <li key={m.id} className="space-y-1 px-4 py-4 text-sm text-sand-800">
 //                                         <div className="flex items-center justify-between gap-2">
 //                                             <span className="font-medium">{m.name}</span>
 //                                             <RoleBadge role={m.role} />
 //                                         </div>
-//                                         <p className="text-stone-600">{m.brand_name}</p>
-//                                         <p className="text-stone-500">{m.email ?? "-"}</p>
-//                                         <p className="text-xs text-stone-400">
+//                                         <p className="text-sand-600">{m.brand_name}</p>
+//                                         <p className="text-sand-500">{m.email ?? "-"}</p>
+//                                         <p className="text-xs text-sand-400">
 //                                             {new Date(m.created_at).toLocaleDateString("th-TH")}
 //                                         </p>
 //                                         <div className="flex items-center gap-1.5">
@@ -164,18 +164,18 @@
 //                             )}
 //                         </ul>
 
-//                         <div className="flex flex-col gap-3 border-t border-stone-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8">
-//                             <p className="text-sm text-stone-500">
+//                         <div className="flex flex-col gap-3 border-t border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-8">
+//                             <p className="text-sm text-sand-500">
 //                                 แสดง {formatNumber(from)}–{formatNumber(to)} จาก {formatNumber(members.length)} รายการ
 //                             </p>
 
 //                             <div className="flex items-center gap-2">
-//                                 <span className="text-sm text-stone-500">แถวต่อหน้า</span>
+//                                 <span className="text-sm text-sand-500">แถวต่อหน้า</span>
 //                                 <select
 //                                     value={pageSize}
 //                                     onChange={(e) => setPageSize(Number(e.target.value))}
 //                                     aria-label="แถวต่อหน้า"
-//                                     className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-300"
+//                                     className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-sand-900 focus:outline-none focus:border-admin-300 focus:ring-2 focus:ring-admin-200"
 //                                 >
 //                                     {PAGE_SIZE_OPTIONS.map((n) => (
 //                                         <option key={n} value={n}>{n}</option>
@@ -187,7 +187,7 @@
 //                                     onClick={() => setPage(currentPage - 1)}
 //                                     disabled={currentPage <= 1}
 //                                     aria-label="หน้าก่อนหน้า"
-//                                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+//                                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
 //                                 >
 //                                     <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 //                                         <path d="M12.5 4.5L7 10l5.5 5.5" />
@@ -203,7 +203,7 @@
 //                                     onClick={() => setPage(currentPage + 1)}
 //                                     disabled={currentPage >= totalPages}
 //                                     aria-label="หน้าถัดไป"
-//                                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+//                                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-sand-600 hover:bg-sand-50/80 disabled:cursor-not-allowed disabled:opacity-40"
 //                                 >
 //                                     <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 //                                         <path d="M7.5 4.5L13 10l-5.5 5.5" />

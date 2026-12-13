@@ -31,7 +31,7 @@ interface ConfirmModalProps {
 
 const iconToneStyles: Record<IconTone, string> = {
   danger: "bg-red-100 text-red-600",
-  primary: "bg-[#F1EAE0] text-[#87947A]",
+  primary: "bg-[#F1EAE0] text-[#C2974A]",
 };
 
 export default function ConfirmModal({

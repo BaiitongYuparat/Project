@@ -1,9 +1,10 @@
 import { useEffect } from "react";
-import { Text, ScrollView, TouchableOpacity } from "react-native";
+import { Text, View } from "react-native";
 import { Controller, useForm } from "react-hook-form";
 import CustomInput from "../common/Input";
 import type { BodyData } from "../../service/bodrservice";
 import { CustomButton as Button } from "../common/Button";
+import FormCard from "./FormCard";
 
 
 //
@@ -45,7 +46,7 @@ const toForm = (d?: BodyData | null): FormState => ({
 });
 
 // ช่องกรอก 1 ช่อง
-function Field({ control, name, label, placeholder, disabled, rules }: any) {
+function Field({ control, name, disabled, rules, ...input }: any) {
     return (
         <Controller
             control={control}
@@ -53,11 +54,10 @@ function Field({ control, name, label, placeholder, disabled, rules }: any) {
             rules={rules}
             render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
                 <CustomInput
-                    label={label}
+                    {...input}
                     value={value}
                     onChangeText={onChange}
                     onBlur={onBlur}
-                    placeholder={placeholder}
                     editable={!disabled}
                     keyboardType="decimal-pad"
                     error={error?.message}
@@ -102,55 +102,76 @@ export default function BodyFormFields({
             hips: num(d.hips),
         });
     return (
-        <ScrollView
-            className="flex-1 bg-[#FFFCFA]"
-            contentContainerStyle={{ padding: 16 }}
-            keyboardShouldPersistTaps="handled"
-        >
+        <View className="gap-4">
             {description && (
-                <Text className="mb-5 text-base text-[#8A7968]">{description}</Text>
+                <Text className="px-1 text-sm leading-6 text-[#8A7F72]">{description}</Text>
             )}
 
-            <Field control={control}
-                name="height"
-                label="ส่วนสูง (ซม.)"
-                placeholder="เช่น 165"
-                disabled={isLoading}
-                rules={range("ส่วนสูง", 300)} />
-            <Field
-                control={control}
-                name="weight"
-                label="น้ำหนัก (กก.)"
-                placeholder="เช่น 55"
-                disabled={isLoading}
-                rules={range("น้ำหนัก", 150)} />
-            <Field control={control}
-                name="chest"
-                label="รอบอก (นิ้ว.)"
-                placeholder="เช่น 85"
-                disabled={isLoading}
-                rules={range("รอบอก", 300)} />
-            <Field control={control}
-                name="waist"
-                label="รอบเอว (นิ้ว.)"
-                placeholder="เช่น 68"
-                disabled={isLoading}
-                rules={range("รอบเอว", 300)} />
-            <Field control={control}
-                name="hips"
-                label="รอบสะโพก (นิ้ว.)"
-                placeholder="เช่น 92"
-                disabled={isLoading}
-                rules={range("รอบสะโพก", 300)} />
+            <FormCard icon="body-outline" title="ส่วนสูงและน้ำหนัก">
+                <View className="flex-row gap-3">
+                    <View className="flex-1">
+                        <Field
+                            control={control}
+                            name="height"
+                            label="ส่วนสูง"
+                            suffix="ซม."
+                            placeholder="เช่น 165"
+                            disabled={isLoading}
+                            rules={range("ส่วนสูง", 300)} />
+                    </View>
+                    <View className="flex-1">
+                        <Field
+                            control={control}
+                            name="weight"
+                            label="น้ำหนัก"
+                            suffix="กก."
+                            placeholder="เช่น 55"
+                            disabled={isLoading}
+                            rules={range("น้ำหนัก", 150)} />
+                    </View>
+                </View>
+            </FormCard>
+
+            <FormCard icon="resize-outline" title="สัดส่วนรอบตัว" desc="ใช้สายวัดแนบตัวพอดี ไม่รัดแน่น">
+                <View className="gap-4">
+                    <Field
+                        control={control}
+                        name="chest"
+                        label="รอบอก"
+                        hint="ผ่านส่วนที่กว้างที่สุด"
+                        suffix="นิ้ว"
+                        placeholder="เช่น 32"
+                        inline
+                        disabled={isLoading}
+                        rules={range("รอบอก", 300)} />
+                    <Field
+                        control={control}
+                        name="waist"
+                        label="รอบเอว"
+                        hint="ผ่านส่วนที่เล็กที่สุด"
+                        suffix="นิ้ว"
+                        placeholder="เช่น 24"
+                        inline
+                        disabled={isLoading}
+                        rules={range("รอบเอว", 300)} />
+                    <Field
+                        control={control}
+                        name="hips"
+                        label="รอบสะโพก"
+                        hint="ผ่านส่วนที่กว้างที่สุด"
+                        suffix="นิ้ว"
+                        placeholder="เช่น 34"
+                        inline
+                        disabled={isLoading}
+                        rules={range("รอบสะโพก", 300)} />
+                </View>
+            </FormCard>
 
             <Button
                 title={isLoading ? "กำลังบันทึก" : submitLabel}
                 onPress={handleSubmit(submit)}
                 disabled={isLoading}
-                variant="secondary"
             />
-        </ScrollView>
+        </View>
     )
 }
-
-
