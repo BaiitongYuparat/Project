@@ -73,7 +73,13 @@ type CompareView = "after" | "before";
 
 const NO_LOOKS: SavedLook[] = [];
 
+// แท็บไม่ถูกถอดตอนออกจากระบบ → ผูก key กับผู้ใช้ ให้ภาพผลลัพธ์/งานที่ค้างของคนก่อนหายไปด้วย
 export default function TryOnScreen() {
+  const userId = useSelector((state: RootState) => state.user.user?.id);
+  return <TryOnContent key={userId ?? "guest"} />;
+}
+
+function TryOnContent() {
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();

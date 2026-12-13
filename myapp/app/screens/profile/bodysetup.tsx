@@ -3,6 +3,7 @@ import { Alert, BackHandler, ScrollView } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import BodyFormFields, { type BodyFormValues } from "../../../components/common/BodyFormFields";
 import { createBodyData } from "../../../service/bodrservice";
+import { screenHeader } from "../../../constants/theme";
 import { setBody } from "../../../store/bodySlice";
 import { useDispatch } from "react-redux";
 import { setConsent } from "../../../service/userconsentservice"
@@ -59,15 +60,15 @@ export default function BodySetup() {
         <>
             <Stack.Screen
                 options={{
-                    headerShown: true,
+                    ...screenHeader,
                     title: "กรอกข้อมูลร่างกาย",
                     headerBackVisible: false,
                     gestureEnabled: false,
                 }}
             />
             <ScrollView
-                className="flex-1 bg-[#FFFCFA]"
-                contentContainerStyle={{ paddingBottom: 48 }}
+                className="flex-1 bg-cream"
+                contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}
                 keyboardShouldPersistTaps="handled"
             >
                 <GenderSelector value={gender} onChange={setGender} />

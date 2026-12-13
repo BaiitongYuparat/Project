@@ -4,12 +4,12 @@ import { Stack, useRouter } from "expo-router";
 import { useDispatch } from "react-redux";
 import BodyFormFields, { type BodyFormValues } from "../../../components/common/BodyFormFields";
 import { getBodyData, createBodyData, updateBodyData } from "../../../service/bodrservice";
+import { screenHeader } from "../../../constants/theme";
 import { setBody } from "../../../store/bodySlice";
 import { useAuth } from "../../../components/auth/AuthProvider";
 import GenderSelector from "../../../components/common/GenderSelector"
 import { getMe, type Gender, updateMe } from "@/service/userservice";
-import { getConsents, setConsent } from "../../../service/userconsentservice";
-import ConsentSection, { type ConsentState } from "../../../components/common/userConsent"
+import { ensureConsent } from "../../../service/userconsentservice";
 
 export default function BodyEdit() {
     const router = useRouter();
@@ -20,7 +20,6 @@ export default function BodyEdit() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [gender, setGender] = useState<Gender | "">("")
-    const [consent, setConsentState] = useState<ConsentState>({ body_data: false, photo_analysis: false, });
 
 
     const { isLoggedIn, authChecked, requireAuth } = useAuth(); //ดึงสถานะล็อกอิน
@@ -43,23 +42,6 @@ export default function BodyEdit() {
             .then((u) => { if (u.gender) setGender(u.gender) })
             .catch((e) => console.log("load user error", e))
     }, [authChecked, isLoggedIn])
-
-    // โหลดค่าที่เคยบันทึกไว้
-    useEffect(() => {
-        if (!authChecked || !isLoggedIn) return;
-        (async () => {
-            try {
-                const rows = await getConsents();
-                const next: ConsentState = { body_data: false, photo_analysis: false };
-                rows.forEach((r) => {
-                    next[r.type] = r.granted;
-                });
-                setConsentState(next);
-            } catch (e) {
-                console.log("load consent error", e);
-            }
-        })();
-    }, [authChecked, isLoggedIn]);
 
     useEffect(() => {
         if (!authChecked || !isLoggedIn) return
@@ -84,12 +66,10 @@ export default function BodyEdit() {
             Alert.alert("กรุณาเลือกเพศ", "ต้องเลือกเพศก่อนบันทึก เพื่อใช้ในการวิเคราะห์รูปร่าง")
             return
         }
+        // ถอนความยินยอมไว้ → เปิด popup ให้ยินยอมก่อนส่งข้อมูล
+        if (!(await ensureConsent("body_data"))) return;
         try {
             setSaving(true);
-            await setConsent([
-                { type: "body_data", granted: consent.body_data }, 
-                { type: "photo_analysis", granted: consent.photo_analysis },
-            ]);
             const payload = {
                 weight: Number(data.weight),
                 height: Number(data.height),
@@ -115,17 +95,17 @@ export default function BodyEdit() {
 
     if (!authChecked || !isLoggedIn || loading) {
         return (
-            <View className="flex-1 items-center justify-center bg-[#FFFCFA]">
+            <View className="flex-1 items-center justify-center bg-cream">
                 <ActivityIndicator />
             </View>
         );
     }
     return (
         <>
-            <Stack.Screen options={{ headerShown: true, title: "ข้อมูลร่างกาย" }} />
+            <Stack.Screen options={{ ...screenHeader, title: "ข้อมูลร่างกาย" }} />
             <ScrollView
-                className="flex-1 bg-[#FFFCFA]"
-                contentContainerStyle={{ paddingBottom: 48 }}
+                className="flex-1 bg-cream"
+                contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}
                 keyboardShouldPersistTaps="handled"
             >
 
@@ -137,8 +117,6 @@ export default function BodyEdit() {
                     isLoading={saving}
                     onSubmit={handleSubmit}
                 />
-
-                <ConsentSection value={consent} onChange={setConsentState} />
             </ScrollView>
         </>
     );

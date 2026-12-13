@@ -10,7 +10,6 @@ export type AiReport = {
   title: string;
   message: string;
   page_url: string | null;
-  image_url: string | null;
   status: AiReportStatus;
   created_at: string;
 };

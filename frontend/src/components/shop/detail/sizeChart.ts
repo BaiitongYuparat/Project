@@ -11,6 +11,8 @@ export const MEASURES: { key: MeasureKey; label: string }[] = [
 
 // ค่าอาจถูกส่งมาเป็น string (Prisma Decimal) จึงแปลงเป็นตัวเลขก่อนแสดง
 export const toNumber = (value: unknown) => {
+  // Number(null) = 0 → ต้องกันค่าที่ไม่ได้กรอกก่อน
+  if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };

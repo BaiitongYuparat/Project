@@ -56,7 +56,11 @@ Roles are two-dimensional (`UserRole` and `BrandMemberRole` in the Prisma schema
 
 ### 4.1 Shopper onboarding (✅ mostly implemented)
 1. Sign up / sign in — email + **Google OAuth**; session via JWT cookies.
-2. Accept terms (`UserConsent`).
+2. Accept terms (`UserConsent`): `body_data` (measurements → AI body-type / stylist) and `photo_analysis` (own photos → AI).
+   - Enforced by the backend (`middlewares/requireConsent.ts`): without consent these return `403 { code: "CONSENT_REQUIRED", consent_type, message }`.
+     - `body_data`: `POST/PUT /body`, `POST /body-type/analyze`, `POST /stylist/looks`
+     - `photo_analysis`: `POST /images/verify/:angle`, `POST /images/body`, `POST /tryon` with `source.type = "body"` (platform models need no consent)
+   - Web and app show a consent popup on that response, save the consent, then retry the original request. After sign-up, consent is viewed/withdrawn on the Privacy page (web: `/pages/profile/Privacy`; app: Settings → ความเป็นส่วนตัว); reading and deleting existing data never needs consent.
 3. Fill body profile (`Body`: measurements, `Gender`).
 4. Upload body photos (stored in S3) → **AI Image Quality Check** (Gemini) validates: real person, full body visible, correct angle (front / back / left / right), clear and well lit → `APPROVED` / `REJECTED` with reason.
 5. **AI Body-type** analysis (`BodyType`) → body-shape classification + suitable clothing recommendations.

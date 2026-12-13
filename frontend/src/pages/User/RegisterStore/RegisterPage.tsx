@@ -93,8 +93,10 @@ export default function RegisterPage() {
             setSubmittedEmail(form.email);
             setShowSuccess(true);
         } catch (err: any) {
-            if (err.status === 409) {
-                const fields: string[] = err.fields ?? [];
+            // axios เก็บคำตอบของ backend ไว้ที่ err.response
+            const data = err.response?.data;
+            if (err.response?.status === 409) {
+                const fields: string[] = data?.fields ?? [];
                 const errs: Record<string, string> = {};
                 fields.forEach((f) => {
                     errs[f] = "ข้อมูลนี้ถูกใช้สมัครแล้ว";
@@ -104,10 +106,10 @@ export default function RegisterPage() {
                 if (fields.includes("email")) {
                     setDuplicateMsg("อีเมลนี้ถูกใช้สมัครไปแล้ว กรุณาใช้อีเมลอื่น");
                 } else {
-                    setDuplicateMsg("ข้อมูลนี้ถูกใช้สมัครไปแล้ว กรุณาตรวจสอบและลองใหม่");
+                    setDuplicateMsg(data?.error ?? "ข้อมูลนี้ถูกใช้สมัครไปแล้ว กรุณาตรวจสอบและลองใหม่");
                 }
             } else {
-                setError(err.error ?? err.message ?? "สมัครไม่สำเร็จ ลองใหม่อีกครั้ง");
+                setError(data?.error ?? "สมัครไม่สำเร็จ ลองใหม่อีกครั้ง");
             }
         } finally {
             setLoading(false);

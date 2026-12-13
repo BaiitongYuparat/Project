@@ -20,23 +20,12 @@ import { analyzeBodyType, analyzeErrorOf, getBodyType } from "../../service/body
 import { clearBody, setBody } from "../../store/bodySlice";
 import { setBodyType } from "../../store/bodyTypeSlice";
 import type { RootState } from "../../store/store";
-
-const BODY_TYPE_LABELS: Record<string, string> = {
-  hourglass: "หุ่นนาฬิกาทราย · Hourglass",
-  pear: "ทรงลูกแพร · Pear",
-  apple: "ทรงแอปเปิ้ล · Apple",
-  rectangle: "ทรงสี่เหลี่ยม · Rectangle",
-  inverted_triangle: "ทรงสามเหลี่ยมกลับหัว · Inverted Triangle",
-  oval: "ทรงวงรี · Oval",
-  trapezoid: "ทรงคางหมู · Trapezoid",
-};
+import { bodyTypeLabel } from "../../utils/bodyType";
 
 const OCCASIONS = ["ทำงาน", "เดท", "งานแต่ง", "เที่ยว"];
 
 // แสดงทีละ 6 ลุค — กด "ดูเพิ่ม" เพื่อแสดงต่อ (เว็บใช้แบ่งหน้า)
 const LOOKS_PER_PAGE = 6;
-
-const labelOf = (bodyType: string) => BODY_TYPE_LABELS[bodyType] ?? bodyType;
 
 export default function StylistScreen() {
   const router = useRouter();
@@ -239,7 +228,7 @@ export default function StylistScreen() {
         {bodyType ? (
           <>
             {pill("ผลการวิเคราะห์รูปร่างของคุณ")}
-            <Text className="text-3xl font-bold text-[#49352D]">{labelOf(bodyType.body_type)}</Text>
+            <Text className="text-3xl font-bold text-[#49352D]">{bodyTypeLabel(bodyType.body_type)}</Text>
 
             {body && (
               <View className="gap-1 border-y border-[#DCC3B3]/60 py-3">
@@ -350,7 +339,7 @@ export default function StylistScreen() {
                 <View className="flex-1">
                   <Text className="text-xl font-bold text-[#49352D]">ลุค{occasion}ที่คัดให้คุณ</Text>
                   <Text className="mt-0.5 text-sm text-[#8A7B72]">
-                    จับคู่จากสินค้าในร้านค้า ให้เข้ากับ {labelOf(bodyType!.body_type)}
+                    จับคู่จากสินค้าในร้านค้า ให้เข้ากับ {bodyTypeLabel(bodyType!.body_type)}
                   </Text>
                 </View>
                 <Pressable

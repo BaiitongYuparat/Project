@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 
@@ -106,8 +106,10 @@ export default function ModelPicker({
   }, []);
 
   // โหลดรูป 4 มุม + ข้อมูลรูปร่างของผู้ใช้ เมื่อเข้าโหมด "รูปของฉัน"
-  useEffect(() => {
-    if (mode !== "me" || !user || myPhotos !== undefined) return;
+  // โหลดใหม่ทุกครั้งที่กลับมาหน้านี้ด้วย (แท็บไม่ถูกถอด) — อาจเพิ่งไปอัปโหลด/เปลี่ยนรูปมา
+  useFocusEffect(useCallback(() => {
+    if (mode !== "me" || !user) return;
+    let cancelled = false;
 
     const load = async () => {
       try {
@@ -122,6 +124,7 @@ export default function ModelPicker({
           const key = img.angle.toLowerCase() as TryOnAngle;
           if (key in map) map[key] = img.s3;
         });
+        if (cancelled) return;
 
         if (!map.front && !map.left && !map.right && !map.back) {
           setMyPhotosState({ userId: user.id, subject: null });
@@ -142,15 +145,23 @@ export default function ModelPicker({
             ]),
           },
         });
-      } catch (err) {
-        // ยังไม่เคยบันทึกข้อมูลร่างกาย (/body/latest 404) → ถือว่าไม่มีรูป
+      } catch (err: any) {
+        if (cancelled) return;
         console.log("Load my photos failed:", err);
-        setMyPhotosState({ userId: user.id, subject: null });
+        // ยังไม่เคยบันทึกข้อมูลร่างกาย (/body/latest 404) → ถือว่าไม่มีรูป
+        // error อื่น (เช่น เน็ตหลุด) → คงรูปที่โหลดไว้แล้ว
+        const missing = err?.response?.status === 404;
+        setMyPhotosState((prev) =>
+          !missing && prev?.userId === user.id ? prev : { userId: user.id, subject: null },
+        );
       }
     };
 
     load();
-  }, [mode, user, myPhotos]);
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, user]));
 
   const genderModels = useMemo(
     () => (models ?? []).filter((m) => m.gender === gender),

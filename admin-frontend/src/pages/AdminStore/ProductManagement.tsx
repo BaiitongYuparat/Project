@@ -7,7 +7,7 @@ import ConfirmModal from "../../components/ConfirmModal";
 import ProductTable from "../../components/shopadmin/product/ProductTable";
 import ProductQualityPanel from "../../components/shopadmin/product/ProductQuantityPanel";
 
-import { deleteProduct, deleteProducts, getProducts } from "../../services/ShopAdmin/productService";
+import { deleteProduct, deleteProducts, getProducts, productsKey } from "../../services/ShopAdmin/productService";
 import { useCachedQuery } from "../../hooks/useCachedQuery";
 import type { ProductSummary } from "../../types/product";
 
@@ -42,7 +42,7 @@ export default function ProductManagement() {
     error: loadError,
     refresh,
   } = useCachedQuery<ProductSummary[]>(
-    slug ?? null,
+    slug ? productsKey(slug) : null,
     (opts) =>
       slug ? getProducts(slug, opts) : Promise.reject(new Error("Missing brand slug")),
   );

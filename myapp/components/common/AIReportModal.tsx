@@ -86,7 +86,7 @@ function AIReportDialog() {
     setSubmitting(true);
     setError(null);
     try {
-      await submitAiReport({ message: message.trim(), page_url: "app://tryon", try_on_log_id: tryOnId });
+      await submitAiReport({ message: message.trim(), page_url: "/tryon", try_on_log_id: tryOnId });
       dispatch(markTryOnReported(tryOnId));
       setSubmitted(true);
     } catch (err) {

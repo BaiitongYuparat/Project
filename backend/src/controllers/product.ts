@@ -873,9 +873,11 @@ export const updateProductController = async (
       // ไม่มีทั้ง chart กลางและตารางเฉพาะตัว แต่หมวดบังคับ → ต้องตรวจว่าสินค้ายังมีตารางอยู่ไหม
       const existing = await getProductById(brandId, id);
 
+      // ดูผลหลังบันทึก: ส่งตารางว่างมา = ล้างทั้งหมด, ส่ง size_chart_id ว่าง = เหลือแค่ตารางเฉพาะตัว
       const stillHasRows =
         existing &&
-        (existing.size_chart_id ||
+        sizeChartRows === undefined &&
+        ((size_chart_id === undefined && existing.size_chart_id) ||
           existing.size_charts.length > 0);
 
       if (!stillHasRows) {

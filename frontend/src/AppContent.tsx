@@ -17,6 +17,7 @@ import { closeLogin, openBody } from "./store/uiSlice";
 import { setBody } from "./store/bodySlice";
 import LoginModal from "./components/LoginModal";
 import BodyModal from "./components/BodyModal";
+import ConsentModal from "./components/ConsentModal";
 
 import AppRoutes from "./routes/AppRoutes";
 
@@ -82,6 +83,8 @@ export default function AppContent() {
       {isLoginOpen && <LoginModal onLoginSuccess={handleLoginSuccess} />}
 
       {isBodyOpen && <BodyModal isOpen={isBodyOpen} />}
+
+      <ConsentModal />
     </>
   );
 }

@@ -1,6 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 
+import { colors } from "../../constants/theme";
+import FormCard from "../common/FormCard";
+
 // สรุปจากเงื่อนไขตรวจรูปใน backend/src/services/bodyImageValidationService.ts (เหมือนฝั่งเว็บ)
 const RULES: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
   { icon: "person-outline", text: "ถ่ายรูปตัวคุณเพียงคนเดียว ไม่ใช้ตุ๊กตา รูปวาด หรือรูปคนอื่น" },
@@ -15,19 +18,19 @@ const RULES: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
 
 export default function BodyPhotoHints() {
   return (
-    <View className="rounded-xl border border-[#DCC3B3] bg-white p-4">
-      <View className="mb-3 flex-row items-center gap-2">
-        <Ionicons name="camera-outline" size={20} color="#3B2F2A" />
-        <Text className="font-semibold text-[#3B2F2A]">วิธีถ่ายรูปให้ผ่านการตรวจสอบ</Text>
-      </View>
-      <View className="gap-2">
+    <FormCard
+      icon="camera-outline"
+      title="วิธีถ่ายรูปให้ผ่านการตรวจสอบ"
+      desc="AI จะตรวจรูปทุกมุมก่อนบันทึก"
+    >
+      <View className="gap-3 rounded-2xl bg-ivory p-4">
         {RULES.map((rule) => (
-          <View key={rule.text} className="flex-row items-start gap-2">
-            <Ionicons name={rule.icon} size={16} color="#7B675A" style={{ marginTop: 2 }} />
-            <Text className="flex-1 text-sm leading-5 text-[#7B675A]">{rule.text}</Text>
+          <View key={rule.text} className="flex-row items-start">
+            <Ionicons name={rule.icon} size={16} color={colors.goldDeep} style={{ marginTop: 2 }} />
+            <Text className="ml-3 flex-1 text-[13px] leading-5 text-[#6B5A4E]">{rule.text}</Text>
           </View>
         ))}
       </View>
-    </View>
+    </FormCard>
   );
 }

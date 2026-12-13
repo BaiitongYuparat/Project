@@ -40,7 +40,8 @@ export const formatBaht = (value: number) =>
   `฿${value.toLocaleString("th-TH")}`;
 
 export const formatPrice = (price?: number | string | null) => {
-  const value = Number(price);
+  // Number(null) = 0 → ไม่ได้ตั้งราคาต้องไม่กลายเป็น ฿0
+  const value = price == null || price === "" ? NaN : Number(price);
   return Number.isFinite(value) ? formatBaht(value) : "ราคาไม่ระบุ";
 };
 

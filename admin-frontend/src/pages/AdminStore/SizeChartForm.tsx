@@ -149,7 +149,17 @@ export default function SizeChartForm() {
         ...previous,
         entries: has
           ? previous.entries.filter((entry) => entry.category !== category)
-          : [...previous.entries, { category, rows: [{ ...EMPTY_ROW }] }],
+          : [
+              ...previous.entries,
+              {
+                category,
+                rows: [
+                  previous.is_freesize
+                    ? { ...EMPTY_ROW, size: "FREESIZE" }
+                    : { ...EMPTY_ROW },
+                ],
+              },
+            ],
       };
     });
   };

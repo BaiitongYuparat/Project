@@ -149,5 +149,8 @@ export async function updateBrandSettings(
     }
   );
 
+  // ลบทิ้งเลย (ไม่ keepStale) — ฟอร์มตั้งค่าต้องไม่เปิดมาเจอค่าเก่าแล้วบันทึกทับของใหม่
+  invalidate(brandSettingsKey(slug));
+
   return response.data;
 }

@@ -69,6 +69,9 @@
     "setupFiles": [
       "./__tests__/setup.ts"
     ],
+    "transform": {
+      "\\.[jt]sx?$": "./jest-transform.js"
+    },
     "testMatch": [
       "**/__tests__/**/*-test.ts?(x)"
     ],

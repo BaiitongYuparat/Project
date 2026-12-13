@@ -25,6 +25,8 @@ export const approvedBrand = (role: "OWNER" | "ADMIN" = "OWNER", over: Record<st
 // ---------- ล็อกอิน (คืน header พร้อมตั้ง mock ให้ middleware หา user/admin เจอ) ----------
 export const asShopper = (user: Record<string, unknown> = shopper) => {
   db.user.findUnique.mockResolvedValue(user as any);
+  // ค่าเริ่มต้น: ยินยอมแล้ว — เทสต์ที่ต้องการ "ยังไม่ยินยอม" ให้ mock ทับหลังเรียก
+  db.userConsent.findUnique.mockResolvedValue({ granted: true } as any);
   return { Authorization: `Bearer ${signToken(user.id as string)}` };
 };
 

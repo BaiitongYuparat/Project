@@ -20,6 +20,10 @@ export const analyzeErrorOf = (err: any): { kind: AnalyzeErrorKind; message: str
   const status = err?.response?.status;
   const raw: string = err?.response?.data?.message ?? "";
 
+  // ไม่ยินยอมให้ใช้ข้อมูลสรีระ — backend ส่งข้อความไทยมาแล้ว
+  if (err?.response?.data?.code === "CONSENT_REQUIRED") {
+    return { kind: "other", message: raw };
+  }
   if (status === 404 || /body data not found/i.test(raw)) {
     return { kind: "no_body", message: "ยังไม่มีข้อมูลสัดส่วนร่างกาย กรุณากรอกข้อมูลก่อน" };
   }

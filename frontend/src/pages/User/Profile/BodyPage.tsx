@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { IonIcon } from "@ionic/react";
+import { addCircleOutline } from "ionicons/icons";
+import BodyFigure from "./BodyFigure";
 import BodyForm, { type BodyFormValues } from "../../../components/BodyForm";
 import { getBody, updateBody } from "../../../services/bodyService";
 import { useDispatch, useSelector } from "react-redux";
@@ -7,8 +11,18 @@ import { setBody } from "../../../store/bodySlice";
 import { getMe, updateMe } from "../../../services/userService";
 import GenderSelector from "../../../components/GenderSelector";
 import type { Gender } from "../../../types/user";
+import { bodyTypeLabel } from "../../../utils/bodyType";
 import Button from "../../../components/Button";
+import { ensureConsent } from "../../../services/userconsentService";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
+
+const STATS = [
+  { key: "height", label: "ส่วนสูง", unit: "ซม." },
+  { key: "weight", label: "น้ำหนัก", unit: "กก." },
+  { key: "chest", label: "รอบอก", unit: "นิ้ว" },
+  { key: "waist", label: "รอบเอว", unit: "นิ้ว" },
+  { key: "hips", label: "รอบสะโพก", unit: "นิ้ว" },
+] as const;
 
 const formatBodyValue = (value: number | null | undefined, suffix: string) =>
   value == null ? "—" : `${value} ${suffix}`;
@@ -18,7 +32,9 @@ export default function BodyPage() {
   const [error, setError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const body = useSelector((state: RootState) => state.body.body);
+  const bodyType = useSelector((state: RootState) => state.bodyType.bodyType);
   const user = useSelector((state: RootState) => state.user.user);
   const [gender, setGender] = useState<Gender | "">("");
 
@@ -55,6 +71,12 @@ export default function BodyPage() {
       return;
     }
 
+    // ถอนความยินยอมไว้ → เปิด popup ให้ยินยอมก่อนส่งข้อมูล
+    if (!(await ensureConsent("body_data"))) {
+      setError("ต้องยินยอมให้ใช้ข้อมูลสรีระก่อน จึงจะบันทึกได้");
+      return;
+    }
+
     setIsSaving(true);
     setError("");
 
@@ -73,122 +95,102 @@ export default function BodyPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl sm:px-6 lg:px-8">
-      <div className="mb-6 rounded-[28px] border border-[#E7E0D5] bg-[#FDFBF8] p-2 md:p-6 shadow-[0_18px_48px_rgba(51,47,41,0.08)]">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-[#8A7F72]">
-              Profile
-            </p>
-            <h1 className="mt-2 text-3xl font-bold text-[#332F29]">
-              ข้อมูลร่างกาย
-            </h1>
-          </div>
+    <div className="flex flex-col gap-5 text-left">
+      {!isEditing && body && (
+        <section className="pd-card grid overflow-hidden rounded-[28px] bg-white lg:grid-cols-[minmax(340px,2fr)_3fr]">
+          <BodyFigure body={body} bodyType={bodyType?.body_type} />
 
-          {body && !isEditing && (
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={() => setIsEditing(true)}
-              className="min-w-[130px]"
-            >
-              แก้ไขข้อมูล
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="space-y-6">
-        <div className="rounded-[24px] border border-[#E7E0D5] bg-white p-5 shadow-[0_12px_35px_rgba(51,47,41,0.04)]">
-          <div className="mb-4">
-            <p className="mb-2 text-sm font-semibold uppercase tracking-[0.12em] text-[#8A7F72]">
-              เพศ
-            </p>
-            <GenderSelector value={gender} onChange={setGender} />
-          </div>
-
-          {error && (
-            <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600" role="alert">
-              {error}
-            </p>
-          )}
-
-          {!isEditing && body && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl bg-[#FAF7F0] p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8A7F72]">ส่วนสูง</p>
-                <p className="mt-2 text-2xl font-bold text-[#332F29]">{formatBodyValue(body.height, "ซม.")}</p>
-              </div>
-
-              <div className="rounded-2xl bg-[#FAF7F0] p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8A7F72]">น้ำหนัก</p>
-                <p className="mt-2 text-2xl font-bold text-[#332F29]">{formatBodyValue(body.weight, "กก.")}</p>
-              </div>
-
-              <div className="rounded-2xl bg-[#FAF7F0] p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8A7F72]">รอบอก</p>
-                <p className="mt-2 text-xl font-bold text-[#332F29]">{formatBodyValue(body.chest, "นิ้ว")}</p>
-              </div>
-
-              <div className="rounded-2xl bg-[#FAF7F0] p-4">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8A7F72]">รอบเอว</p>
-                <p className="mt-2 text-xl font-bold text-[#332F29]">{formatBodyValue(body.waist, "นิ้ว")}</p>
-              </div>
-
-              <div className="rounded-2xl bg-[#FAF7F0] p-4 sm:col-span-2">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#8A7F72]">รอบสะโพก</p>
-                <p className="mt-2 text-xl font-bold text-[#332F29]">{formatBodyValue(body.hips, "นิ้ว")}</p>
-              </div>
-            </div>
-          )}
-
-          {!isEditing && !body && (
-            <div className="rounded-2xl border border-dashed border-[#DCCFB8] bg-[#FAF7F0] p-8 text-center">
-              <p className="text-lg font-semibold text-[#332F29]">ยังไม่มีข้อมูลร่างกาย</p>
-              <p className="mt-2 text-sm text-[#8A7F72]">
-                เพิ่มข้อมูลเพื่อให้ระบบวิเคราะห์รูปร่างและแนะนำชุดที่เหมาะสมกับคุณ
+          <div className="flex flex-col justify-center gap-6 p-5 sm:p-8 xl:p-12">
+            <div>
+              <p className="text-sm text-[#A8854A]">
+                รูปร่างของคุณ{gender && ` · เพศ${gender === "FEMALE" ? "หญิง" : "ชาย"}`}
               </p>
-              <div className="mt-5 flex justify-center">
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="md"
-                  onClick={() => setIsEditing(true)}
+              <h2 className="mt-2 text-2xl font-semibold text-secondary sm:text-4xl">
+                {bodyType ? bodyTypeLabel(bodyType.body_type) : "ยังไม่ได้วิเคราะห์"}
+              </h2>
+              <p className="mt-3 max-w-2xl leading-7 text-[#6B5A4E]">
+                {bodyType?.description ||
+                  "ให้ AI วิเคราะห์รูปร่างจากสัดส่วนของคุณ แล้วแนะนำลุคที่เหมาะให้"}
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-6">
+              {STATS.map((stat, index) => (
+                <div
+                  key={stat.key}
+                  className={`rounded-2xl bg-[#FBF7EF] px-4 py-5 text-center ${
+                    index < 2 ? "sm:col-span-3" : "sm:col-span-2 last:col-span-2"
+                  }`}
                 >
-                  เพิ่มข้อมูล
-                </Button>
-              </div>
-            </div>
-          )}
+                  <dt className="text-sm text-[#8A7F72]">{stat.label}</dt>
+                  <dd className="mt-1 text-2xl font-semibold text-secondary">
+                    {formatBodyValue(body[stat.key], stat.unit)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-          {isEditing && (
-            <div className="mt-5 rounded-[22px] border border-[#E7E0D5] bg-[#FAF7F0] p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-[#332F29]">
-                  {body ? "แก้ไขข้อมูลร่างกาย" : "เพิ่มข้อมูลร่างกาย"}
-                </h2>
-                {body && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsEditing(false)}
-                  >
-                    ยกเลิก
-                  </Button>
-                )}
-              </div>
-
-              <BodyForm
-                initialData={body}
-                onSubmit={handleSaveBody}
-                isLoading={isSaving}
-              />
+            <div className="flex flex-wrap gap-3">
+              <Button size="lg" onClick={() => setIsEditing(true)}>
+                แก้ไขข้อมูล
+              </Button>
+              <Button size="lg" variant="cream-outline" onClick={() => navigate("/ai")}>
+                {bodyType ? "ดูลุคที่เหมาะกับคุณ" : "วิเคราะห์รูปร่างด้วย AI"}
+              </Button>
             </div>
-          )}
+          </div>
+        </section>
+      )}
+
+      {!isEditing && !body && (
+        <button
+          type="button"
+          onClick={() => setIsEditing(true)}
+          className="flex items-center gap-3 rounded-[22px] border border-dashed border-[#C9A66B]/60 bg-[#FBF7EF] p-5 text-left transition hover:bg-[#F5EDDD]"
+        >
+          <IonIcon icon={addCircleOutline} className="shrink-0 text-3xl text-[#A8854A]" />
+          <span>
+            <span className="block font-semibold text-secondary">เพิ่มข้อมูลร่างกาย</span>
+            <span className="mt-0.5 block text-sm text-[#8A7F72]">
+              ให้ AI วิเคราะห์รูปร่างและแนะนำชุดที่เหมาะกับคุณ
+            </span>
+          </span>
+        </button>
+      )}
+
+      {isEditing && (
+        <div className="grid gap-5 lg:grid-cols-[minmax(340px,2fr)_3fr] lg:items-start">
+          <div className="pd-card hidden overflow-hidden rounded-[28px] lg:sticky lg:top-6 lg:block">
+            <BodyFigure body={body} bodyType={bodyType?.body_type} />
+          </div>
+          <div className="flex flex-col gap-4">
+            <h2 className="text-2xl font-semibold text-secondary">
+              {body ? "แก้ไขข้อมูลร่างกาย" : "เพิ่มข้อมูลร่างกาย"}
+            </h2>
+            <GenderSelector value={gender} onChange={setGender} />
+            <BodyForm initialData={body} onSubmit={handleSaveBody} isLoading={isSaving}>
+              {error && (
+                <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600" role="alert">
+                  {error}
+                </p>
+              )}
+            </BodyForm>
+            {body && (
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={isSaving}
+                onClick={() => {
+                  setError("");
+                  setIsEditing(false);
+                }}
+              >
+                ยกเลิก
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

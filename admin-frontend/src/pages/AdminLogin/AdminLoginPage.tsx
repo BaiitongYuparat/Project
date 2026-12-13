@@ -104,12 +104,12 @@ export default function AdminLoginPage() {
             <p className="text-[10px] font-semibold uppercase tracking-[0.42em] text-[#A8853F]">
               Maison · Admin Console
             </p>
-            <h1 className="mt-4 bg-gradient-to-b from-[#4A3930] to-[#2A1F1A] bg-clip-text font-display text-[52px] font-light italic leading-[1] tracking-tight text-transparent">
+            <h1 className="mt-4 pb-3 bg-gradient-to-b from-[#4A3930] to-[#2A1F1A] bg-clip-text font-display text-[52px] font-light italic leading-[1] tracking-tight text-transparent">
               LongDress
             </h1>
 
             {/* เส้นทองประกาย */}
-            <div className="mx-auto mt-6 flex w-52 items-center gap-3" aria-hidden="true">
+            <div className="mx-auto mt-3 flex w-52 items-center gap-3" aria-hidden="true">
               <span className="relative h-px flex-1 overflow-hidden bg-gradient-to-r from-transparent to-[#CFAE6E]">
                 <span className="absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-white to-transparent" />
               </span>

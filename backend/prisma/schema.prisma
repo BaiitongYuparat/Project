@@ -184,7 +184,6 @@ model AiReport {
   message       String
   page_url      String? // หน้าที่พบปัญหา (auto จาก frontend)
   try_on_log_id String? // ภาพที่ถูกรายงาน — อนุมัติแล้วคืนโควตาของ log นี้
-  image_url     String? // ภาพหน้าจอประกอบ (S3)
   status        AiReportStatus   @default(PENDING)
   admin_note    String? // คำตอบ/บันทึกของ Super Admin
   handled_by    String? // id ของ Admin ที่จัดการ

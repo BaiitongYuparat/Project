@@ -10,6 +10,7 @@ import { analyzeBodyType, getBodyType } from "../../../services/bodyTypeService"
 import { getBody } from "../../../services/bodyService";
 import { setBody } from "../../../store/bodySlice";
 import { setBodyType } from "../../../store/bodyTypeSlice";
+import { bodyTypeLabel } from "../../../utils/bodyType";
 import Button from "../../../components/Button";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
 import {
@@ -33,17 +34,6 @@ import {
   type StylistPickerState,
 } from "./components/pieceByPiece/pickerLogic";
 import { setSelectedShop } from "../../../store/uiSlice";
-
-const BODY_TYPE_LABELS: Record<string, string> = {
-  hourglass: "หุ่นนาฬิกาทราย · Hourglass",
-  pear: "ทรงลูกแพร · Pear",
-  apple: "ทรงแอปเปิ้ล · Apple",
-  rectangle: "ทรงสี่เหลี่ยม · Rectangle",
-  inverted_triangle: "ทรงสามเหลี่ยมกลับหัว · Inverted Triangle",
-  // รูปร่างผู้ชาย (ผลจาก prompt BODY_TYPE_ANALYSIS)
-  oval: "ทรงวงรี · Oval",
-  trapezoid: "ทรงคางหมู · Trapezoid",
-};
 
 const OCCASIONS = ["ทํางาน", "เดท", "งานแต่ง", "เที่ยว"];
 
@@ -358,7 +348,7 @@ export default function AIStylistPage() {
                 </div>
 
                 <h2 className="text-3xl md:text-4xl font-bold text-[#49352D]">
-                  {BODY_TYPE_LABELS[bodyType.body_type] ?? bodyType.body_type}
+                  {bodyTypeLabel(bodyType.body_type)}
                 </h2>
 
                 <div className="flex flex-col gap-y-1 text-sm font-medium text-[#685246] border-y border-[#DCC3B3]/60 py-3">
@@ -537,7 +527,7 @@ export default function AIStylistPage() {
                     ? `จากร้าน ${shops.find((shop) => shop.id === brandId)?.brand_name ?? "ที่เลือก"}`
                     : "จากทุกร้านค้า"}{" "}
                   · เหมาะกับโอกาส{selectedOccasion}และรูปร่าง{" "}
-                  {BODY_TYPE_LABELS[bodyType.body_type] ?? bodyType.body_type}
+                  {bodyTypeLabel(bodyType.body_type)}
                 </p>
               </div>
               {user && (
@@ -622,7 +612,7 @@ export default function AIStylistPage() {
               <LookDetailModal
                 look={openLook}
                 occasion={selectedOccasion}
-                bodyTypeLabel={BODY_TYPE_LABELS[bodyType.body_type] ?? bodyType.body_type}
+                bodyTypeLabel={bodyTypeLabel(bodyType.body_type)}
                 onClose={handleCloseLook}
                 onTryOn={handleTryOn}
                 onOpenProduct={handleOpenProduct}

@@ -20,7 +20,8 @@ const PLATFORM_CONFIG_TTL_MS = 30 * 60 * 1000; // template/ตัวเลือ
 
 // ---------- cache keys ----------
 
-const productsKey = (slug: string) => `products:${slug}`;
+// หน้า list ต้องส่ง key นี้ให้ useCachedQuery — ไม่งั้น hook อ่าน cache ไม่เจอและค้างข้อมูลเก่า
+export const productsKey = (slug: string) => `products:${slug}`;
 const templatesKey = (params?: {
   gender?: ProductGender;
   category?: string;

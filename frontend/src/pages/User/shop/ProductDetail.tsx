@@ -18,20 +18,12 @@ import RecommendedProducts from "../../../components/shop/detail/RecommendedProd
 import { pickRecommendedProducts } from "../../../components/shop/detail/recommendation";
 import { focusRing } from "../../../components/shop/detail/styles";
 import { categoryLabel, genderLabel } from "../../../components/shop/detail/labels";
+import { formatPrice } from "../../../components/tryon/types";
 
 import { useFavorites } from "../../../context/useFavorites";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
 
 import Button from "../../../components/Button";
-
-// ราคาอาจถูกส่งมาเป็น string (Prisma Decimal) — แปลงเป็นตัวเลขก่อนฟอร์แมต
-const formatPrice = (price?: number | string | null) => {
-const value = Number(price);
-
-return Number.isFinite(value)
-  ? `฿${value.toLocaleString("th-TH")}`
-  : "ราคาไม่ระบุ";
-};
 
 // ---------- ชิ้นส่วน UI ย่อย ----------
 

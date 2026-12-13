@@ -55,7 +55,7 @@ function Row({ icon, title, desc, onPress, danger = false }: RowProps) {
   );
 }
 
-/** ตั้งค่า & ช่วยเหลือ — รายงานภาพ AI, ออกจากระบบ, ลบบัญชี (เหมือนเว็บ) */
+/** ตั้งค่า & ช่วยเหลือ — รายงานภาพ AI, ความเป็นส่วนตัว, ลบบัญชี (เหมือนเว็บ) */
 export default function SettingScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
@@ -95,19 +95,6 @@ export default function SettingScreen() {
     }
   };
 
-  const confirmLogout = () =>
-    Alert.alert("ออกจากระบบ?", undefined, [
-      { text: "ยกเลิก", style: "cancel" },
-      {
-        text: "ออกจากระบบ",
-        style: "destructive",
-        onPress: async () => {
-          await logout();
-          router.back();
-        },
-      },
-    ]);
-
   return (
     <View className="flex-1 bg-cream" style={{ paddingTop: insets.top + 8 }}>
       <View className="flex-row items-center px-4 pb-3">
@@ -143,7 +130,12 @@ export default function SettingScreen() {
               บัญชี
             </Text>
             <View className="overflow-hidden rounded-[22px] bg-white" style={cardShadow}>
-              <Row icon="log-out-outline" title="ออกจากระบบ" desc={user.email} onPress={confirmLogout} />
+              <Row
+                icon="shield-checkmark-outline"
+                title="ความเป็นส่วนตัว"
+                desc="จัดการความยินยอมใช้ข้อมูลและรูปภาพ"
+                onPress={() => router.push("/screens/profile/privacy")}
+              />
               <View className="mx-4 h-px bg-[#F0E4D8]" />
               <Row
                 icon="trash-outline"

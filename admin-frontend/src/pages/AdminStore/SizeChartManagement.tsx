@@ -12,6 +12,7 @@ import {
 import Button from "../../components/Button";
 
 import {
+  chartsKey,
   deleteBrandSizeChart,
   getBrandSizeCharts,
 } from "../../services/ShopAdmin/sizeChartService";
@@ -35,7 +36,7 @@ export default function SizeChartManagement() {
     error: loadError,
     refresh,
   } = useCachedQuery<BrandSizeChart[]>(
-    slug ?? null,
+    slug ? chartsKey(slug) : null,
     (opts) =>
       slug
         ? getBrandSizeCharts(slug, opts)

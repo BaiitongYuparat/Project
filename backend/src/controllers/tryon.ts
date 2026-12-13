@@ -10,6 +10,7 @@ import {
 } from "../services/tryon/tryOnService";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { Readable } from "stream";
+import { hasConsent, sendConsentRequired } from "../middlewares/requireConsent";
 import { s3 } from "../middlewares/upload";
 import { getImageUrl } from "../utils/s3Utils";
 import { getTryOnConfig, saveTryOnConfig } from "../services/tryon/config";
@@ -44,6 +45,11 @@ export const startTryOn = async (req: Request, res: Response) => {
       s?.type === "model" && typeof s.model_id === "string"
         ? { type: "model", model_id: s.model_id }
         : { type: "body" };
+
+    // ใช้รูปของผู้ใช้เอง → ต้องยินยอมก่อน (ลองบนโมเดลไม่ต้อง)
+    if (source.type === "body" && !(await hasConsent(req.user!.id, "photo_analysis"))) {
+      return sendConsentRequired(res, "photo_analysis");
+    }
 
     const log = await createTryOn({
       userId: req.user!.id,

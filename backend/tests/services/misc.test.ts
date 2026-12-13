@@ -68,7 +68,6 @@ describe("purgeUser (ลบบัญชี + ไฟล์ทั้งหมด)"
   it("ลบไฟล์ทุกที่ (ไม่ซ้ำ) หลังลบ DB และไม่ล้มถ้าลบไฟล์บางไฟล์ไม่ได้", async () => {
     db.image.findMany.mockResolvedValue([{ s3: "https://b.s3.amazonaws.com/x.png" }] as any);
     db.clothing.findMany.mockResolvedValue([{ image_url: "x.png" }] as any); // ซ้ำกับรูปบน
-    db.aiReport.findMany.mockResolvedValue([{ image_url: null }] as any);
     db.tryOnLog.findMany.mockResolvedValue([{ result_s3_key: "tryon/y.jpg" }] as any);
     s3Send.mockRejectedValueOnce(new Error("s3 down"));
 

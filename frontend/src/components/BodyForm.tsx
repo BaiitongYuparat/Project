@@ -1,9 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 
 import Input from "./Input";
 import type { BodyData } from "../services/bodyService";
 import Button from "./Button";
+import FormCard from "./FormCard";
+import { bodyOutline, resizeOutline } from "ionicons/icons";
 
 export type BodyFormValues = {
   height: number;
@@ -17,12 +19,15 @@ type BodyFormProps = {
   initialData?: BodyData | null;
   onSubmit: (data: BodyFormValues) => void | Promise<void>;
   isLoading?: boolean;
+  /** เนื้อหาเพิ่มเติมก่อนปุ่มบันทึก */
+  children?: ReactNode;
 };
 
 export default function BodyForm({
   initialData,
   onSubmit,
   isLoading = false,
+  children,
 }: BodyFormProps) {
   const {
     register,
@@ -55,10 +60,12 @@ export default function BodyForm({
   }, [height, weight, chest, waist, hips, isDirty, reset]);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 sm:flex-row">
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <FormCard icon={bodyOutline} title="ส่วนสูงและน้ำหนัก">
+      <div className="grid grid-cols-2 gap-3">
         <Input
         label="ส่วนสูง"
+        variant="soft"
         type="number"
         placeholder="เช่น 165"
         suffix="ซม."
@@ -76,6 +83,7 @@ export default function BodyForm({
 
       <Input
         label="น้ำหนัก"
+        variant="soft"
         type="number"
         step="0.1"
         placeholder="เช่น 55"
@@ -98,11 +106,15 @@ export default function BodyForm({
         error={errors.weight?.message}
       />
       </div>
-      
-      {/* container2 */}
-      <div className="flex flex-col gap-2 md:flex-row ">
+      </FormCard>
+
+      <FormCard icon={resizeOutline} title="สัดส่วนรอบตัว" desc="ใช้สายวัดแนบตัวพอดี ไม่รัดแน่น">
+      <div className="flex flex-col gap-4">
         <Input
         label="รอบอก"
+        variant="soft"
+        inline
+        hint="ผ่านส่วนที่กว้างที่สุด"
         type="number"
         placeholder="เช่น 32"
         suffix="นิ้ว"
@@ -112,13 +124,16 @@ export default function BodyForm({
           validate: (value) =>
             value === null ||
             (Number.isFinite(value) && value >= 1 && value <= 300) ||
-            "รอบอกต้องอยู่ระหว่าง 1–300 ซม.",
+            "รอบอกต้องอยู่ระหว่าง 1–300 นิ้ว",
         })}
         error={errors.chest?.message}
       />
 
       <Input
         label="รอบเอว"
+        variant="soft"
+        inline
+        hint="ผ่านส่วนที่เล็กที่สุด"
         type="number"
         placeholder="เช่น 24"
         suffix="นิ้ว"
@@ -128,13 +143,16 @@ export default function BodyForm({
           validate: (value) =>
             value === null ||
             (Number.isFinite(value) && value >= 1 && value <= 300) ||
-            "รอบเอวต้องอยู่ระหว่าง 1–300 ซม.",
+            "รอบเอวต้องอยู่ระหว่าง 1–300 นิ้ว",
         })}
         error={errors.waist?.message}
       />
 
       <Input
         label="รอบสะโพก"
+        variant="soft"
+        inline
+        hint="ผ่านส่วนที่กว้างที่สุด"
         type="number"
         placeholder="เช่น 34"
         suffix="นิ้ว"
@@ -144,12 +162,14 @@ export default function BodyForm({
           validate: (value) =>
             value === null ||
             (Number.isFinite(value) && value >= 1 && value <= 300) ||
-            "รอบสะโพกต้องอยู่ระหว่าง 1–300 ซม.",
+            "รอบสะโพกต้องอยู่ระหว่าง 1–300 นิ้ว",
         })}
         error={errors.hips?.message}
       />
       </div>
-      <Button type="submit" disabled={isLoading} variant="secondary">
+      </FormCard>
+      {children}
+      <Button type="submit" disabled={isLoading} size="lg" className="w-full">
         {isLoading ? "กำลังบันทึก" : "บันทึกข้อมูล"}
       </Button>
     </form>

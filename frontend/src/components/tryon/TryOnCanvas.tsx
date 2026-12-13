@@ -4,9 +4,8 @@ import type { Product } from "../../services/productService";
 import {
   ANGLES,
   colorOf,
-  formatBaht,
   garmentImage,
-  productPrice,
+  formatPrice,
   type Angle,
   type ColorSelection,
   type TryOnSubject,
@@ -252,7 +251,7 @@ export default function TryOnCanvas({
                 </div>
 
                 <span className="absolute left-1.5 top-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#332F29] shadow-sm">
-                  {formatBaht(productPrice(g))}
+                  {formatPrice(g.price)}
                 </span>
 
                 <button

@@ -108,7 +108,7 @@ export default function ModelFormModal({
       URL.revokeObjectURL(blobUrlsRef.current[slot] as string);
       blobUrlsRef.current[slot] = undefined;
     }
-    setPreviews((prev) => ({ ...prev, [slot]: mode === "edit" ? model?.[slot] ?? null : null }));
+    setPreviews((prev) => ({ ...prev, [slot]: null }));
     // โหมดแก้ไข: บอก backend ว่าต้องการล้างรูปเดิมของมุมนี้
     if (mode === "edit" && model?.[slot]) {
       if (!form.removedImages.includes(slot)) {

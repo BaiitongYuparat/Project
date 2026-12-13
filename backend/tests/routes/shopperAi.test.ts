@@ -160,6 +160,22 @@ describe("/tryon", () => {
     db.tryOnLog.findFirst.mockResolvedValue(null);
     expect((await request(app).get("/tryon/l1/download").set(headers)).status).toBe(404);
   });
+
+  it("GET /quota → โควตาคงเหลือของตัวเอง", async () => {
+    const headers = asShopper({ ...shopper, tryon_unlimited: false, daily_limit_override: 5 });
+    db.aiConfig.findUnique.mockResolvedValue(null);
+    db.tryOnLog.count.mockResolvedValue(2);
+    const res = await request(app).get("/tryon/quota").set(headers);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ unlimited: false, limit: 5, used: 2, remaining: 3 });
+    expect(db.tryOnLog.count.mock.calls[0][0]!.where).toMatchObject({ user_id: shopper.id });
+  });
+
+  it("GET /quota DB ล่ม → 500", async () => {
+    const headers = asShopper();
+    db.aiConfig.findUnique.mockRejectedValue(new Error("down"));
+    expect((await request(app).get("/tryon/quota").set(headers)).status).toBe(500);
+  });
 });
 
 describe("/stylist/looks (AI Mix & Match)", () => {
@@ -275,7 +291,7 @@ describe("/ai-reports (แจ้งปัญหาภาพ AI)", () => {
     expect((await request(app).post("/ai-reports").set(headers).send(valid)).status).toBe(429);
   });
 
-  it("สำเร็จพร้อมแนบภาพ → 201 เก็บ URL ภาพ", async () => {
+  it("ส่งเป็น multipart → 201 ผูกกับภาพลองชุดที่รายงาน", async () => {
     const headers = asShopper();
     db.tryOnLog.findFirst.mockResolvedValue({ id: "l1", refunded_at: null, provider: "fal", created_at: new Date() } as any);
     db.aiReport.findFirst.mockResolvedValue(null);
@@ -286,19 +302,18 @@ describe("/ai-reports (แจ้งปัญหาภาพ AI)", () => {
       .field("category", valid.category)
       .field("try_on_log_id", valid.try_on_log_id)
       .field("title", valid.title)
-      .field("message", valid.message)
-      .attach("image", tinyPng, { filename: "s.png", contentType: "image/png" });
+      .field("message", valid.message);
     expect(res.status).toBe(201);
-    expect(res.body.report).toMatchObject({ category: "TRY_ON", user_id: shopper.id });
-    expect(res.body.report.image_url).toMatch(/report-screenshots\/user-1\//);
+    expect(res.body.report).toMatchObject({ category: "TRY_ON", user_id: shopper.id, try_on_log_id: "l1" });
   });
 
-  it("แนบไฟล์ประเภทที่ไม่รองรับ → 400", async () => {
+  it("แนบไฟล์มา → 400 (ไม่รับไฟล์แนบ)", async () => {
     const res = await request(app)
       .post("/ai-reports")
       .set(asShopper())
-      .attach("image", tinyPng, { filename: "s.gif", contentType: "image/gif" });
+      .attach("image", tinyPng, { filename: "s.png", contentType: "image/png" });
     expect(res.status).toBe(400);
+    expect(db.aiReport.create).not.toHaveBeenCalled();
   });
 });
 
@@ -449,5 +464,41 @@ describe("public routes (ไม่ต้อง login)", () => {
   it("DB ล่ม → 500", async () => {
     db.product.findMany.mockRejectedValue(new Error("db"));
     expect((await request(app).get("/products")).status).toBe(500);
+  });
+});
+
+describe("GET /stylist/products (เลือกทีละชิ้น)", () => {
+  it("ไม่ login → 401", async () => {
+    expect((await request(app).get("/stylist/products")).status).toBe(401);
+  });
+
+  it("กรองตามเพศ เฉพาะสินค้าที่ลูกค้าเห็นได้ และบอกโอกาสที่ตรงแท็ก", async () => {
+    const headers = asShopper({ ...shopper, gender: "FEMALE" });
+    const base = { images: [{ id: "i1", s3_key: "k.png" }], brand: { brand_name: "Shop A", slug: "shop-a" } };
+    db.product.findMany.mockResolvedValue([
+      { ...base, id: "p1", price: "299.50", occasions: ["Casual"] },
+      { ...base, id: "p2", price: null, occasions: [] },
+    ] as any);
+    const res = await request(app).get("/stylist/products").set(headers);
+    expect(res.status).toBe(200);
+    expect(db.product.findMany.mock.calls[0][0]!.where).toMatchObject({
+      is_active: true, brand: { status: "APPROVED" }, gender: { in: ["FEMALE", "UNISEX"] },
+    });
+    expect(res.body.products[0]).toMatchObject({ price: 299.5, shop_name: "Shop A", occasion_keys: ["เดท", "เที่ยว"] });
+    expect(res.body.products[0].images[0].s3_key).toBeUndefined();
+    expect(res.body.products[1]).toMatchObject({ price: null, occasion_keys: [] });
+  });
+
+  it("ยังไม่ระบุเพศ → ไม่กรองเพศ", async () => {
+    const headers = asShopper({ ...shopper, gender: null });
+    db.product.findMany.mockResolvedValue([] as any);
+    await request(app).get("/stylist/products").set(headers);
+    expect(db.product.findMany.mock.calls[0][0]!.where).not.toHaveProperty("gender");
+  });
+
+  it("DB ล่ม → 500", async () => {
+    const headers = asShopper();
+    db.product.findMany.mockRejectedValue(new Error("down"));
+    expect((await request(app).get("/stylist/products").set(headers)).status).toBe(500);
   });
 });

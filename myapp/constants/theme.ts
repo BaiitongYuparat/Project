@@ -32,3 +32,12 @@ export const heroShadow: ViewStyle = {
   shadowRadius: 24,
   elevation: 8,
 };
+
+/** header ของหน้าย่อย (Stack.Screen options) — กลืนกับพื้นครีม */
+export const screenHeader = {
+  headerShown: true,
+  headerStyle: { backgroundColor: colors.cream },
+  headerTintColor: colors.espresso,
+  headerShadowVisible: false,
+  headerBackButtonDisplayMode: "minimal",
+} as const;

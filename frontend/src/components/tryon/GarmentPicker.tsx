@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { useFavorites } from "../../context/useFavorites";
 import type { Product } from "../../services/productService";
-import { colorOf, formatBaht, garmentImage, hasView, productPrice, slotOf, type Angle, type ColorSelection } from "./types";
+import { colorOf, formatPrice, garmentImage, hasView, productPrice, slotOf, type Angle, type ColorSelection } from "./types";
 
 import Button from "../Button";
 
@@ -312,7 +312,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
                 <p className="mt-2 truncate text-sm font-medium text-[#332F29]">{product.name}</p>
                 <p className="truncate text-xs text-[#8A7F72]">
                   {product.shop_name ? `${product.shop_name} · ` : ""}
-                  {genderLabel(product.gender)} · {formatBaht(productPrice(product))}
+                  {genderLabel(product.gender)} · {formatPrice(product.price)}
                 </p>
               </button>
             );

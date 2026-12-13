@@ -45,7 +45,12 @@ describe("helper", () => {
   });
 
   it("ไม่มี BFL_API_KEY → ข้าม bfl ไปใช้ fal อัตโนมัติ", () => {
-    expect(getProviderOrder({ provider: "bfl", fallbacks: ["fal", "fal-edit", "fal"], prompt_template: "" })).toEqual(["fal", "fal-edit"]);
+    expect(
+      getProviderOrder({
+        provider: "bfl", fallbacks: ["fal", "fal-edit", "fal"], prompt_template: "",
+        limit_enabled: true, daily_limit: 3, max_pending: 2,
+      })
+    ).toEqual(["fal", "fal-edit"]);
   });
 
   it("composeGarmentCanvas รวมหลายชิ้นเป็น JPEG เดียว", async () => {
