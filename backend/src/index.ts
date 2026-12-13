@@ -8,6 +8,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { authMiddleware } from "./middlewares/auth";
 import { startAlertDetectors } from "./services/alertDetectors";
+import { startStaleTryOnSweeper } from "./services/tryon/staleJobs";
 import { configureTrustProxy } from "./utils/trustProxy";
 import { requestMonitor } from "./middlewares/requestMonitor";
 
@@ -62,6 +63,8 @@ app.use("/admin", adminRoutes);
 app.use("/appeals", appealRoutes);
 
 startAlertDetectors();
+// ปิดงานลองชุดที่ค้างจากการ restart
+startStaleTryOnSweeper();
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

@@ -68,7 +68,9 @@ describe("purgeUser (ลบบัญชี + ไฟล์ทั้งหมด)"
   it("ลบไฟล์ทุกที่ (ไม่ซ้ำ) หลังลบ DB และไม่ล้มถ้าลบไฟล์บางไฟล์ไม่ได้", async () => {
     db.image.findMany.mockResolvedValue([{ s3: "https://b.s3.amazonaws.com/x.png" }] as any);
     db.clothing.findMany.mockResolvedValue([{ image_url: "x.png" }] as any); // ซ้ำกับรูปบน
-    db.tryOnLog.findMany.mockResolvedValue([{ result_s3_key: "tryon/y.jpg" }] as any);
+    db.tryOnLog.findMany
+      .mockResolvedValueOnce([{ result_s3_key: "tryon/y.jpg" }] as any)
+      .mockResolvedValueOnce([]); // ไม่มีใครใช้ไฟล์ร่วม
     s3Send.mockRejectedValueOnce(new Error("s3 down"));
 
     await expect(purgeUser("u1")).resolves.toBeUndefined();
@@ -76,6 +78,18 @@ describe("purgeUser (ลบบัญชี + ไฟล์ทั้งหมด)"
     const deleted = s3Send.mock.calls.map((c) => c[0].input.Key).sort();
     expect(deleted).toEqual(["tryon/y.jpg", "x.png"]);
     expect(db.user.delete).toHaveBeenCalledWith({ where: { id: "u1" } });
+  });
+
+  it("ไม่ลบภาพลองชุดที่ผู้ใช้อื่นยังใช้ร่วมกันผ่าน cache", async () => {
+    db.image.findMany.mockResolvedValue([]);
+    db.clothing.findMany.mockResolvedValue([]);
+    db.tryOnLog.findMany
+      .mockResolvedValueOnce([{ result_s3_key: "tryon/shared.jpg" }, { result_s3_key: "tryon/own.jpg" }] as any)
+      .mockResolvedValueOnce([{ result_s3_key: "tryon/shared.jpg" }] as any);
+
+    await purgeUser("u1");
+
+    expect(s3Send.mock.calls.map((c) => c[0].input.Key)).toEqual(["tryon/own.jpg"]);
   });
 });
 

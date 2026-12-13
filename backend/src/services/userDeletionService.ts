@@ -18,7 +18,21 @@ export const purgeUser = async (userId: string): Promise<void> => {
   };
   bodyImages.forEach((i) => add(i.s3));
   clothings.forEach((c) => add(c.image_url));
-  tryOns.forEach((t) => add(t.result_s3_key));
+
+  // ภาพที่ลองบนโมเดลแชร์ไฟล์ข้ามผู้ใช้ผ่าน cache → ไม่ลบไฟล์ที่ log อื่นยังอ้างถึง
+  // (user_id = null ต้องระบุแยก เพราะ SQL "not" ไม่นับแถวที่เป็น null)
+  const resultKeys = tryOns.flatMap((t) => (t.result_s3_key ? [t.result_s3_key] : []));
+  const shared = resultKeys.length
+    ? await prisma.tryOnLog.findMany({
+        where: {
+          result_s3_key: { in: resultKeys },
+          OR: [{ user_id: null }, { user_id: { not: userId } }],
+        },
+        select: { result_s3_key: true },
+      })
+    : [];
+  const sharedKeys = new Set(shared.map((t) => t.result_s3_key));
+  resultKeys.filter((key) => !sharedKeys.has(key)).forEach(add);
 
   await prisma.$transaction([
     prisma.clothing.deleteMany({ where: { user_id: userId } }),

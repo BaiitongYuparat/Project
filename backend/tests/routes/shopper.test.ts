@@ -54,8 +54,15 @@ describe("/user", () => {
     expect(res.status).toBe(200);
     expect(db.user.update).toHaveBeenCalledWith({
       where: { id: shopper.id },
-      data: { name: "New", email: undefined, gender: "FEMALE" },
+      data: { name: "New", gender: "FEMALE" },
     });
+  });
+
+  it("PUT /user ส่ง email มา → ไม่ถูกเปลี่ยน", async () => {
+    const headers = asShopper();
+    db.user.update.mockResolvedValue(shopper as any);
+    await request(app).put("/user").set(headers).send({ name: "New", email: "victim@test.com" });
+    expect(db.user.update.mock.calls[0][0].data).not.toHaveProperty("email");
   });
 
   it("DELETE /user ลบบัญชีตัวเอง + ลบไฟล์ใน S3 + ล้าง cookie", async () => {

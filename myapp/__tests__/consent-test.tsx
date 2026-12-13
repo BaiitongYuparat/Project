@@ -4,6 +4,7 @@ import { Alert, Text } from "react-native";
 import BodyEdit from "../app/screens/profile/bodyedit";
 import BodyImages from "../app/screens/profile/imge";
 import PrivacyScreen from "../app/screens/profile/privacy";
+import { CONSENT_ITEMS } from "../components/common/userConsent";
 import { startTryOn } from "../service/tryonService";
 import { fail, flush, ok, on, press, pressAlert, renderScreen, sent, sequence, setupScreenTests } from "./helpers";
 
@@ -27,6 +28,12 @@ const start = async () => {
   await waitFor(() => expect(screen.getByText(TITLE)).toBeTruthy());
   return { job }; // ห่อไว้ — คืน promise ตรงๆ จะถูก await ตามไปด้วย
 };
+
+it("ข้อความขอความยินยอมบอกผู้รับข้อมูลครบ", () => {
+  const desc = (type: string) => CONSENT_ITEMS.find((item) => item.type === type)?.desc;
+  for (const name of ["Google Gemini", "Black Forest Labs", "fal.ai"]) expect(desc("photo_analysis")).toContain(name);
+  expect(desc("body_data")).toContain("Google Gemini");
+});
 
 it("ยินยอม → บันทึกแล้วส่งคำขอเดิมต่อ", async () => {
   on("POST /userconsent", ok([]));

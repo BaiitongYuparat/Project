@@ -29,9 +29,11 @@ describe("POST /auth/google (shopper login)", () => {
 
   it("ผู้ใช้ใหม่ → สร้างบัญชี, ตั้ง cookie token, isNewUser = true", async () => {
     googlePayload();
-    db.user.findFirst.mockResolvedValue(null);
     db.user.create.mockResolvedValue({ ...shopper, googleId: "g-1" } as any);
-    db.user.findUnique.mockResolvedValue(shopper as any);
+    db.user.findUnique
+      .mockResolvedValueOnce(null) // หาด้วย googleId
+      .mockResolvedValueOnce(null) // หาด้วย email
+      .mockResolvedValue(shopper as any);
 
     const res = await request(app).post("/auth/google").send({ idToken: "x" });
 
@@ -45,7 +47,7 @@ describe("POST /auth/google (shopper login)", () => {
 
   it("มีบัญชีอีเมลแต่ยังไม่ผูก Google → ผูก googleId ให้", async () => {
     googlePayload();
-    db.user.findFirst.mockResolvedValue({ ...shopper, googleId: null } as any);
+    db.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ ...shopper, googleId: null } as any);
     db.user.update.mockResolvedValue({ ...shopper, googleId: "g-1" } as any);
     db.user.findUnique.mockResolvedValue(shopper as any);
 
@@ -55,9 +57,24 @@ describe("POST /auth/google (shopper login)", () => {
     expect(db.user.update).toHaveBeenCalledWith({ where: { id: shopper.id }, data: { googleId: "g-1" } });
   });
 
+  it("อีเมลตรงกับบัญชีที่ผูก Google ของคนอื่น → 409 ไม่พาเข้าบัญชีนั้น", async () => {
+    googlePayload({ sub: "g-victim" });
+    db.user.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...shopper, googleId: "g-attacker" } as any);
+
+    const res = await request(app).post("/auth/google").send({ idToken: "x", platform: "mobile" });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("EMAIL_LINKED_TO_OTHER_ACCOUNT");
+    expect(res.body.token).toBeUndefined();
+    expect(cookieOf(res, "token")).toBeUndefined();
+    expect(db.user.update).not.toHaveBeenCalled();
+    expect(db.user.create).not.toHaveBeenCalled();
+  });
+
   it("แอปมือถือ → ได้ token ใน body ที่ verify ได้", async () => {
     googlePayload();
-    db.user.findFirst.mockResolvedValue({ ...shopper, googleId: "g-1" } as any);
+    db.user.findUnique.mockResolvedValueOnce({ ...shopper, googleId: "g-1" } as any);
     db.user.findUnique.mockResolvedValue(shopper as any);
 
     const res = await request(app).post("/auth/google").send({ idToken: "x", platform: "mobile" });
@@ -67,7 +84,7 @@ describe("POST /auth/google (shopper login)", () => {
 
   it("บัญชีถูกระงับ → 403 USER_SUSPENDED + appeal_token cookie + คำร้องล่าสุด", async () => {
     googlePayload();
-    db.user.findFirst.mockResolvedValue({ ...shopper, googleId: "g-1", status: "suspended" } as any);
+    db.user.findUnique.mockResolvedValueOnce({ ...shopper, googleId: "g-1", status: "suspended" } as any);
     db.appeal.findFirst.mockResolvedValue({ id: "ap-1", status: "PENDING" } as any);
 
     const res = await request(app).post("/auth/google").send({ idToken: "x" });
@@ -79,7 +96,7 @@ describe("POST /auth/google (shopper login)", () => {
 
   it("บัญชีถูกระงับบนมือถือ → ได้ appealToken ใน body", async () => {
     googlePayload();
-    db.user.findFirst.mockResolvedValue({ ...shopper, googleId: "g-1", status: "suspended" } as any);
+    db.user.findUnique.mockResolvedValueOnce({ ...shopper, googleId: "g-1", status: "suspended" } as any);
     db.appeal.findFirst.mockResolvedValue(null);
     const res = await request(app).post("/auth/google").send({ idToken: "x", platform: "mobile" });
     expect(res.status).toBe(403);
@@ -88,14 +105,14 @@ describe("POST /auth/google (shopper login)", () => {
 
   it("สถานะอื่นที่ไม่ใช่ active → 403", async () => {
     googlePayload();
-    db.user.findFirst.mockResolvedValue({ ...shopper, googleId: "g-1", status: "deleted" } as any);
+    db.user.findUnique.mockResolvedValueOnce({ ...shopper, googleId: "g-1", status: "deleted" } as any);
     const res = await request(app).post("/auth/google").send({ idToken: "x" });
     expect(res.status).toBe(403);
   });
 
   it("DB ล่ม → 500", async () => {
     googlePayload();
-    db.user.findFirst.mockRejectedValue(new Error("db down"));
+    db.user.findUnique.mockRejectedValue(new Error("db down"));
     const res = await request(app).post("/auth/google").send({ idToken: "x" });
     expect(res.status).toBe(500);
   });

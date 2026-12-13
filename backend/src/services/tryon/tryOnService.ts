@@ -1,4 +1,3 @@
-import { getDayWindow } from "./quota";
 import { createHash } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
@@ -7,7 +6,7 @@ import { prisma } from "../../../lib/prisma";
 import { s3 } from "../../middlewares/upload";
 import { deleteImage, getImageUrl, toS3Key } from "../../utils/s3Utils";
 import { getProviderOrder, getTryOnConfig, type TryOnConfig } from "./config";
-import { getQuotaStatus } from "./quota";
+import { countUsedToday, getDayWindow, resolveLimit } from "./quota";
 import {
   ProviderName,
   runProvider,
@@ -16,6 +15,7 @@ import {
 } from "./providers";
 
 const BUCKET = process.env.AWS_S3_BUCKET_NAME!;
+const BUSY_MESSAGE = "มีงานที่กำลังประมวลผลอยู่ กรุณารอสักครู่";
 const MAX_ITEMS = 4; // canvas 2x2
 const CANVAS_PX = 1024; // ≤1MP ตามที่ BFL/fal แนะนำสำหรับ garment
 const PERSON_MAX_PX = 1024;
@@ -190,6 +190,48 @@ export type CreateTryOnParams = {
   regenerate?: boolean;
 };
 
+// คุมค่าใช้จ่าย: จำกัดงานค้างและโควตาต่อวันต่อผู้ใช้ (ไม่นับ cache / งานที่ล้มเหลว / ภาพที่คืนโควตาแล้ว)
+// บัญชี unlimited ข้ามเฉพาะโควตารายวัน — ยังจำกัดงานพร้อมกันเพื่อกันกดรัว
+//
+// นับ + สร้าง log ต้องอยู่ใต้ lock ต่อผู้ใช้ ไม่งั้นคำขอที่มาพร้อมกันจะนับได้เลขเดียวกันแล้วผ่านทุกตัว
+// ใช้ try lock (ได้ไม่ได้ตอบทันที) แทนการรอ เพื่อไม่ให้คนกดรัวยึด DB connection ไว้จนคนอื่นใช้ไม่ได้
+const reserveTryOn = async (
+  userId: string,
+  config: TryOnConfig,
+  data: Omit<Prisma.TryOnLogUncheckedCreateInput, "status">
+) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { tryon_unlimited: true, daily_limit_override: true },
+  });
+  const { limit } = resolveLimit(config, user ?? { tryon_unlimited: false, daily_limit_override: null });
+
+  return prisma.$transaction(
+    async (tx) => {
+      // lock ปล่อยเองเมื่อ transaction จบ
+      const [lock] = await tx.$queryRaw<{ locked: boolean }[]>`
+        SELECT pg_try_advisory_xact_lock(hashtextextended(${`tryon:${userId}`}, 0)) AS locked`;
+      if (!lock?.locked) throw new TryOnInputError(BUSY_MESSAGE, 429);
+
+      const pending = await tx.tryOnLog.count({ where: { user_id: userId, status: "PENDING" } });
+      if (pending >= config.max_pending) throw new TryOnInputError(BUSY_MESSAGE, 429);
+
+      if (limit !== null) {
+        const used = await countUsedToday(userId, getDayWindow().start, tx);
+        if (used >= limit) {
+          throw new TryOnInputError(
+            `ใช้ครบโควตาสร้างภาพวันนี้แล้ว (${used}/${limit} รูป) โควตาจะรีเซ็ตเที่ยงคืน`,
+            429,
+          );
+        }
+      }
+
+      return tx.tryOnLog.create({ data: { ...data, status: "PENDING" } });
+    },
+    { maxWait: 10_000, timeout: 15_000 } // DB อยู่ต่าง region — ค่าเริ่มต้น 2/5 วินาทีสั้นไป
+  );
+};
+
 export const createTryOn = async (params: CreateTryOnParams) => {
   const { userId, source, view, items, regenerate = false } = params;
   if (items.length < 1 || items.length > MAX_ITEMS) {
@@ -240,21 +282,7 @@ export const createTryOn = async (params: CreateTryOnParams) => {
     throw new TryOnInputError("ฟีเจอร์ลองเสื้อยังไม่เปิดใช้งาน", 503);
   }
 
-  // คุมค่าใช้จ่าย: จำกัดงานค้างและโควตาต่อวันต่อผู้ใช้ (ไม่นับ cache / งานที่ล้มเหลว / ภาพที่คืนโควตาแล้ว)
-  // บัญชี unlimited ข้ามเฉพาะโควตารายวัน — ยังจำกัดงานพร้อมกันเพื่อกันกดรัว
-  const [pending, quota] = await Promise.all([
-    prisma.tryOnLog.count({ where: { user_id: userId, status: "PENDING" } }),
-    getQuotaStatus(userId, config),
-  ]);
-  if (pending >= config.max_pending) throw new TryOnInputError("มีงานที่กำลังประมวลผลอยู่ กรุณารอสักครู่", 429);
-  if (quota.limit !== null && quota.used >= quota.limit) {
-    throw new TryOnInputError(
-      `ใช้ครบโควตาสร้างภาพวันนี้แล้ว (${quota.used}/${quota.limit} รูป) โควตาจะรีเซ็ตเที่ยงคืน`,
-      429,
-    );
-  }
-
-  const log = await prisma.tryOnLog.create({ data: { ...baseData, status: "PENDING" } });
+  const log = await reserveTryOn(userId, config, baseData);
 
   // รันเบื้องหลัง (pattern เดียวกับ productImageQuality) — client poll GET /tryon/:id
   void runTryOn(log.id, userId, pKey, garments).catch((err) =>

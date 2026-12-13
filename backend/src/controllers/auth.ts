@@ -74,11 +74,19 @@ export const logingoogle = async (req: Request, res: Response) => {
 
     // หาผู้ใช้ แล้วสร้างใหม่หรือเชื่อมบัญชีตามกรณี
     try {
-      // หาจาก googleId ก่อน แล้ว fallback ไปหาด้วย email
-      let user = await prisma.user.findFirst({
-        where: { OR: [{ googleId }, { email }] },
-      });
+      // ยึด googleId เป็นหลัก ไม่เจอจึงค่อยหาด้วย email
+      let user =
+        (await prisma.user.findUnique({ where: { googleId } })) ??
+        (await prisma.user.findUnique({ where: { email } }));
       let isNewUser = false;
+
+      // อีเมลตรงแต่บัญชีผูกกับ Google ของคนอื่นอยู่ → ห้ามพาเข้าบัญชีนั้น
+      if (user?.googleId && user.googleId !== googleId) {
+        return res.status(409).json({
+          message: "อีเมลนี้ผูกกับบัญชีอื่นอยู่ กรุณาติดต่อผู้ดูแลระบบ",
+          code: "EMAIL_LINKED_TO_OTHER_ACCOUNT",
+        });
+      }
 
       if (!user) {
         // สมัครครั้งแรก
