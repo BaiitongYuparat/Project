@@ -21,12 +21,15 @@ import {
   chevronDownOutline,
   closeCircleOutline,
   heartOutline,
-  imageOutline,
   searchOutline,
   alertCircleOutline,
   swapVerticalOutline,
+  cameraOutline,
 } from "ionicons/icons";
 import HeroBannerCarousel from "../../../components/shop/HeroBannerCarousel";
+import ImageSearchModal from "../../../components/shop/ImageSearchModal";
+import { searchByImage, type ImageSearchResult } from "../../../services/stylistService";
+import { apiErrorMessage, apiRetryAfter } from "../../../services/api";
 
 import Button from "../../../components/Button";
 
@@ -86,6 +89,19 @@ export default function ShopPage() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("recommended");
 
+  // ค้นหาด้วยรูป: กล่องอัปโหลด + รูปที่ได้รับ (รูปแรกใช้ค้นหา ที่เหลือเก็บไว้)
+  const [imageSearchOpen, setImageSearchOpen] = useState(false);
+  const [imageSearchFiles, setImageSearchFiles] = useState<File[]>([]);
+  const [imageSearching, setImageSearching] = useState(false);
+  const [imageSearchError, setImageSearchError] = useState("");
+  // ผลค้นหา — id สินค้าเรียงจากเหมือนรูปที่สุด (null = ยังไม่ได้ค้นหา / ล้างแล้ว)
+  const [imageResult, setImageResult] = useState<{
+    ids: string[];
+    attributes: ImageSearchResult["attributes"];
+    reason: ImageSearchResult["reason"];
+  } | null>(null);
+  const closeImageSearch = useCallback(() => setImageSearchOpen(false), []);
+
   const { favorites, toggleFavorite } = useFavorites();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -96,6 +112,57 @@ export default function ShopPage() {
   const navigate = useNavigate();
 
   const requireAuth = useRequireAuth();
+
+  // ค้นหาด้วยรูปเรียก AI → ต้อง login ก่อน
+  const openImageSearch = () => {
+    if (!requireAuth()) return;
+    setImageSearchOpen(true);
+  };
+
+  const handleImageSearchSelect = useCallback(
+    async (files: File[]) => {
+      setImageSearchFiles(files);
+      setImageSearchOpen(false);
+      setImageSearchError("");
+      setImageResult(null);
+      setImageSearching(true);
+      try {
+        const result = await searchByImage(files[0], {
+          brandId: selectedShop === "all" ? null : selectedShop,
+        });
+        setImageResult({ ids: result.product_ids, attributes: result.attributes, reason: result.reason });
+      } catch (err) {
+        // 429 (โควตาของตัวเอง / ระบบมีผู้ใช้งานมาก) → ใช้ข้อความจาก backend ที่บอกเวลารอแล้ว
+        const wait = apiRetryAfter(err);
+        setImageSearchError(
+          apiErrorMessage(
+            err,
+            wait !== null
+              ? `ค้นหาด้วยรูปบ่อยเกินไป กรุณารออีก ${wait} วินาที`
+              : "ค้นหาด้วยรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+          ),
+        );
+      } finally {
+        setImageSearching(false);
+      }
+    },
+    [selectedShop],
+  );
+
+  const clearImageSearch = () => {
+    setImageSearchFiles([]);
+    setImageResult(null);
+    setImageSearchError("");
+  };
+
+  // ระหว่างแสดงผลค้นหาด้วยรูป → แสดงเฉพาะสินค้าที่ได้ ตามลำดับความเหมือน
+  const imageResultProducts = useMemo(() => {
+    if (!imageResult) return null;
+    const byId = new Map(products.map((product) => [product.id, product]));
+    return imageResult.ids
+      .map((id) => byId.get(id))
+      .filter((product): product is Product => product !== undefined);
+  }, [imageResult, products]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -172,6 +239,9 @@ export default function ShopPage() {
     search,
     sortBy,
   ]);
+
+  const imageSearchActive = imageSearchFiles.length > 0;
+  const shownProducts = imageResultProducts ?? filteredProducts;
 
   // รายการหมวดสินค้าที่มีจริงใน DB (ดึงจากสินค้าที่ backend ส่งมา) — หมวดไหนมีสินค้าจะโผล่เป็น chip อัตโนมัติ
   const availableCategories = useMemo(() => {
@@ -327,7 +397,7 @@ export default function ShopPage() {
         <HeroBannerCarousel />
 
         {/* Search toolbar */}
-        <section className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <section className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="group relative min-w-0 flex-1">
             <IonIcon
               icon={searchOutline}
@@ -339,7 +409,7 @@ export default function ShopPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า สไตล์ หรือสิ่งที่ชอบ"
-              className="h-12 w-full rounded-full border-0 bg-white pl-12 pr-11 text-sm text-secondary shadow-[0_1px_2px_rgba(59,44,37,0.06),0_8px_24px_-12px_rgba(59,44,37,0.18)] outline-none ring-1 ring-inset ring-secondary/10 transition placeholder:text-secondary/40 hover:ring-secondary/20 focus:ring-2 focus:ring-secondary/30"
+              className="h-12 w-full rounded-full border-0 bg-white pl-12 pr-20 text-sm text-secondary shadow-[0_1px_2px_rgba(59,44,37,0.06),0_8px_24px_-12px_rgba(59,44,37,0.18)] outline-none ring-1 ring-inset ring-secondary/10 transition placeholder:text-secondary/40 hover:ring-secondary/20 focus:ring-2 focus:ring-secondary/30"
             />
 
             {search && (
@@ -347,27 +417,28 @@ export default function ShopPage() {
                 type="button"
                 aria-label="ล้างคำค้นหา"
                 onClick={() => setSearch("")}
-                className="absolute right-4 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-secondary/50 transition hover:bg-primary hover:text-secondary"
+                className="absolute right-12 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-secondary/50 transition hover:bg-primary hover:text-secondary"
               >
                 <IonIcon icon={closeCircleOutline} />
               </button>
             )}
+
+            {/* ไอคอนกล้อง → เปิดกล่องค้นหาด้วยรูป (ไม่เปลี่ยนหน้า) */}
+            <button
+              type="button"
+              aria-label="ค้นหาด้วยรูป"
+              onClick={openImageSearch}
+              className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-lg text-secondary/50 transition hover:bg-primary hover:text-secondary"
+            >
+              <IonIcon icon={cameraOutline} />
+            </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center justify-end gap-3">
             <Button
               variant="outline"
               size="lg"
-              className="flex-1 lg:flex-none"
-            >
-              <IonIcon icon={imageOutline} className="text-lg" />
-              ค้นหาด้วยรูป
-            </Button>
-
-            <Button
-              variant="outline"
-              size="lg"
-              className="flex-1 lg:flex-none"
+              className="w-full sm:w-auto"
               onClick={() => navigate("/my-outfit")}
             >
               <IonIcon icon={heartOutline} className="text-lg" />
@@ -378,6 +449,54 @@ export default function ShopPage() {
             </Button>
           </div>
         </section>
+
+        {/* สถานะค้นหาด้วยรูป: กำลังค้นหา / ลักษณะที่ AI อ่านได้ / error + ปุ่มล้าง */}
+        {imageSearchActive && (
+          <div className="-mt-3 mb-6 flex flex-wrap items-center gap-2 text-sm text-secondary/70">
+            {imageSearching ? (
+              <span>กำลังค้นหาสินค้าที่ใกล้เคียงรูป “{imageSearchFiles[0].name}”…</span>
+            ) : imageSearchError ? (
+              <span className="text-[#C2645A]">{imageSearchError}</span>
+            ) : (
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                ผลค้นหาจากรูป
+                {imageResult?.attributes && (
+                  <>
+                    {imageResult.attributes.category !== "unknown" && (
+                      <>: {categoryLabel(imageResult.attributes.category)}</>
+                    )}
+                    {imageResult.attributes.colors.map((hex) => (
+                      <span
+                        key={hex}
+                        aria-label={`สี ${hex}`}
+                        className="inline-block h-3.5 w-3.5 rounded-full ring-1 ring-secondary/20"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                    {imageResult.attributes.keywords.slice(0, 3).map((word) => (
+                      <span key={word}>· {word}</span>
+                    ))}
+                  </>
+                )}
+              </span>
+            )}
+            {!imageSearching && (
+              <button
+                type="button"
+                onClick={clearImageSearch}
+                className="underline decoration-1 underline-offset-2 hover:text-secondary"
+              >
+                ล้าง
+              </button>
+            )}
+          </div>
+        )}
+
+        <ImageSearchModal
+          open={imageSearchOpen}
+          onClose={closeImageSearch}
+          onSelect={handleImageSearchSelect}
+        />
 
         {/* Filter card */}
         <section className="mb-8 rounded-[28px] bg-white/80 p-4 shadow-[0_1px_2px_rgba(59,44,37,0.05),0_12px_32px_-16px_rgba(59,44,37,0.22)] ring-1 ring-secondary/[0.07] backdrop-blur md:p-6">
@@ -467,7 +586,7 @@ export default function ShopPage() {
             </h2>
 
             <p className="mt-1 text-sm text-secondary/60">
-              พบสินค้า {filteredProducts.length} รายการ
+              พบสินค้า {shownProducts.length} รายการ
             </p>
           </div>
         </section>
@@ -502,15 +621,44 @@ export default function ShopPage() {
           </div>
         )}
 
-        {/* Product Cards */}
-        <ProductGrid
-          products={filteredProducts}
-          favorites={favorites}
-          onToggleFavorite={handleToggleFavorite}
-          onTryOn={handleTryOn}
-        />
+        {/* Product Cards — ระหว่างค้นหาด้วยรูปแสดงการ์ดโหลด */}
+        {imageSearching ? (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div key={index} className="animate-pulse" data-testid="image-search-skeleton">
+                <div className="aspect-[4/3] rounded-2xl bg-primary" />
+                <div className="mt-3 h-4 w-3/4 rounded bg-primary" />
+                <div className="mt-2 h-4 w-1/2 rounded bg-primary" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <ProductGrid
+            products={shownProducts}
+            favorites={favorites}
+            onToggleFavorite={handleToggleFavorite}
+            onTryOn={handleTryOn}
+          />
+        )}
 
-        {filteredProducts.length === 0 && (
+        {imageResultProducts && !imageSearching && imageResultProducts.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-[#DCC3B3] bg-white py-16 text-center">
+            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-primary text-secondary">
+              <IonIcon icon={searchOutline} className="block h-8 w-8 leading-none" />
+            </div>
+            <p className="text-base font-semibold text-secondary">ไม่พบสินค้าดังกล่าว</p>
+            <p className="mt-1 text-sm text-secondary/60">
+              {imageResult?.reason === "NOT_CLOTHING"
+                ? "รูปนี้ไม่พบเสื้อผ้า ลองใช้รูปที่เห็นชุดชัดๆ"
+                : "ยังไม่มีสินค้าในร้านที่คล้ายรูปนี้"}
+            </p>
+            <Button variant="primary" size="md" className="mt-5" onClick={clearImageSearch}>
+              ดูสินค้าทั้งหมด
+            </Button>
+          </div>
+        )}
+
+        {!imageResultProducts && !imageSearching && filteredProducts.length === 0 && (
           <div className="rounded-2xl border border-dashed border-[#DCC3B3] bg-white py-16 text-center">
             <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-primary text-secondary">
               <IonIcon icon={searchOutline} className="block h-8 w-8 leading-none" />

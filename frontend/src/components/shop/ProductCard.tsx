@@ -2,6 +2,7 @@ import type { Product } from "../../services/productService";
 import { useNavigate } from "react-router-dom";
 
 import Button from "../Button";
+import FavoriteButton from "./FavoriteButton";
 
 interface ProductCardProps {
   product: Product;
@@ -61,20 +62,7 @@ export default function ProductCard({
           </span>
 
           {/* Favorite */}
-          <button
-            type="button"
-            onClick={(e) => {
-              // กันการเด้งไปหน้า ProductDetail ตอนกดหัวใจบนการ์ด
-              e.stopPropagation();
-              onToggleFavorite(product.id);
-            }}
-            aria-label="เพิ่มหรือลบรายการโปรด"
-            className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-lg shadow-sm backdrop-blur-sm transition hover:scale-110 ${
-              isFavorite ? "text-[#C2645A]" : "text-[#49352D]"
-            }`}
-          >
-            {isFavorite ? "♥" : "♡"}
-          </button>
+          <FavoriteButton active={isFavorite} onToggle={() => onToggleFavorite(product.id)} />
         </div>
 
         {/* Information */}

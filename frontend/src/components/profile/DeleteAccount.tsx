@@ -7,6 +7,7 @@ import { trashOutline } from "ionicons/icons";
 import type { AppDispatch, RootState } from "../../store/store";
 import { logout } from "../../store/userSlice";
 import { clearUserData } from "../../store/tryonSlice";
+import { clearStylistLikes } from "../../store/stylistLikesSlice";
 import { deleteMyAccount } from "../../services/userService";
 
 import Button from "../Button";
@@ -39,6 +40,7 @@ export default function DeleteAccount() {
     try {
       await deleteMyAccount();
       dispatch(clearUserData(user.id));
+      dispatch(clearStylistLikes(user.id));
       dispatch(logout());
       navigate("/", { replace: true });
       window.alert("ลบบัญชีและข้อมูลทั้งหมดของคุณเรียบร้อยแล้ว");

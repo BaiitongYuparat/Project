@@ -1,15 +1,18 @@
 import type { StylistLook } from "../../../../types/stylist";
-import { CATEGORY_LABEL, formatPrice, lookTotal, mainItemsOf, summarizeItems } from "./lookUtils";
+import FavoriteButton from "../../../../components/shop/FavoriteButton";
+import { formatPrice, lookCategoryLabel, lookTotal, mainItemsOf, summarizeItems } from "./lookUtils";
 
 type LookCardProps = {
   look: StylistLook;
   onOpen: (look: StylistLook) => void;
   onTryOn: (productIds: string[]) => void;
+  /** กดถูกใจแล้ว (บันทึกไว้ใน My Outfit → ลุค) */
+  liked: boolean;
+  onToggleLike: (look: StylistLook) => void;
 };
 
-// การ์ดลุค — หน้าตาเดียวกับการ์ดสินค้าหน้า home (components/shop/ProductCard)
 // กดการ์ด = เปิดรายละเอียดลุค, กด "ลองใส่" = ไปหน้า Try-On พร้อมทุกชิ้นในลุค
-export default function LookCard({ look, onOpen, onTryOn }: LookCardProps) {
+export default function LookCard({ look, onOpen, onTryOn, liked, onToggleLike }: LookCardProps) {
   const mainItems = mainItemsOf(look);
   const total = lookTotal(look);
 
@@ -33,7 +36,7 @@ export default function LookCard({ look, onOpen, onTryOn }: LookCardProps) {
                 />
               ) : (
                 <span className="text-sm text-[#947D6D]">
-                  {CATEGORY_LABEL[item.category] ?? "สินค้า"}
+                  {lookCategoryLabel(item.category)}
                 </span>
               )}
             </div>
@@ -43,6 +46,13 @@ export default function LookCard({ look, onOpen, onTryOn }: LookCardProps) {
           <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-medium text-[#503C32] backdrop-blur-sm">
             {look.items.length} ชิ้น
           </span>
+
+          {/* ถูกใจ → บันทึกลุคไว้ใน My Outfit */}
+          <FavoriteButton
+            active={liked}
+            onToggle={() => onToggleLike(look)}
+            label={liked ? "เลิกถูกใจลุคนี้" : "ถูกใจลุคนี้"}
+          />
         </div>
 
         {/* Information */}
