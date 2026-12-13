@@ -19,6 +19,13 @@ import { getTryOnConfigAdmin, updateTryOnConfigAdmin } from "../controllers/tryo
 import { getAppeals, decideAppeal } from "../controllers/appeal";
 import { getAiReports, updateAiReportStatus } from "../controllers/aiReport";
 import {
+  getAlerts,
+  getAlertsSummary,
+  patchAlertStatus,
+  getAlertConfigAdmin,
+  updateAlertConfigAdmin,
+} from "../controllers/alert";
+import {
   getOwnerTransferRequests,
   decideOwnerTransferRequest,
 } from "../controllers/ownerTransfer";
@@ -80,6 +87,13 @@ router.post("/appeals/:id/decision", decideAppeal);
 // AI Reports (รายงานปัญหาการใช้ AI จาก shopper)
 router.get("/ai-reports", getAiReports);
 router.put("/ai-reports/:id/status", updateAiReportStatus);
+
+// System Alerts (แจ้งเตือนยิง API รัว / AI ผิดปกติ ฯลฯ) — summary ต้องอยู่ก่อน /:id
+router.get("/alerts/summary", getAlertsSummary);
+router.get("/alerts/config", getAlertConfigAdmin);
+router.put("/alerts/config", updateAlertConfigAdmin);
+router.get("/alerts", getAlerts);
+router.patch("/alerts/:id", patchAlertStatus);
 
 // Owner Transfer Requests (คำขอเปลี่ยน OWNER ของร้าน)
 router.get("/owner-transfer-requests", getOwnerTransferRequests);

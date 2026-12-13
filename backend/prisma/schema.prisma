@@ -708,3 +708,37 @@ model AiPromptVersion {
   @@index([prompt_id])
   @@map("ai_prompt_versions")
 }
+
+enum AlertSeverity {
+  INFO
+  WARN
+  CRITICAL
+}
+
+enum AlertStatus {
+  NEW
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+// แจ้งเตือนระบบสำหรับ Super Admin (ยิง API รัว, login ผิดซ้ำ, AI error/cost พุ่ง ฯลฯ)
+// เหตุการณ์ชนิดเดียวกันจากต้นเหตุเดียวกัน (dedupe_key) ที่ยังไม่ RESOLVED จะอัปเดต count แทนการสร้างแถวใหม่
+model SystemAlert {
+  id            String        @id @default(uuid())
+  type          String // API_FLOOD | AUTH_FAILURE | TRYON_QUOTA_HIT | AI_ERROR_SPIKE | AI_COST_SPIKE | AI_REPORT_SPIKE
+  severity      AlertSeverity @default(WARN)
+  title         String
+  detail        Json? // { ip, user_id, endpoint, window_sec, ... }
+  dedupe_key    String
+  status        AlertStatus   @default(NEW)
+  count         Int           @default(1)
+  first_seen_at DateTime      @default(now()) @db.Timestamp(6)
+  last_seen_at  DateTime      @default(now()) @db.Timestamp(6)
+  handled_by    String?
+  handled_at    DateTime?     @db.Timestamp(6)
+
+  @@index([status, last_seen_at])
+  @@index([type])
+  @@index([dedupe_key, status])
+  @@map("system_alerts")
+}

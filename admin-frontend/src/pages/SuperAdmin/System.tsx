@@ -10,6 +10,8 @@ import {
   saveTryOnRateLimit,
   type TryOnRateLimitConfig,
 } from "../../services/SuperAdmin/tryonConfigService";
+import { DEFAULT_ALERT_CONFIG, getAlertConfig, saveAlertConfig } from "../../services/SuperAdmin/alertService";
+import type { AlertConfig } from "../../types/alert";
 
 const isInt = (v: string, min: number, max: number) => {
   const n = Number(v);
@@ -349,6 +351,134 @@ function AiRateLimitCard() {
   );
 }
 
+const ALERT_FIELDS: Array<{ key: Exclude<keyof AlertConfig, "enabled">; label: string; unit: string; min: number }> = [
+  { key: "flood_per_min", label: "ยิง API ต่อบัญชี/IP", unit: "ครั้ง/นาที", min: 1 },
+  { key: "auth_fail_per_5min", label: "เข้าสู่ระบบล้มเหลวต่อ IP", unit: "ครั้ง/5 นาที", min: 1 },
+  { key: "ai_fail_per_hour", label: "Try-on ล้มเหลวรวม", unit: "ครั้ง/ชม.", min: 1 },
+  { key: "ai_cost_per_day", label: "ต้นทุน AI รวม (0 = ปิด)", unit: "ต่อ 24 ชม.", min: 0 },
+];
+
+// เกณฑ์การแจ้งเตือน — เกินแล้วสร้างรายการในหน้า Alerts
+function AlertThresholdCard() {
+  const [saved, setSaved] = useState<AlertConfig | null>(null);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [enabled, setEnabled] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+
+  const apply = (c: AlertConfig) => {
+    setSaved(c);
+    setEnabled(c.enabled);
+    setForm(Object.fromEntries(ALERT_FIELDS.map((f) => [f.key, String(c[f.key])])));
+  };
+
+  useEffect(() => {
+    getAlertConfig()
+      .then(apply)
+      .catch((err) => {
+        console.error("Failed to load alert config:", err);
+        setLoadError("ไม่สามารถโหลดเกณฑ์การแจ้งเตือนได้");
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const valid = ALERT_FIELDS.every((f) => isInt(form[f.key] ?? "", f.min, 1_000_000));
+  const dirty =
+    !!saved &&
+    (enabled !== saved.enabled || ALERT_FIELDS.some((f) => form[f.key] !== String(saved[f.key])));
+
+  // กรอกค่าเริ่มต้นลงฟอร์มเท่านั้น — ยังไม่บันทึกจนกว่าจะกด "บันทึก"
+  const resetToDefaults = () => {
+    setEnabled(DEFAULT_ALERT_CONFIG.enabled);
+    setForm(Object.fromEntries(ALERT_FIELDS.map((f) => [f.key, String(DEFAULT_ALERT_CONFIG[f.key])])));
+  };
+  const isDefault =
+    enabled === DEFAULT_ALERT_CONFIG.enabled &&
+    ALERT_FIELDS.every((f) => form[f.key] === String(DEFAULT_ALERT_CONFIG[f.key]));
+
+  const handleSave = async () => {
+    if (!valid) return;
+    try {
+      setSaving(true);
+      apply(
+        await saveAlertConfig({
+          enabled,
+          ...(Object.fromEntries(ALERT_FIELDS.map((f) => [f.key, Number(form[f.key])])) as Omit<AlertConfig, "enabled">),
+        })
+      );
+      setToast({ message: "บันทึกเกณฑ์การแจ้งเตือนแล้ว", tone: "success" });
+    } catch (err) {
+      console.error("Failed to save alert config:", err);
+      setToast({ message: "บันทึกไม่สำเร็จ กรุณาลองใหม่", tone: "error" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-line bg-white text-left shadow-card">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-admin-400 via-admin-300 to-transparent"
+      />
+      <div className="flex items-start justify-between gap-4 px-5 pt-6 sm:px-6">
+        <div>
+          <h2 className="m-0 text-base font-semibold text-sand-900">เกณฑ์การแจ้งเตือนระบบ</h2>
+          <p className="mt-1 text-sm text-sand-500">
+            เมื่อเกินเกณฑ์จะสร้างรายการที่หน้า{" "}
+            <Link to="/superadmin/alerts" className="font-medium text-admin-700 hover:underline">
+              Alerts
+            </Link>{" "}
+            (แจ้งเตือนอย่างเดียว ไม่บล็อกผู้ใช้อัตโนมัติ)
+          </p>
+        </div>
+        <Switch checked={enabled} onChange={setEnabled} />
+      </div>
+
+      <div className="px-5 pb-6 pt-5 sm:px-6">
+        {loading && <p className="text-sm text-sand-500">กำลังโหลด...</p>}
+        {loadError && <p className="text-sm text-[#B4452F]">{loadError}</p>}
+        {!loading && !loadError && (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {ALERT_FIELDS.map((f) => {
+                const ok = isInt(form[f.key] ?? "", f.min, 1_000_000);
+                return (
+                  <label key={f.key} className="flex flex-col text-sm text-sand-700">
+                    <span className="mb-1.5 font-medium">{f.label}</span>
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={f.min}
+                        value={form[f.key] ?? ""}
+                        onChange={(e) => setForm((p) => ({ ...p, [f.key]: e.target.value }))}
+                        className={`w-28 rounded-lg border px-3 py-2 text-sm ${ok ? "border-line" : "border-[#B4452F]"}`}
+                      />
+                      <span className="text-sand-500">{f.unit}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="ghost" disabled={isDefault || saving} onClick={resetToDefaults}>
+                รีเซ็ตเป็นค่าเริ่มต้น
+              </Button>
+              <Button onClick={handleSave} disabled={!dirty || !valid || saving} loading={saving}>
+                บันทึก
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+      <Toast message={toast?.message ?? null} tone={toast?.tone} onClose={closeToast} />
+    </section>
+  );
+}
+
 export default function System() {
   return (
     <div className="space-y-6 text-left">
@@ -364,6 +494,7 @@ export default function System() {
         </p>
       </header>
       <AiRateLimitCard />
+      <AlertThresholdCard />
     </div>
   );
 }
