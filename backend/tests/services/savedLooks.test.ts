@@ -1,5 +1,5 @@
 // ลุคที่บันทึกไว้: Visual Try-On (try_on_logs.saved_at) และ AI Stylist (stylist_liked_looks)
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
   listSavedTryOnLooks,
   saveTryOnLook,
@@ -64,7 +64,7 @@ describe("ลุคจาก Visual Try-On — try_on_logs", () => {
 
     const looks = await listSavedTryOnLooks("u1");
 
-    expect(db.tryOnLog.findMany.mock.calls[0][0].where).toEqual({
+    expect(db.tryOnLog.findMany.mock.calls[0][0]?.where).toEqual({
       user_id: "u1",
       status: "SUCCESS",
       saved_at: { not: null },
@@ -75,18 +75,24 @@ describe("ลุคจาก Visual Try-On — try_on_logs", () => {
 });
 
 describe("ลุคที่ถูกใจจาก AI Stylist — stylist_liked_looks", () => {
+  // likeLook ล็อกต่อผู้ใช้ด้วย pg_try_advisory_xact_lock — จำลองว่าได้ lock
+  beforeEach(() => {
+    db.$queryRaw.mockResolvedValue([{ locked: true }] as any);
+  });
+
   it("ถูกใจลุคใหม่ → สร้างแถว (key ไม่สนลำดับ, ตัดชิ้นซ้ำ)", async () => {
     db.product.count.mockResolvedValue(2);
     db.stylistLikedLook.findUnique.mockResolvedValue(null);
     db.stylistLikedLook.count.mockResolvedValue(3);
     db.stylistLikedLook.create.mockResolvedValue({ id: "s1" } as any);
-    const r = await likeLook("u1", { name: "ลุค", occasion: "ทํางาน", product_ids: ["b1", "t1", "t1"] });
+    const r = await likeLook("u1", { name: "ลุค", occasion: "ทํางาน", items: [{ product_id: "b1" }, { product_id: "t1", color_id: "c-red" }, { product_id: "t1" }] });
 
     expect(r).toEqual({ look: { id: "s1" }, removedIds: [] });
     expect(db.stylistLikedLook.create.mock.calls[0][0].data).toMatchObject({
       user_id: "u1",
       look_key: "b1-t1",
-      product_ids: ["b1", "t1"],
+      // รูปแบบเดียวกับ try_on_logs.items — color_id ไม่ส่งมา = null, ชิ้นซ้ำถูกตัด
+      items: [{ product_id: "b1", color_id: null }, { product_id: "t1", color_id: "c-red" }],
       occasion: "ทำงาน",
     });
     expect(likedLookKey(["t1", "b1"])).toBe("b1-t1");
@@ -96,7 +102,7 @@ describe("ลุคที่ถูกใจจาก AI Stylist — stylist_like
     db.product.count.mockResolvedValue(2);
     db.stylistLikedLook.findUnique.mockResolvedValue({ id: "old-same" } as any);
     db.stylistLikedLook.count.mockResolvedValue(100);
-    const r = await likeLook("u1", { name: "ลุค", occasion: "เดท", product_ids: ["t1", "b1"] });
+    const r = await likeLook("u1", { name: "ลุค", occasion: "เดท", items: [{ product_id: "t1" }, { product_id: "b1" }] });
     expect(r).toEqual({ look: { id: "old-same" }, removedIds: [] });
     expect(db.stylistLikedLook.create).not.toHaveBeenCalled();
   });
@@ -105,7 +111,7 @@ describe("ลุคที่ถูกใจจาก AI Stylist — stylist_like
     db.product.count.mockResolvedValue(1);
     db.stylistLikedLook.findUnique.mockResolvedValue(null);
     db.stylistLikedLook.count.mockResolvedValue(100);
-    const input = { name: "ลุค", occasion: "เดท", product_ids: ["d9"] };
+    const input = { name: "ลุค", occasion: "เดท", items: [{ product_id: "d9" }] };
 
     const err = await likeLook("u1", input).catch((e) => e);
     expect(err).toBeInstanceOf(LikedLooksFullError);
@@ -128,7 +134,7 @@ describe("ลุคที่ถูกใจจาก AI Stylist — stylist_like
 
   it("สินค้าบางชิ้นไม่มีจริง/ไม่ได้วางขาย → 400 ไม่บันทึก (เช็กเฉพาะสินค้าที่ลูกค้าเห็นได้)", async () => {
     db.product.count.mockResolvedValue(1);
-    const err = await likeLook("u1", { name: "ลุค", occasion: "เดท", product_ids: ["t1", "fake-id"] }).catch((e) => e);
+    const err = await likeLook("u1", { name: "ลุค", occasion: "เดท", items: [{ product_id: "t1" }, { product_id: "fake-id" }] }).catch((e) => e);
     expect(err).toMatchObject({ status: 400 });
     expect(db.product.count.mock.calls[0][0]).toMatchObject({
       where: { id: { in: ["t1", "fake-id"] }, is_active: true },
@@ -141,16 +147,16 @@ describe("ลุคที่ถูกใจจาก AI Stylist — stylist_like
     db.stylistLikedLook.findUnique.mockResolvedValue(null);
     db.stylistLikedLook.count.mockResolvedValue(0);
     db.stylistLikedLook.create.mockResolvedValue({ id: "s1" } as any);
-    await likeLook("u1", { name: "ก".repeat(200), occasion: "เดท", reason: "ข".repeat(2000), product_ids: ["d1"] });
+    await likeLook("u1", { name: "ก".repeat(200), occasion: "เดท", reason: "ข".repeat(2000), items: [{ product_id: "d1" }] });
     const data = db.stylistLikedLook.create.mock.calls[0][0].data;
-    expect([data.name.length, data.reason.length]).toEqual([60, 300]);
+    expect([data.name.length, data.reason?.length]).toEqual([60, 300]);
   });
 
   it("ข้อมูลไม่ครบ / ไม่มีสินค้า / เกิน 6 ชิ้น → 400", async () => {
-    await expect(likeLook("u1", { name: "ลุค", occasion: "เดท", product_ids: [] })).rejects.toBeInstanceOf(LikedLookError);
-    const many = Array.from({ length: 7 }, (_, i) => `p${i}`);
-    await expect(likeLook("u1", { name: "ลุค", occasion: "เดท", product_ids: many })).rejects.toMatchObject({ status: 400 });
-    await expect(likeLook("u1", { occasion: "เดท", product_ids: ["p1"] })).rejects.toMatchObject({ status: 400 });
+    await expect(likeLook("u1", { name: "ลุค", occasion: "เดท", items: [] })).rejects.toBeInstanceOf(LikedLookError);
+    const many = Array.from({ length: 7 }, (_, i) => ({ product_id: `p${i}` }));
+    await expect(likeLook("u1", { name: "ลุค", occasion: "เดท", items: many })).rejects.toMatchObject({ status: 400 });
+    await expect(likeLook("u1", { occasion: "เดท", items: [{ product_id: "p1" }] })).rejects.toMatchObject({ status: 400 });
     expect(db.stylistLikedLook.create).not.toHaveBeenCalled();
   });
 

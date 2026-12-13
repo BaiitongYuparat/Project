@@ -38,12 +38,16 @@ export const toSavedLook = (dto: SavedTryOnLookDto, myName: string): SavedLook =
   resultId: dto.id,
 });
 
+// ลุค AI Stylist ไม่ได้เลือกสี → color_id = null (รูปแบบเดียวกับ items ของลุค Try-On)
+const toLookItems = (productIds: string[]) =>
+  productIds.map((product_id) => ({ product_id, color_id: null }));
+
 export const toLikedLook = (dto: LikedLookDto): LikedStylistLook => ({
   id: dto.id,
   name: dto.name,
   occasion: dto.occasion,
   reason: dto.reason,
-  productIds: dto.product_ids,
+  productIds: (dto.items ?? []).map((item) => item.product_id),
   created_at: dto.created_at,
 });
 
@@ -108,7 +112,7 @@ export function useSavedLooksSync() {
               name: look.name,
               occasion: look.occasion,
               reason: look.reason,
-              product_ids: look.productIds,
+              items: toLookItems(look.productIds),
             }),
         }));
 
@@ -183,7 +187,7 @@ export function useSavedLookActions() {
           name: look.name,
           occasion: look.occasion,
           reason: look.reason,
-          product_ids: look.productIds,
+          items: toLookItems(look.productIds),
         },
         options,
       );

@@ -119,7 +119,7 @@ const likedFull = () =>
 
 describe("ถูกใจครบ 100 ลุค → ถามยืนยันก่อนลบลุคเก่าสุด", () => {
   const savedRow = {
-    look: { id: "s-new", name: "ลุคทำงาน", occasion: "ทำงาน", reason: "", product_ids: ["d1"], created_at: "2026-12-14" },
+    look: { id: "s-new", name: "ลุคทำงาน", occasion: "ทำงาน", reason: "", items: [{ product_id: "d1", color_id: null }], created_at: "2026-12-14" },
     removedIds: ["s-oldest"],
   };
 
@@ -134,7 +134,7 @@ describe("ถูกใจครบ 100 ลุค → ถามยืนยัน
 
     fireEvent.click(screen.getByRole("button", { name: "ยืนยัน ลบลุคเก่าสุด" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(stylistApi.likeStylistLook).toHaveBeenLastCalledWith(expect.objectContaining({ product_ids: ["d1"] }), {
+    expect(stylistApi.likeStylistLook).toHaveBeenLastCalledWith(expect.objectContaining({ items: [{ product_id: "d1", color_id: null }] }), {
       replaceOldest: true,
     });
     expect(await screen.findByRole("button", { name: "เลิกถูกใจลุคนี้" })).toBeInTheDocument();

@@ -91,7 +91,7 @@ describe("ลุคเดิมในเบราว์เซอร์ → พ�
       { id: "log-1", name: "ลุค A", saved_at: "2026-12-14T00:00:00Z", view: "front", items: [], model_id: null, model_name: null },
     ]);
     stylistApi.listLikedLooks.mockResolvedValue([
-      { id: "s1", name: "ลุค B", occasion: "ทำงาน", reason: "", product_ids: ["t1"], created_at: "2026-12-14T00:00:00Z" },
+      { id: "s1", name: "ลุค B", occasion: "ทำงาน", reason: "", items: [{ product_id: "t1", color_id: null }], created_at: "2026-12-14T00:00:00Z" },
     ]);
 
     const store = makeStore();

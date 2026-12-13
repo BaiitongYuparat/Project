@@ -25,7 +25,7 @@ const likedLookSelect = {
   name: true,
   occasion: true,
   reason: true,
-  product_ids: true,
+  items: true,
   created_at: true,
 } satisfies Prisma.StylistLikedLookSelect;
 
@@ -33,6 +33,21 @@ const likedLookSelect = {
 export const likedLookKey = lookKeyOf;
 
 type LikedLookRow = Prisma.StylistLikedLookGetPayload<{ select: typeof likedLookSelect }>;
+
+export type LikedLookItem = { product_id: string; color_id: string | null };
+
+/** อ่าน items จากคำขอ: ต้องมี product_id เป็นข้อความ, color_id ไม่มี = null, ตัดชิ้นซ้ำ */
+const parseItems = (raw: unknown): LikedLookItem[] => {
+  if (!Array.isArray(raw)) return [];
+  const byProduct = new Map<string, LikedLookItem>();
+  for (const entry of raw) {
+    const productId = (entry as { product_id?: unknown } | null)?.product_id;
+    const colorId = (entry as { color_id?: unknown } | null)?.color_id;
+    if (typeof productId !== "string" || !productId || byProduct.has(productId)) continue;
+    byProduct.set(productId, { product_id: productId, color_id: typeof colorId === "string" && colorId ? colorId : null });
+  }
+  return [...byProduct.values()];
+};
 
 export const listLikedLooks = (userId: string) =>
   prisma.stylistLikedLook.findMany({
@@ -44,12 +59,11 @@ export const listLikedLooks = (userId: string) =>
 
 export const likeLook = async (
   userId: string,
-  input: { name?: unknown; occasion?: unknown; reason?: unknown; product_ids?: unknown },
+  input: { name?: unknown; occasion?: unknown; reason?: unknown; items?: unknown },
   options: { replaceOldest?: boolean } = {},
 ): Promise<{ look: LikedLookRow; removedIds: string[] }> => {
-  const productIds = Array.isArray(input.product_ids)
-    ? [...new Set(input.product_ids.filter((id): id is string => typeof id === "string" && id.length > 0))]
-    : [];
+  const items = parseItems(input.items);
+  const productIds = items.map((item) => item.product_id);
   if (productIds.length === 0 || productIds.length > MAX_ITEMS) {
     throw new LikedLookError(400, `ลุคต้องมีสินค้า 1–${MAX_ITEMS} ชิ้น`);
   }
@@ -66,6 +80,11 @@ export const likeLook = async (
 
   const lookKey = likedLookKey(productIds);
   return prisma.$transaction(async (tx) => {
+    // กันกดถูกใจพร้อมกันหลายคำขอของ user เดียวกัน จนนับ count ผิดและเกินเพดาน
+    const [lock] = await tx.$queryRaw<{ locked: boolean }[]>`
+      SELECT pg_try_advisory_xact_lock(hashtextextended(${`stylist-like:${userId}`}, 0)) AS locked`;
+    if (!lock?.locked) throw new LikedLookError(429, "กำลังบันทึกอยู่ กรุณารอสักครู่");
+
     // ถูกใจชุดเดิมซ้ำ → คืนแถวเดิม (ไม่นับเพิ่ม)
     const existing = await tx.stylistLikedLook.findUnique({
       where: { user_id_look_key: { user_id: userId, look_key: lookKey } },
@@ -89,7 +108,14 @@ export const likeLook = async (
     }
 
     const look = await tx.stylistLikedLook.create({
-      data: { user_id: userId, name, occasion, reason, product_ids: productIds, look_key: lookKey },
+      data: {
+        user_id: userId,
+        name,
+        occasion,
+        reason,
+        items: items as unknown as Prisma.InputJsonValue,
+        look_key: lookKey,
+      },
       select: likedLookSelect,
     });
     return { look, removedIds };

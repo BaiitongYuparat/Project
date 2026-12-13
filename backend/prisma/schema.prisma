@@ -586,7 +586,7 @@ model StylistLikedLook {
   name        String
   occasion    String // เช่น ทำงาน
   reason      String   @default("")
-  product_ids String[]
+  items       Json // [{ product_id, color_id }] — รูปแบบเดียวกับ TryOnLog.items
   look_key    String // product_ids เรียงแล้ว join "-" — กันถูกใจชุดเดิมซ้ำ
   created_at  DateTime @default(now()) @db.Timestamp(6)
 

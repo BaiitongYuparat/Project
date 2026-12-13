@@ -60,12 +60,15 @@ export async function searchByImage(file: File, options: { brandId?: string | nu
 export const fetchShops = (): Promise<Shop[]> => getShops();
 
 // ---------- ลุคที่กดถูกใจจาก AI Stylist — เก็บใน DB (stylist_liked_looks) ----------
+/** สินค้า 1 ชิ้นในลุค — รูปแบบเดียวกับ items ของลุค Try-On */
+export type LikedLookItemDto = { product_id: string; color_id: string | null };
+
 export type LikedLookDto = {
   id: string;
   name: string;
   occasion: string;
   reason: string;
-  product_ids: string[];
+  items: LikedLookItemDto[];
   created_at: string;
 };
 
@@ -76,7 +79,7 @@ export async function listLikedLooks(): Promise<LikedLookDto[]> {
 
 /** ถูกใจลุค — ชุดสินค้าเดิมซ้ำจะได้แถวเดิมกลับมา */
 export async function likeStylistLook(
-  input: { name: string; occasion: string; reason: string; product_ids: string[] },
+  input: { name: string; occasion: string; reason: string; items: LikedLookItemDto[] },
   options: { replaceOldest?: boolean } = {},
 ): Promise<{ look: LikedLookDto; removedIds: string[] }> {
   const response = await api.post<{ data: LikedLookDto; removed_ids?: string[] }>("/stylist/liked-looks", {
