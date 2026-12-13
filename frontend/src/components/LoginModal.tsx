@@ -25,19 +25,22 @@ export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
     setErrorMessage(null);
     try {
       const result = await loginWithGoogle(idToken);
-      console.log("ข้อมูลที่ได้จาก Backend:", result)
       dispatch(login(result.user))
 
       await onLoginSuccess(result.user);
-    } catch (error: any) {
-      console.log("Login Failed", error);
-      if (error?.response?.data?.code === "USER_SUSPENDED") {
+    } catch (error) {
+      // backend ส่ง code/appeal มาใน response.data — ใช้โครงสร้างตรง ๆ ไม่ผูกกับชนิด error ของ lib
+      const failure = error as {
+        response?: { data?: { code?: string; appeal?: AppealSummary | null } };
+      } | null;
+
+      if (failure?.response?.data?.code === "USER_SUSPENDED") {
         // เก็บสถานะคำร้องล่าสุดจาก backend (null ถ้ายังไม่เคยยื่น) เพื่อแสดงแจ้งเตือนใน modal
-        const appeal = (error.response.data.appeal ?? null) as AppealSummary | null;
+        const appeal = failure.response.data.appeal ?? null;
         dispatch(setSuspendedAppeal(appeal));
         dispatch(closeLogin());
         dispatch(openSuspended());
-      } else if (!error?.response) {
+      } else if (!failure?.response) {
         setErrorMessage("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง");
       } else {
         setErrorMessage("เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง");
@@ -111,7 +114,7 @@ export default function LoginModal({ onLoginSuccess }: LoginModalProps) {
         <section className="relative flex flex-col items-center justify-center text-center px-8 py-12 sm:px-16 sm:py-16">
           <button
             type="button"
-            aria-label="ปิด"
+            aria-label="ปิดหน้าต่าง"
             disabled={isLoading}
             onClick={() => dispatch(closeLogin())}
             className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center text-2xl leading-none text-[#1C1512]/40 transition-colors hover:text-[#1C1512] disabled:opacity-30"

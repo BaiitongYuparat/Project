@@ -112,7 +112,7 @@ export default function BodyForm({
           validate: (value) =>
             value === null ||
             (Number.isFinite(value) && value >= 1 && value <= 300) ||
-            "รอบอกต้องอยู่ระหว่าง 1–300 ซม.",
+            "รอบอกต้องอยู่ระหว่าง 1–300 นิ้ว",
         })}
         error={errors.chest?.message}
       />
@@ -128,7 +128,7 @@ export default function BodyForm({
           validate: (value) =>
             value === null ||
             (Number.isFinite(value) && value >= 1 && value <= 300) ||
-            "รอบเอวต้องอยู่ระหว่าง 1–300 ซม.",
+            "รอบเอวต้องอยู่ระหว่าง 1–300 นิ้ว",
         })}
         error={errors.waist?.message}
       />
@@ -144,7 +144,7 @@ export default function BodyForm({
           validate: (value) =>
             value === null ||
             (Number.isFinite(value) && value >= 1 && value <= 300) ||
-            "รอบสะโพกต้องอยู่ระหว่าง 1–300 ซม.",
+            "รอบสะโพกต้องอยู่ระหว่าง 1–300 นิ้ว",
         })}
         error={errors.hips?.message}
       />
