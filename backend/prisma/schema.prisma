@@ -40,6 +40,7 @@ enum OwnerTransferRequestStatus {
   PENDING
   APPROVED
   REJECTED
+  CANCELLED
 }
 
 enum InviteStatus {

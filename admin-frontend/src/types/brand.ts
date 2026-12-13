@@ -77,7 +77,7 @@ export interface BrandMembersResponse {
 }
 
 // คำขอเปลี่ยน OWNER — OWNER ยื่นแจ้ง Super Admin เพื่อขอเปลี่ยน owner เป็นอีเมลอื่น
-export type OwnerTransferStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type OwnerTransferStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 
 export type OwnerTransferRequest = {
   id: string;
@@ -93,6 +93,11 @@ export type OwnerTransferRequest = {
 };
 
 export type OwnerTransferStatusResponse = {
+  request: OwnerTransferRequest | null;
+};
+
+export type CancelOwnerTransferResponse = {
+  message: string;
   request: OwnerTransferRequest | null;
 };
 

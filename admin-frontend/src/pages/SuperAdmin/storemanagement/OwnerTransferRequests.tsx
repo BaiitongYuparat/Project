@@ -32,6 +32,7 @@ const TABS: Array<{ key: OwnerTransferStatus | "ALL"; label: string }> = [
     { key: "PENDING", label: "รอพิจารณา" },
     { key: "APPROVED", label: "อนุมัติแล้ว" },
     { key: "REJECTED", label: "ปฏิเสธแล้ว" },
+    { key: "CANCELLED", label: "ยกเลิกแล้ว" },
 ];
 
 function StatusBadge({ status }: { status: OwnerTransferStatus }) {
@@ -47,6 +48,10 @@ function StatusBadge({ status }: { status: OwnerTransferStatus }) {
         REJECTED: {
             label: "ปฏิเสธแล้ว",
             className: "bg-red-50 text-red-700 ring-red-200",
+        },
+        CANCELLED: {
+            label: "ยกเลิกแล้ว",
+            className: "bg-gray-100 text-gray-600 ring-gray-200",
         },
     };
     const s = map[status] ?? map.PENDING;

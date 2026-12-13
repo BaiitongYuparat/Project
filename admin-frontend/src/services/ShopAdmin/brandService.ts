@@ -1,6 +1,6 @@
 import api from "../api";
 import { cachedQuery, invalidate } from "../cache";
-import type { RegisterBrandResponse , CheckBrandAccessResponse, BrandMember, BrandMembersResponse, BrandSettings, UpdateBrandSettingsResponse, OwnerTransferStatusResponse, RequestOwnerTransferResponse } from "../../types/brand";
+import type { RegisterBrandResponse , CheckBrandAccessResponse, BrandMember, BrandMembersResponse, BrandSettings, UpdateBrandSettingsResponse, OwnerTransferStatusResponse, RequestOwnerTransferResponse, CancelOwnerTransferResponse } from "../../types/brand";
 
 const baseUrl = "/brands";
 const BRAND_SETTINGS_TTL_MS = 5 * 60 * 1000;
@@ -115,6 +115,19 @@ export async function requestOwnerTransfer(
 
   invalidateOwnerTransferStatus(slug);
   invalidateBrandMembers(slug);
+
+  return response.data;
+}
+
+// ยกเลิกคำขอเปลี่ยน OWNER ที่ยัง PENDING (เฉพาะ OWNER ปัจจุบัน)
+export async function cancelOwnerTransfer(
+  slug: string
+): Promise<CancelOwnerTransferResponse> {
+  const response = await api.delete(
+    `${baseUrl}/${encodeURIComponent(slug)}/members/owner-transfer`
+  );
+
+  invalidateOwnerTransferStatus(slug);
 
   return response.data;
 }

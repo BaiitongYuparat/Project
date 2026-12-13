@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getBrands, registerBrand , getBrandById  , checkBrandAccess, getBrandMembers, addBrandMember, removeBrandMember, updateBrandMemberRole, getBrandSettings, updateBrandSettings} from "../controllers/brand";
-import { getOwnerTransferRequestStatus, requestOwnerTransfer } from "../controllers/ownerTransfer";
+import { getOwnerTransferRequestStatus, requestOwnerTransfer, cancelOwnerTransfer } from "../controllers/ownerTransfer";
 import { uploadEbizRegistration, handleUploadError,uploadProductImages, uploadBrandLogoSingle } from "../middlewares/upload";
 import { adminAuthMiddleware } from "../middlewares/adminAuth";
 import { requireBrandAccess } from "../middlewares/brandAccess";
@@ -47,6 +47,8 @@ router.post("/:slug/products/:productId/images/:imageId/recheck", recheckProduct
 
 router.use("/:slug/members",adminAuthMiddleware,requireBrandAccess);
 
+// ต้องอยู่ก่อน /:slug/members/:memberId ไม่งั้น "owner-transfer" จะถูกจับเป็น memberId
+router.delete("/:slug/members/owner-transfer",cancelOwnerTransfer);
 router.get("/:slug/members",getBrandMembers);
 router.post("/:slug/members",addBrandMember);
 router.patch("/:slug/members/:memberId/role",updateBrandMemberRole);
