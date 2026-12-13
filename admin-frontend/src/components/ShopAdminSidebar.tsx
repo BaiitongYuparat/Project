@@ -99,16 +99,16 @@ const itemBase =
 
 // สไตล์เมนูตอน active / ปกติ — ใช้ร่วมกันทั้งเมนูหลักและเมนูย่อย
 const activeItem =
-  "bg-gradient-to-r from-admin-300 to-admin-400 text-[#2A1F1A] shadow-[0_6px_18px_rgba(194,151,74,0.25),inset_0_1px_0_rgba(255,255,255,0.4)]";
-const idleItem = "text-[#CDBFAE] hover:bg-white/[0.06] hover:text-white";
+  "bg-gradient-to-r from-[#6B5443] to-[#4F3D34] text-[#FBF3E0] shadow-[0_8px_18px_-10px_rgba(59,44,37,0.6)]";
+const idleItem = "text-sand-700 hover:bg-[#EADFC9]/60 hover:text-sand-900";
 
 function IconChip({ icon, active }: { icon: string; active: boolean }) {
   return (
     <span
       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[17px] transition-colors ${
         active
-          ? "bg-[#3B2C25]/10 text-[#3B2C25]"
-          : "bg-white/[0.04] text-[#A8988A] group-hover:bg-white/10 group-hover:text-admin-300"
+          ? "bg-white/[0.12] text-[#F1E2BF]"
+          : "bg-white/70 text-sand-700 group-hover:bg-white group-hover:text-secondary"
       }`}
     >
       <IonIcon icon={icon} />
@@ -125,11 +125,9 @@ const getBrandInitial = (name: string) => {
 function Logo({
   name,
   logoUrl,
-  tone = "dark",
 }: {
   name: string;
   logoUrl: string | null;
-  tone?: "dark" | "light";
 }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -137,26 +135,24 @@ function Logo({
         <img
           src={logoUrl}
           alt={`โลโก้ร้าน${name}`}
-          className="h-10 w-10 shrink-0 rounded-xl bg-white object-cover shadow-[0_4px_14px_rgba(194,151,74,0.3)] ring-2 ring-admin-300/60"
+          className="h-11 w-11 shrink-0 rounded-full bg-white object-cover shadow-[0_6px_16px_-6px_rgba(28,20,16,0.5)] ring-[1.5px] ring-[#CFAE6E]"
         />
       ) : (
-        // ร้านที่ยังไม่มีโลโก้ → กล่องไล่สีทอง แสดงตัวอักษรแรกของชื่อร้าน
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-admin-300 via-admin-500 to-admin-700 text-lg font-bold text-[#2A1F1A] shadow-[0_4px_14px_rgba(194,151,74,0.35),inset_0_1px_0_rgba(255,255,255,0.35)]">
-          {getBrandInitial(name) || <IonIcon icon={storefrontOutline} />}
+        // ร้านที่ยังไม่มีโลโก้ → เหรียญโมโนแกรมขอบทองแบบหน้า login
+        <span className="flex h-11 w-11 shrink-0 rounded-full bg-gradient-to-b from-[#F1E2BF] via-[#CFAE6E] to-[#9C7838] p-[1.5px] shadow-[0_6px_16px_-6px_rgba(28,20,16,0.5)]">
+          <span className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-b from-[#4A3930] to-[#2A1F1A] text-lg font-semibold text-[#F1E2BF]">
+            {getBrandInitial(name) || <IonIcon icon={storefrontOutline} />}
+          </span>
         </span>
       )}
       <span className="min-w-0">
         <span
-          className={`block truncate text-lg font-semibold leading-none tracking-tight ${
-            tone === "dark" ? "text-[#F7F1E6]" : "text-[#3B2C25]"
-          }`}
+          className="block truncate text-lg font-semibold leading-normal tracking-tight text-sand-900"
         >
           {name || "LongDress"}
         </span>
         <span
-          className={`mt-1.5 block text-[10px] font-semibold uppercase tracking-[0.22em] ${
-            tone === "dark" ? "text-admin-400" : "text-admin-600"
-          }`}
+          className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.26em] text-admin-700"
         >
           Shop Admin
         </span>
@@ -223,7 +219,7 @@ function AccountCard({
   };
 
   return (
-    <div className="rounded-xl bg-white/[0.04] px-3 py-2.5 ring-1 ring-inset ring-white/[0.06]">
+    <div className="rounded-xl bg-gradient-to-b from-[#FFFDF8] to-[#F7F0E3] px-3 py-2.5 shadow-card ring-1 ring-inset ring-[#CFAE6E]/45">
       <div className="flex items-center gap-2.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-admin-200 to-admin-500 text-sm font-bold text-[#3B2C25]">
           {getBrandInitial(displayName)}
@@ -241,14 +237,14 @@ function AccountCard({
                 if (e.key === "Escape") setEditing(false);
               }}
               aria-label="ชื่อบัญชี"
-              className="w-full rounded-md border border-white/15 bg-white/10 px-2 py-1 text-sm text-white placeholder:text-[#9C8B7A] focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70"
+              className="w-full rounded-md border border-admin-200 bg-white px-2 py-1 text-sm text-sand-900 placeholder:text-sand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70"
             />
           ) : (
-            <p className="truncate text-sm font-medium text-[#F7F1E6]" title={displayName}>
+            <p className="truncate text-sm font-medium text-sand-900" title={displayName}>
               {displayName}
             </p>
           )}
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-admin-500/20 px-1.5 py-px text-[10.5px] font-semibold text-admin-300 ring-1 ring-inset ring-admin-400/30">
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-admin-100 px-1.5 py-px text-[10.5px] font-semibold text-admin-800 ring-1 ring-inset ring-admin-400/30">
             <span className="h-1.5 w-1.5 rounded-full bg-admin-400" aria-hidden="true" />
             {roleLabel}
           </span>
@@ -259,7 +255,7 @@ function AccountCard({
             onClick={save}
             disabled={saving}
             aria-label="บันทึกชื่อ"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg text-admin-300 transition-colors hover:bg-white/10 disabled:opacity-50"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg text-admin-700 transition-colors hover:bg-admin-100 disabled:opacity-50"
           >
             <IonIcon icon={checkmarkOutline} />
           </button>
@@ -268,7 +264,7 @@ function AccountCard({
             type="button"
             onClick={startEdit}
             aria-label="แก้ไขชื่อ"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base text-[#A8988A] transition-colors hover:bg-white/10 hover:text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base text-sand-700 transition-colors hover:bg-admin-100 hover:text-sand-900"
           >
             <IonIcon icon={pencilOutline} />
           </button>
@@ -279,12 +275,12 @@ function AccountCard({
           onClick={onLogout}
           title="Logout"
           aria-label="Logout"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[#A8988A] transition hover:bg-[#B4452F]/20 hover:text-[#F3B9A8] focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-sand-700 transition hover:bg-[#FBEDE8] hover:text-[#B4452F] focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70"
         >
           <IonIcon icon={logOutOutline} />
         </button>
       </div>
-      {error && <p className="mt-1.5 text-xs text-[#F3B9A8]">{error}</p>}
+      {error && <p className="mt-1.5 text-xs text-[#B4452F]">{error}</p>}
     </div>
   );
 }
@@ -345,13 +341,13 @@ export default function ShopAdminSidebar() {
   return (
     <>
       {/* Mobile Header */}
-      <div className="fixed left-0 top-0 z-40 flex h-16 w-full items-center justify-between border-b border-[#EADFC9] bg-[#FBF8F2]/90 px-5 backdrop-blur md:hidden">
-        <Logo name={brandName} logoUrl={brandLogoUrl} tone="light" />
+      <div className="fixed left-0 top-0 z-40 flex h-16 w-full items-center justify-between border-b border-admin-600/30 bg-[#FFFDF8]/90 px-5 backdrop-blur md:hidden">
+        <Logo name={brandName} logoUrl={brandLogoUrl} />
 
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-2xl text-[#766454] transition-colors hover:bg-[#F3ECDF] focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-2xl text-sand-700 transition-colors hover:bg-admin-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70"
           aria-label="Open sidebar"
           aria-expanded={isOpen}
         >
@@ -370,14 +366,19 @@ export default function ShopAdminSidebar() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-gradient-to-b from-[#3B2C25] via-[#33261F] to-[#2A1F1A] text-[#E9DFD0] shadow-[4px_0_24px_rgba(28,20,16,0.12)] transition-transform duration-300 ${
+        className={`fixed left-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-gradient-to-b from-[#FAF4E8] to-[#F2E8D6] text-sand-900 shadow-[4px_0_24px_rgba(59,44,37,0.06)] transition-transform duration-300 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         } md:translate-x-0`}
       >
         {/* แสงทองจาง ๆ มุมบน */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-admin-500/20 blur-3xl"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(320px_240px_at_50%_-6%,rgba(255,255,255,0.8),transparent_70%)]"
+        />
+        {/* เส้นทองขอบขวา */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-[#CFAE6E]/60 via-[#CFAE6E]/30 to-[#CFAE6E]/60"
         />
 
         {/* Logo */}
@@ -387,18 +388,23 @@ export default function ShopAdminSidebar() {
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-2xl text-[#B8A898] transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70 md:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-2xl text-sand-700 transition-colors hover:bg-[#EADFC9]/60 hover:text-sand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-400/70 md:hidden"
             aria-label="Close sidebar"
           >
             <IonIcon icon={closeOutline} />
           </button>
         </div>
 
-        <div className="mx-5 h-px bg-gradient-to-r from-transparent via-admin-400/30 to-transparent" />
+        {/* เส้นทองคั่นด้วยเพชร */}
+        <div className="relative mx-6 flex items-center gap-2.5" aria-hidden="true">
+          <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#CFAE6E]/70" />
+          <span className="h-1.5 w-1.5 rotate-45 border border-[#CFAE6E]" />
+          <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#CFAE6E]/70" />
+        </div>
 
         {/* Shop Admin Label */}
         <div className="relative px-6 pb-2 pt-5">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#9C8B7A]">
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-sand-600">
             Shop Management
           </p>
         </div>
@@ -418,15 +424,15 @@ export default function ShopAdminSidebar() {
                   aria-expanded={productOpen}
                   className={`${itemBase} ${
                     inProductSection
-                      ? "bg-white/[0.06] text-white ring-1 ring-inset ring-white/[0.08]"
+                      ? "bg-white/60 text-sand-900"
                       : idleItem
                   }`}
                 >
                   <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[17px] transition-colors ${
                       inProductSection
-                        ? "bg-white/10 text-admin-300"
-                        : "bg-white/[0.04] text-[#A8988A] group-hover:bg-white/10 group-hover:text-admin-300"
+                        ? "bg-[#EADFC9] text-secondary"
+                        : "bg-white/70 text-sand-700 group-hover:bg-white group-hover:text-secondary"
                     }`}
                   >
                     <IonIcon icon={item.icon} />
@@ -435,14 +441,14 @@ export default function ShopAdminSidebar() {
                   <IonIcon
                     icon={productOpen ? chevronDownOutline : chevronForwardOutline}
                     className={`text-sm transition-colors ${
-                      inProductSection ? "text-admin-300" : "text-[#8C7C6D]"
+                      inProductSection ? "text-secondary" : "text-sand-700"
                     }`}
                   />
                 </button>
 
                 {/* Group children */}
                 {productOpen && (
-                  <div className="relative ml-[27px] mt-1 space-y-1 border-l border-white/10 pl-2.5">
+                  <div className="relative ml-[27px] mt-1 space-y-1 border-l border-[#CFAE6E]/50 pl-2.5">
                     {item.children.map((child) => (
                       <NavLink
                         key={child.name}
@@ -458,8 +464,8 @@ export default function ShopAdminSidebar() {
                               icon={child.icon}
                               className={`text-base transition-colors ${
                                 isActive
-                                  ? "text-[#2A1F1A]"
-                                  : "text-[#9C8B7A] group-hover:text-admin-300"
+                                  ? "text-[#F1E2BF]"
+                                  : "text-sand-700 group-hover:text-secondary"
                               }`}
                             />
                             <span className="min-w-0 flex-1 truncate">{child.name}</span>
@@ -492,7 +498,7 @@ export default function ShopAdminSidebar() {
         </nav>
 
         {/* Footer */}
-        <div className="relative shrink-0 border-t border-white/[0.07] p-3">
+        <div className="relative shrink-0 border-t border-[#CFAE6E]/30 p-3">
           <AccountCard
             slug={slug}
             onLogout={() => {
