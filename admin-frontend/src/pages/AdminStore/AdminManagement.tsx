@@ -7,6 +7,7 @@ import {
   removeBrandMember,
   getOwnerTransferStatus,
   requestOwnerTransfer,
+  cancelOwnerTransfer,
 } from "../../services/ShopAdmin/brandService";
 import type {
   BrandMember,
@@ -77,6 +78,8 @@ export default function ShopAdminManagement() {
   const [ownerTransferRequest, setOwnerTransferRequest] =
     useState<OwnerTransferRequest | null>(null);
   const [showTransferModal, setShowTransferModal] = useState(false);
+  const [confirmCancelTransfer, setConfirmCancelTransfer] = useState(false);
+  const [cancellingTransfer, setCancellingTransfer] = useState(false);
 
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimerRef = useRef<number | undefined>(undefined);
@@ -198,6 +201,30 @@ export default function ShopAdminManagement() {
     }
   };
 
+  const handleCancelOwnerTransfer = async () => {
+    if (!slug) return;
+
+    try {
+      setCancellingTransfer(true);
+      const res = await cancelOwnerTransfer(slug);
+      showToast({
+        type: "success",
+        message: res.message || "ยกเลิกคำขอเปลี่ยน OWNER แล้ว",
+      });
+      setOwnerTransferRequest(res.request);
+      setConfirmCancelTransfer(false);
+    } catch (err: unknown) {
+      showToast({
+        type: "error",
+        message:
+          (err as { response?: { data?: { message?: string } } })?.response
+            ?.data?.message || "ยกเลิกคำขอเปลี่ยน OWNER ไม่สำเร็จ",
+      });
+    } finally {
+      setCancellingTransfer(false);
+    }
+  };
+
   const handleSubmitOwnerTransfer = async (email: string) => {
     if (!slug) return;
 
@@ -248,14 +275,16 @@ export default function ShopAdminManagement() {
                   </Button>
                 )}
 
-              <Button
-                type="button"
-                variant={showAddForm ? "outline" : "primary"}
-                size="sm"
-                onClick={() => setShowAddForm((prev) => !prev)}
-              >
-                {showAddForm ? "ยกเลิก" : "+ เพิ่มสมาชิก"}
-              </Button>
+              {currentRole === "OWNER" && (
+                <Button
+                  type="button"
+                  variant={showAddForm ? "outline" : "primary"}
+                  size="sm"
+                  onClick={() => setShowAddForm((prev) => !prev)}
+                >
+                  {showAddForm ? "ยกเลิก" : "+ เพิ่มสมาชิก"}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -271,12 +300,46 @@ export default function ShopAdminManagement() {
                 </span>{" "}
                 ที่กำลังรอ Super Admin อนุมัติ
                 </span>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  {confirmCancelTransfer ? (
+                    <>
+                      <span className="text-xs">ยืนยันยกเลิกคำขอ?</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={cancellingTransfer}
+                        onClick={() => setConfirmCancelTransfer(false)}
+                      >
+                        ไม่ยกเลิก
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={cancellingTransfer}
+                        onClick={handleCancelOwnerTransfer}
+                      >
+                        {cancellingTransfer ? "กำลังยกเลิก..." : "ยืนยัน"}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setConfirmCancelTransfer(true)}
+                    >
+                      ยกเลิกคำขอ
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
         </div>
 
-        {/* Add Member: กดปุ่มเพื่อเปิดฟอร์มเพิ่มสมาชิก (OWNER / ADMIN) */}
-        {showAddForm && (
+        {/* Add Member: กดปุ่มเพื่อเปิดฟอร์มเพิ่มสมาชิก (เฉพาะ OWNER) */}
+        {currentRole === "OWNER" && showAddForm && (
           <AddMemberForm onAdd={handleAddMember} />
         )}
 
@@ -303,6 +366,7 @@ export default function ShopAdminManagement() {
         ) : (
           <MemberTable
             members={members}
+            canManage={currentRole === "OWNER"}
             onRemove={handleRemoveClick}
           />
         )}

@@ -100,11 +100,14 @@ export const adminLoginGoogle = async (req: Request, res: Response) => {
         });
       }
 
-      if (!admin.googleId) {
-        // มีบัญชีอีเมลอยู่แล้ว ให้เชื่อม Google เข้าไป
+      if (!admin.googleId || (!admin.name && name)) {
+        // เชื่อม Google เข้าบัญชีอีเมลเดิม และเติมชื่อจาก Google ถ้ายังไม่มี
         admin = await prisma.admin.update({
           where: { id: admin.id },
-          data: { googleId },
+          data: {
+            ...(admin.googleId ? {} : { googleId }),
+            ...(!admin.name && name ? { name } : {}),
+          },
         });
       }
 

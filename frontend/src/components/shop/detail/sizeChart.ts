@@ -1,4 +1,7 @@
-import type { ProductDetailSizeRow } from "../../../services/productService";
+import type {
+  ProductDetailSizeGroup,
+  ProductDetailSizeRow,
+} from "../../../services/productService";
 
 export type MeasureKey = "chest" | "waist" | "hips" | "length";
 
@@ -16,6 +19,14 @@ export const toNumber = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
+
+// มีตารางไซส์ให้แสดงหรือไม่ (นับทั้งแถวเดียวและตารางแยกท่อนของสินค้า set)
+export const hasAnySizeData = (
+  rows: ProductDetailSizeRow[],
+  groups: ProductDetailSizeGroup[] = []
+) =>
+  hasSizeChartData(rows) ||
+  groups.some((group) => hasSizeChartData(group.rows));
 
 // เช็คว่ามีข้อมูลตารางไซส์ให้แสดงหรือไม่ — หน้า ProductDetail ใช้ตัดสินวาง span ของการ์ดตอนจัด layout
 export const hasSizeChartData = (rows: ProductDetailSizeRow[]) => {

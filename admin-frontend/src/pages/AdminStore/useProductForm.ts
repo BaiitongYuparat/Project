@@ -20,11 +20,14 @@ import {
 import {
   chartMatchesCategory,
   createBrandSizeChart,
+  entryLabel,
   getBrandSizeCharts,
   invalidateCharts,
+  setPartsOf,
   sortChartsForProduct,
 } from "../../services/ShopAdmin/sizeChartService";
 import {
+  MAX_NEW_IMAGES_PER_SAVE,
   requiresSizeChart,
 } from "../../components/shopadmin/product/wizard/constants";
 import type {
@@ -193,9 +196,16 @@ const pickBestChart = (
   );
 };
 
-// หมวดที่สินค้าต้องใช้ entry จากตาราง (set = top + bottom)
-export const requiredChartCategories = (category: string): string[] =>
-  category === "set" ? ["top", "bottom"] : [category];
+// หมวดที่สินค้าต้องใช้ entry จากตาราง (set = set_top + set_bottom ถ้าตารางมี ไม่งั้น top + bottom)
+export const requiredChartCategories = (
+  category: string,
+  chart?: BrandSizeChart,
+): string[] =>
+  category === "set"
+    ? chart
+      ? [...setPartsOf(chart)]
+      : ["top", "bottom"]
+    : [category];
 
 // รวมแถวของ entry ที่ต้องใช้ — คืน null ถ้าขาดส่วนใดส่วนหนึ่งหรือไม่มีแถว
 // ไม่ตรวจเงื่อนไขซ้ำ — ให้ผู้เรียกเช็ก chartMatchesCategory ก่อน
@@ -203,7 +213,7 @@ const getChartRowsForCategory = (
   chart: BrandSizeChart,
   category: string,
 ): BrandSizeChartEntryRow[] =>
-  requiredChartCategories(category).flatMap(
+  requiredChartCategories(category, chart).flatMap(
     (cat) => chart.entries.find((entry) => entry.category === cat)?.rows ?? [],
   );
 
@@ -742,14 +752,14 @@ const handleOverrideFromChart = (chartId: string) => {
         if (chartForm.is_freesize && filledRows.length > 1) {
           return {
             ok: false,
-            error: `หมวด "${entry.category}" แบบ Free Size ต้องมีไซส์เดียว`,
+            error: `หมวด "${entryLabel(entry.category)}" แบบ Free Size ต้องมีไซส์เดียว`,
           };
         }
 
         if (!chartForm.is_freesize && filledRows.length === 0) {
           return {
             ok: false,
-            error: `หมวด "${entry.category}" ต้องมีไซส์อย่างน้อย 1 แถว`,
+            error: `หมวด "${entryLabel(entry.category)}" ต้องมีไซส์อย่างน้อย 1 แถว`,
           };
         }
       }
@@ -960,6 +970,16 @@ const handleOverrideFromChart = (chartId: string) => {
 
         if (realColors.length === 0) {
           return "ต้องมีสีสินค้าอย่างน้อย 1 สี (เพิ่มสีใน step รูปสินค้า & สี)";
+        }
+
+        // backend รับรูปใหม่ได้จำกัดต่อการบันทึก 1 ครั้ง — เตือนก่อนส่งจะได้ไม่เจอ error ดิบ
+        const newImageCount = realColors.reduce(
+          (sum, color) => sum + color.new_images.length,
+          0,
+        );
+
+        if (newImageCount > MAX_NEW_IMAGES_PER_SAVE) {
+          return `เพิ่มรูปใหม่ได้ไม่เกิน ${MAX_NEW_IMAGES_PER_SAVE} รูปต่อการบันทึก (ตอนนี้ ${newImageCount} รูป) — บันทึกสินค้าก่อน แล้วแก้ไขเพื่อเพิ่มรูปที่เหลือ`;
         }
 
         // ทุกสีต้องมีรูปด้านหน้า

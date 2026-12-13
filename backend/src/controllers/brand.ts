@@ -12,6 +12,7 @@ import {
   getBrandAccess,
 } from "../services/brandAccessService";
 import { sendBrandApprovedEmail } from "../services/emailService";
+import { raiseAlert } from "../services/alertService";
 import { invalidateBrandAccess } from "../utils/accessCache";
 import { withDbRetry } from "../utils/dbRetry";
 //สร้าง slug ไว้เป็น url ที่ไม่ซ้ำกัน
@@ -30,6 +31,23 @@ const slugParam = (req: Request): string | undefined => {
 };
 
 //ตรวจสอบว่าเป็น URL ที่ถูกต้องหรือไม่
+// ลิงก์ social ต้องเป็น https/http และโดเมนต้องตรงกับแพลตฟอร์ม (กันใส่เว็บอื่นในช่อง Facebook/Instagram)
+const SOCIAL_HOSTS = {
+  facebook_url: ["facebook.com", "fb.com", "fb.me"],
+  instagram_url: ["instagram.com"],
+} as const;
+
+const isSocialUrlFor = (field: keyof typeof SOCIAL_HOSTS, value: string) => {
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+    const host = u.hostname.toLowerCase();
+    return SOCIAL_HOSTS[field].some((d) => host === d || host.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
+};
+
 const isValidUrl = (value: string) => {
   try {
     const u = new URL(value);
@@ -515,16 +533,31 @@ export const addBrandMember = async (
     const normalizedEmail = email.trim().toLowerCase();
 
     // สร้าง/หาบัญชี Admin จากอีเมล (เลียนแบบการยอมรับ invite: ผู้ถูกเชิญจะ login ฝั่งผู้ดูแลด้วยอีเมลนี้ได้เลย)
-    const admin = await prisma.admin.upsert({
+    // ถ้าอีเมลนี้เคย login ฝั่งลูกค้าด้วย Google แล้ว ดึงชื่อจากบัญชีนั้นมาใช้
+    const knownUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { name: true },
+    });
+
+    let admin = await prisma.admin.upsert({
       where: {
         email: normalizedEmail,
       },
       update: {},
       create: {
         email: normalizedEmail,
+        name: knownUser?.name ?? null,
         role: "SHOP_ADMIN",
       },
     });
+
+    // บัญชี admin เดิมที่ยังไม่มีชื่อ → เติมจากบัญชีลูกค้า (ไม่ทับชื่อที่ตั้งไว้แล้ว)
+    if (!admin.name && knownUser?.name) {
+      admin = await prisma.admin.update({
+        where: { id: admin.id },
+        data: { name: knownUser.name },
+      });
+    }
 
     // ตรวจสอบสมาชิกซ้ำ
     const existingMember = await prisma.brandMember.findUnique({
@@ -863,7 +896,7 @@ export const getBrandSettings = async (req: Request, res: Response) => {
       return res.status(404).json({ message: "Brand not found" });
     }
 
-    return res.status(200).json(brand);
+    return res.status(200).json({ ...brand, currentRole: req.brand?.role });
   } catch (error) {
     console.error("getBrandSettings error:", error);
 
@@ -874,7 +907,7 @@ export const getBrandSettings = async (req: Request, res: Response) => {
 };
 
 // PATCH: แก้ข้อมูลร้าน (ชื่อ, เบอร์, ที่อยู่, รายละเอียด, social links, โลโก้)
-// ล็อกไว้: store_url, slug, email และข้อมูลทะเบียน — ห้ามแก้ผ่าน endpoint นี้
+// store_url แก้ได้เฉพาะ OWNER (มี audit/alert); ล็อกไว้: slug, email และข้อมูลทะเบียน — ห้ามแก้ผ่าน endpoint นี้
 export const updateBrandSettings = async (req: Request, res: Response) => {
   const brandId = req.brand?.id;
 
@@ -906,6 +939,20 @@ export const updateBrandSettings = async (req: Request, res: Response) => {
 
     const brand_name = readTextField(body.brand_name);
     if (brand_name !== undefined) {
+      // เปลี่ยนชื่อร้านได้เฉพาะ OWNER (ADMIN ส่งชื่อเดิมมาได้ แต่ห้ามเปลี่ยน)
+      if (req.brand?.role !== BrandMemberRole.OWNER) {
+        const existing = await prisma.brand.findUnique({
+          where: { id: brandId },
+          select: { brand_name: true },
+        });
+        if (existing?.brand_name !== brand_name) {
+          return cleanupAndRespond(403, {
+            message: "เฉพาะ OWNER เท่านั้นที่เปลี่ยนชื่อร้านได้",
+            field: "brand_name",
+          });
+        }
+      }
+
       if (!brand_name) {
         return cleanupAndRespond(400, { message: "กรุณากรอกชื่อร้าน", field: "brand_name" });
       }
@@ -924,15 +971,51 @@ export const updateBrandSettings = async (req: Request, res: Response) => {
     for (const field of ["facebook_url", "instagram_url"] as const) {
       const value = readTextField(body[field]);
       if (value !== undefined) {
-        if (value && !isValidUrl(value)) {
+        if (value && !isSocialUrlFor(field, value)) {
+          const label = field === "facebook_url" ? "Facebook" : "Instagram";
           return cleanupAndRespond(400, {
-            message: `${field === "facebook_url" ? "ลิงก์ Facebook" : "ลิงก์ Instagram"} ต้องขึ้นต้นด้วย http:// หรือ https://`,
+            message: `ลิงก์ ${label} ต้องเป็นลิงก์ ${SOCIAL_HOSTS[field][0]}`,
             field,
           });
         }
         data[field] = value;
       }
     }
+
+    // LINE ID: ตัวอักษร/ตัวเลข . _ - @ เท่านั้น ยาวไม่เกิน 50
+    if (typeof data.line_id === "string" && !/^@?[A-Za-z0-9._-]{1,50}$/.test(data.line_id)) {
+      return cleanupAndRespond(400, {
+        message: "LINE ID ใช้ได้เฉพาะ a-z, 0-9, . _ - และยาวไม่เกิน 50 ตัวอักษร",
+        field: "line_id",
+      });
+    }
+
+    // เว็บไซต์ร้าน: เฉพาะ OWNER, ต้องเป็น http(s), เปลี่ยนแล้วบันทึก alert ให้ Super Admin
+    const store_url = readTextField(body.store_url);
+    let storeUrlChange: { from: string | null; to: string } | null = null;
+    if (store_url !== undefined) {
+      const existingUrl = await prisma.brand.findUnique({
+        where: { id: brandId },
+        select: { store_url: true },
+      });
+      if (existingUrl && existingUrl.store_url !== store_url) {
+        if (req.brand?.role !== BrandMemberRole.OWNER) {
+          return cleanupAndRespond(403, {
+            message: "เฉพาะ OWNER เท่านั้นที่เปลี่ยนเว็บไซต์ร้านได้",
+            field: "store_url",
+          });
+        }
+        if (!store_url || !isValidUrl(store_url)) {
+          return cleanupAndRespond(400, {
+            message: "เว็บไซต์ร้านต้องขึ้นต้นด้วย http:// หรือ https://",
+            field: "store_url",
+          });
+        }
+        data.store_url = store_url;
+        storeUrlChange = { from: existingUrl.store_url, to: store_url };
+      }
+    }
+
 
     if (!newLogoKey && Object.keys(data).length === 0) {
       return cleanupAndRespond(400, { message: "ไม่มีข้อมูลที่ต้องการแก้ไข" });
@@ -967,6 +1050,23 @@ export const updateBrandSettings = async (req: Request, res: Response) => {
     }
 
     await prisma.brand.update({ where: { id: brandId }, data });
+
+    if (storeUrlChange) {
+      const who = req.admin?.email ?? "unknown";
+      console.info(`[audit] store_url changed brand=${brandId} by=${who} ${storeUrlChange.from} -> ${storeUrlChange.to}`);
+      await raiseAlert({
+        type: "BRAND_STORE_URL_CHANGED",
+        severity: "INFO",
+        title: "ร้านเปลี่ยนเว็บไซต์ร้าน",
+        dedupeKey: `BRAND_STORE_URL_CHANGED:${brandId}:${Date.now()}`,
+        detail: {
+          brand_id: brandId,
+          from: storeUrlChange.from,
+          to: storeUrlChange.to,
+          changed_by: who,
+        },
+      });
+    }
 
     // อัปโหลดโลโก้ใหม่สำเร็จ → ลบโลโก้เก่าใน S3 (กันไฟล์ค้าง)
     if (newLogoKey && current.logo_key && current.logo_key !== newLogoKey) {

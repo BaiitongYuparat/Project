@@ -454,6 +454,55 @@ describe("public routes (ไม่ต้อง login)", () => {
     expect((await request(app).get("/products/p-x")).status).toBe(404);
   });
 
+  describe("GET /products/:id ตารางไซส์", () => {
+    const row = (id: string, size: string, chest: number) => ({ id, size, chest, waist: null, hips: null, length: null });
+    const base = {
+      id: "p1", brand_id: "b1", category: "top", images: [], colors: [], size_charts: [],
+      brand: { brand_name: "A", slug: "a", logo_key: null },
+    };
+
+    it("สินค้าที่อ้างอิงตารางร้าน → ส่งแถวของหมวดสินค้าใน size_charts (ไม่ส่งตารางดิบ)", async () => {
+      db.product.findFirst.mockResolvedValue({
+        ...base,
+        size_chart: { entries: [{ category: "top", rows: [row("r1", "M", 84)] }, { category: "bottom", rows: [row("r2", "L", 90)] }] },
+      } as any);
+      const res = await request(app).get("/products/p1");
+      expect(res.status).toBe(200);
+      expect(res.body.product.size_charts.map((r: any) => r.size)).toEqual(["M"]);
+      expect(res.body.product.size_groups).toEqual([]);
+      expect(res.body.product).not.toHaveProperty("size_chart");
+    });
+
+    it("สินค้า set → size_groups ท่อนบน/ท่อนล่าง ใช้ set_top+set_bottom ก่อน top+bottom", async () => {
+      db.product.findFirst.mockResolvedValue({
+        ...base,
+        category: "set",
+        size_chart: {
+          entries: [
+            { category: "top", rows: [row("t", "S", 80)] },
+            { category: "bottom", rows: [row("b", "S", 60)] },
+            { category: "set_top", rows: [row("st", "M", 84)] },
+            { category: "set_bottom", rows: [row("sb", "M", 66)] },
+          ],
+        },
+      } as any);
+      const res = await request(app).get("/products/p1");
+      expect(res.body.product.size_charts).toEqual([]);
+      expect(res.body.product.size_groups.map((g: any) => [g.label, g.rows[0].size])).toEqual([["ท่อนบน", "M"], ["ท่อนล่าง", "M"]]);
+    });
+
+    it("สินค้า set กับตารางเก่า (top+bottom) → fallback / ตารางเฉพาะตัวของสินค้าสำคัญกว่า", async () => {
+      const entries = [{ category: "top", rows: [row("t", "S", 80)] }, { category: "bottom", rows: [row("b", "S", 60)] }];
+      db.product.findFirst.mockResolvedValue({ ...base, category: "set", size_chart: { entries } } as any);
+      const legacy = await request(app).get("/products/p1");
+      expect(legacy.body.product.size_groups).toHaveLength(2);
+
+      db.product.findFirst.mockResolvedValue({ ...base, size_charts: [row("own", "XL", 99)], size_chart: { entries } } as any);
+      const own = await request(app).get("/products/p1");
+      expect(own.body.product.size_charts.map((r: any) => r.size)).toEqual(["XL"]);
+    });
+  });
+
   it("GET /models → เฉพาะโมเดลที่เปิดให้เลือก", async () => {
     db.model.findMany.mockResolvedValue([] as any);
     const res = await request(app).get("/models");

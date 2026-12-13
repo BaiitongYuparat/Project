@@ -11,7 +11,7 @@ import ProductGallery from "../../../components/shop/detail/ProductGallery";
 import ColorSwatches from "../../../components/shop/detail/ColorSwatches";
 import ProductSpecs from "../../../components/shop/detail/ProductSpecs";
 import SizeTable from "../../../components/shop/detail/SizeTable";
-import { hasSizeChartData } from "../../../components/shop/detail/sizeChart";
+import { hasAnySizeData } from "../../../components/shop/detail/sizeChart";
 import ShopCard from "../../../components/shop/detail/ShopCard";
 import SectionTitle from "../../../components/shop/detail/SectionTitle";
 import RecommendedProducts from "../../../components/shop/detail/RecommendedProducts";
@@ -281,7 +281,10 @@ if (error || !product) {
 const colorCount = product.colors?.length ?? 0;
 
 // มีตารางไซส์ให้แสดงหรือไม่ — ใช้จัดการวาง span ของการ์ดฝั่งล่าง
-const hasSizeTable = hasSizeChartData(product.size_charts ?? []);
+const hasSizeTable = hasAnySizeData(
+  product.size_charts ?? [],
+  product.size_groups ?? []
+);
 
 // ---------- Main ----------
 return (
@@ -451,7 +454,10 @@ return (
         {/* ตารางไซส์ — แสดงเฉพาะเมื่อมีข้อมูล */}
         {hasSizeTable && (
           <section className="lg:col-span-7 pd-fade-up" style={{ animationDelay: "0.45s" }}>
-            <SizeTable rows={product.size_charts} />
+            <SizeTable
+              rows={product.size_charts}
+              groups={product.size_groups}
+            />
           </section>
         )}
 

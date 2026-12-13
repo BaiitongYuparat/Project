@@ -24,6 +24,9 @@ export const SIZE_MEASURE_COLUMNS: {
   { field: "length", label: "ความยาว (ซม.)" },
 ];
 
+// รูปใหม่ที่ส่งได้ต่อการบันทึก 1 ครั้ง — ต้องตรงกับ MAX_PRODUCT_IMAGES_PER_REQUEST ของ backend
+export const MAX_NEW_IMAGES_PER_SAVE = 40;
+
 // หมวดหมู่ที่ต้องมีตารางไซส์
 export const requiresSizeChart = (category: string) =>
   category !== "" && category !== "accessories";

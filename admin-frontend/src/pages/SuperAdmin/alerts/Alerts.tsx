@@ -27,6 +27,7 @@ const TYPE_LABEL: Record<AlertType, string> = {
   AUTH_FAILURE: "เข้าสู่ระบบล้มเหลวซ้ำ",
   AI_ERROR_SPIKE: "AI ล้มเหลวพุ่ง",
   AI_COST_SPIKE: "ต้นทุน AI สูง",
+  BRAND_STORE_URL_CHANGED: "ร้านเปลี่ยนเว็บไซต์",
 };
 
 const STATUS_TABS: Array<{ key: AlertStatus | "ALL"; label: string }> = [

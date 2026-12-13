@@ -4,6 +4,7 @@ import { getImageUrl } from "../utils/s3Utils";
 import { deleteImage } from "../utils/s3Utils";
 import { isQualitySystemError } from "./productImageQuality";
 import { ProductImageQualityStatus } from "@prisma/client";
+import { resolveChartForDisplay } from "./sizeChartService";
 
 export const publicProductImageSelect = {
     where: {
@@ -246,6 +247,30 @@ export const getPublicProduct = async (productId: string) => {
       sku: true,
       created_at: true,
       updated_at: true,
+      // ตารางกลางของร้านที่สินค้าอ้างอิง (แปลงเป็นแถวด้านล่าง ไม่ส่งดิบให้ลูกค้า)
+      size_chart: {
+        select: {
+          entries: {
+            where: {
+              category: { in: ["top", "bottom", "dress", "set_top", "set_bottom"] },
+            },
+            select: {
+              category: true,
+              rows: {
+                orderBy: { sort_order: "asc" },
+                select: {
+                  id: true,
+                  size: true,
+                  chest: true,
+                  waist: true,
+                  hips: true,
+                  length: true,
+                },
+              },
+            },
+          },
+        },
+      },
       // รูปทุกด้าน (หน้า/หลัง/ซ้าย/ขวา) + ท่อน (set/top/bottom) + สีที่ผูกไว้
       images: {
         where: {
@@ -343,10 +368,20 @@ export const getPublicProduct = async (productId: string) => {
     product.brand.logo_key ? resolveUrl(product.brand.logo_key) : null,
   ]);
 
+  // สินค้าที่ใช้ตารางเฉพาะตัว → ใช้แถวของสินค้า, ที่อ้างอิงตารางร้าน → แปลงจากตารางร้านตามหมวดสินค้า
+  const { size_chart, ...rest } = product;
+  const fromChart =
+    product.size_charts.length === 0 && size_chart
+      ? resolveChartForDisplay(size_chart.entries, product.category)
+      : { rows: [], groups: [] };
+
   return {
-    ...product,
+    ...rest,
     images,
     colors,
+    size_charts: product.size_charts.length > 0 ? product.size_charts : fromChart.rows,
+    // สินค้า set: ตารางแยกท่อนบน/ท่อนล่าง (หมวดอื่น = ว่าง)
+    size_groups: fromChart.groups,
     brand: {
       ...product.brand,
       logo_url,
