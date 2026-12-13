@@ -515,16 +515,31 @@ export const addBrandMember = async (
     const normalizedEmail = email.trim().toLowerCase();
 
     // สร้าง/หาบัญชี Admin จากอีเมล (เลียนแบบการยอมรับ invite: ผู้ถูกเชิญจะ login ฝั่งผู้ดูแลด้วยอีเมลนี้ได้เลย)
-    const admin = await prisma.admin.upsert({
+    // ถ้าอีเมลนี้เคย login ฝั่งลูกค้าด้วย Google แล้ว ดึงชื่อจากบัญชีนั้นมาใช้
+    const knownUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { name: true },
+    });
+
+    let admin = await prisma.admin.upsert({
       where: {
         email: normalizedEmail,
       },
       update: {},
       create: {
         email: normalizedEmail,
+        name: knownUser?.name ?? null,
         role: "SHOP_ADMIN",
       },
     });
+
+    // บัญชี admin เดิมที่ยังไม่มีชื่อ → เติมจากบัญชีลูกค้า (ไม่ทับชื่อที่ตั้งไว้แล้ว)
+    if (!admin.name && knownUser?.name) {
+      admin = await prisma.admin.update({
+        where: { id: admin.id },
+        data: { name: knownUser.name },
+      });
+    }
 
     // ตรวจสอบสมาชิกซ้ำ
     const existingMember = await prisma.brandMember.findUnique({

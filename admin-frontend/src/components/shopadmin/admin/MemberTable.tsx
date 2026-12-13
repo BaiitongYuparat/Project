@@ -3,16 +3,18 @@ import Button from "../../Button";
 
 interface MemberTableProps {
   members: BrandMember[];
+  canManage: boolean;
   onRemove: (member: BrandMember) => void;
 }
 
 export default function MemberTable({
   members,
+  canManage,
   onRemove,
 }: MemberTableProps) {
   // สิทธิ์ลบ: ลบได้เฉพาะแถว ADMIN (ทุกคนห้ามลบ OWNER — การเปลี่ยน OWNER ต้องยื่นคำขอไปยัง Super Admin)
   const canRemoveMember = (member: BrandMember) => {
-    return member.role !== "OWNER";
+    return canManage && member.role !== "OWNER";
   };
 
   return (
@@ -33,9 +35,11 @@ export default function MemberTable({
               <th className="px-5 py-3 font-medium">สมาชิก</th>
               <th className="px-5 py-3 font-medium">บทบาท</th>
               <th className="px-5 py-3 font-medium">วันที่เข้าร่วม</th>
-              <th className="px-5 py-3 font-medium text-right">
-                จัดการ
-              </th>
+              {canManage && (
+                <th className="px-5 py-3 font-medium text-right">
+                  จัดการ
+                </th>
+              )}
             </tr>
           </thead>
 
@@ -86,18 +90,20 @@ export default function MemberTable({
                     {new Date(member.created_at).toLocaleDateString()}
                   </td>
 
-                  <td className="px-5 py-4 text-right">
-                    {manageable && (
-                      <Button
-                        type="button"
-                        variant="danger"
-                        size="sm"
-                        onClick={() => onRemove(member)}
-                      >
-                        ลบ
-                      </Button>
-                    )}
-                  </td>
+                  {canManage && (
+                    <td className="px-5 py-4 text-right">
+                      {manageable && (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          onClick={() => onRemove(member)}
+                        >
+                          ลบ
+                        </Button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -105,7 +111,7 @@ export default function MemberTable({
             {members.length === 0 && (
               <tr>
                 <td
-                  colSpan={4}
+                  colSpan={canManage ? 4 : 3}
                   className="px-5 py-10 text-center text-[#8B806E]"
                 >
                   ไม่พบสมาชิก

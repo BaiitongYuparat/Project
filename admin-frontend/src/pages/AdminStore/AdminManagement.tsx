@@ -248,14 +248,16 @@ export default function ShopAdminManagement() {
                   </Button>
                 )}
 
-              <Button
-                type="button"
-                variant={showAddForm ? "outline" : "primary"}
-                size="sm"
-                onClick={() => setShowAddForm((prev) => !prev)}
-              >
-                {showAddForm ? "ยกเลิก" : "+ เพิ่มสมาชิก"}
-              </Button>
+              {currentRole === "OWNER" && (
+                <Button
+                  type="button"
+                  variant={showAddForm ? "outline" : "primary"}
+                  size="sm"
+                  onClick={() => setShowAddForm((prev) => !prev)}
+                >
+                  {showAddForm ? "ยกเลิก" : "+ เพิ่มสมาชิก"}
+                </Button>
+              )}
             </div>
           </div>
 
@@ -275,8 +277,8 @@ export default function ShopAdminManagement() {
             )}
         </div>
 
-        {/* Add Member: กดปุ่มเพื่อเปิดฟอร์มเพิ่มสมาชิก (OWNER / ADMIN) */}
-        {showAddForm && (
+        {/* Add Member: กดปุ่มเพื่อเปิดฟอร์มเพิ่มสมาชิก (เฉพาะ OWNER) */}
+        {currentRole === "OWNER" && showAddForm && (
           <AddMemberForm onAdd={handleAddMember} />
         )}
 
@@ -303,6 +305,7 @@ export default function ShopAdminManagement() {
         ) : (
           <MemberTable
             members={members}
+            canManage={currentRole === "OWNER"}
             onRemove={handleRemoveClick}
           />
         )}

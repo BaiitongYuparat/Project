@@ -29,8 +29,8 @@ describe("assertCanManageMember — กติกาจัดการสมา�
     expect(() => assertCanManageMember(BrandMemberRole.OWNER, BrandMemberRole.OWNER)).not.toThrow();
   });
 
-  it("ADMIN จัดการ ADMIN ได้", () => {
-    expect(() => assertCanManageMember(BrandMemberRole.ADMIN, BrandMemberRole.ADMIN)).not.toThrow();
+  it("ADMIN ห้ามจัดการ (เพิ่ม/ลบ/แก้ role) ADMIN → 403 (ดูได้อย่างเดียว)", () => {
+    expectAccessError(() => assertCanManageMember(BrandMemberRole.ADMIN, BrandMemberRole.ADMIN), 403);
   });
 
   it("ADMIN ห้ามจัดการ (ลบ/แก้ role) OWNER → 403", () => {
