@@ -580,6 +580,24 @@ model TryOnLog {
   @@map("try_on_logs")
 }
 
+// ลุคที่ผู้ใช้กดถูกใจจาก AI Stylist (Mix & Match) — แยกจากลุคของ Visual Try-On (TryOnLog.saved_at)
+model StylistLikedLook {
+  id          String   @id @default(uuid())
+  user_id     String
+  name        String
+  occasion    String // เช่น ทำงาน
+  reason      String   @default("")
+  items       Json // [{ product_id, color_id }] — รูปแบบเดียวกับ TryOnLog.items
+  look_key    String // product_ids เรียงแล้ว join "-" — กันถูกใจชุดเดิมซ้ำ
+  created_at  DateTime @default(now()) @db.Timestamp(6)
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, look_key])
+  @@index([user_id, created_at])
+  @@map("stylist_liked_looks")
+}
+
 // ค่า config ของฟีเจอร์ AI ที่ super admin แก้ได้ (provider, prompt template ฯลฯ)
 model AiConfig {
   key        String   @id // เช่น "tryon"

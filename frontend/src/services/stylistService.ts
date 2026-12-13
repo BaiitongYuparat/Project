@@ -37,3 +37,43 @@ export async function fetchStylistProducts(): Promise<StylistProduct[]> {
 
 /** ร้านค้าที่อนุมัติแล้วและมีสินค้า — dropdown ร้านค้าในหน้า AI Stylist ใช้ผลจากฟังก์ชันนี้เท่านั้น */
 export const fetchShops = (): Promise<Shop[]> => getShops();
+
+// ---------- ลุคที่กดถูกใจจาก AI Stylist — เก็บใน DB (stylist_liked_looks) ----------
+/** สินค้า 1 ชิ้นในลุค — รูปแบบเดียวกับ items ของลุค Try-On */
+export type LikedLookItemDto = { product_id: string; color_id: string | null };
+
+export type LikedLookDto = {
+  id: string;
+  name: string;
+  occasion: string;
+  reason: string;
+  items: LikedLookItemDto[];
+  created_at: string;
+};
+
+export async function listLikedLooks(): Promise<LikedLookDto[]> {
+  const response = await api.get<{ data: LikedLookDto[] }>("/stylist/liked-looks");
+  return response.data.data;
+}
+
+/** ถูกใจลุค — ชุดสินค้าเดิมซ้ำจะได้แถวเดิมกลับมา */
+export async function likeStylistLook(
+  input: { name: string; occasion: string; reason: string; items: LikedLookItemDto[] },
+  options: { replaceOldest?: boolean } = {},
+): Promise<{ look: LikedLookDto; removedIds: string[] }> {
+  const response = await api.post<{ data: LikedLookDto; removed_ids?: string[] }>("/stylist/liked-looks", {
+    ...input,
+    ...(options.replaceOldest ? { replace_oldest: true } : {}),
+  });
+  return { look: response.data.data, removedIds: response.data.removed_ids ?? [] };
+}
+
+/** ถูกใจครบ 100 ลุคแล้ว (409 LIKED_LOOKS_FULL) — ต้องให้ผู้ใช้ยืนยันลบลุคเก่าสุดก่อน */
+export const isLikedLooksFull = (err: unknown) =>
+  axios.isAxiosError(err) &&
+  err.response?.status === 409 &&
+  (err.response.data as { code?: unknown } | undefined)?.code === "LIKED_LOOKS_FULL";
+
+export async function unlikeStylistLook(id: string): Promise<void> {
+  await api.delete(`/stylist/liked-looks/${id}`);
+}
