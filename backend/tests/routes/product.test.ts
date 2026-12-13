@@ -502,6 +502,36 @@ describe("/brands/:slug/size-charts", () => {
     expect((db.brandSizeChart.create.mock.calls[0][0].data as any).brand_id).toBe("brand-1");
   });
 
+  it("POST หมวด set ต้องมีทั้ง set_top และ set_bottom → ท่อนเดียว 400 / ครบ 201", async () => {
+    // asBrandMember ตั้ง mock สิทธิ์แบบใช้ครั้งเดียว → เรียกใหม่ทุกคำขอ
+    const post = (body: unknown) => {
+      const headers = asBrandMember("ADMIN");
+      db.brandSizeChart.findFirst.mockResolvedValue(null);
+      db.brandSizeChart.create.mockResolvedValue({ id: "sc1" } as any);
+      return request(app).post(sc).set(headers).send(body as object);
+    };
+    const row = [{ size: "M", chest: 36 }];
+
+    const half = { ...payload, entries: [{ category: "set_top", rows: row }] };
+    expect((await post(half)).status).toBe(400);
+
+    const both = { ...payload, entries: [{ category: "set_top", rows: row }, { category: "set_bottom", rows: row }] };
+    expect((await post(both)).status).toBe(201);
+  });
+
+  it("POST Free Size ไม่ใส่ชื่อไซส์ → ข้ามแถวว่าง 201 / ไม่ใช่ Free Size → 400", async () => {
+    const post = (body: unknown) => {
+      const headers = asBrandMember("ADMIN");
+      db.brandSizeChart.findFirst.mockResolvedValue(null);
+      db.brandSizeChart.create.mockResolvedValue({ id: "sc1" } as any);
+      return request(app).post(sc).set(headers).send(body as object);
+    };
+    const blank = { ...payload, entries: [{ category: "top", rows: [{ size: " ", chest: 36 }] }] };
+
+    expect((await post({ ...blank, is_freesize: true })).status).toBe(201);
+    expect((await post(blank)).status).toBe(400);
+  });
+
   it("PUT ไม่พบ → 404", async () => {
     const headers = asBrandMember("ADMIN");
     db.brandSizeChart.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(null);

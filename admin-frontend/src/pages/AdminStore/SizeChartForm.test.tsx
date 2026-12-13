@@ -43,7 +43,7 @@ describe('SizeChartForm', () => {
     expect(screen.getByText('เลือกอย่างน้อย 1 หมวดหมู่')).toBeInTheDocument()
     await click('top')
     await submit()
-    expect(screen.getByText('หมวด "top" ต้องมีไซส์อย่างน้อย 1 แถว')).toBeInTheDocument()
+    expect(screen.getByText('หมวด "Top" ต้องมีไซส์อย่างน้อย 1 แถว')).toBeInTheDocument()
     expect(mock.history.post).toHaveLength(0)
   })
 
@@ -70,20 +70,72 @@ describe('SizeChartForm', () => {
     await waitFor(() => expect(mock.history.get).toHaveLength(1))
     await click('เริ่มจากตาราง standard')
     expect(screen.getByDisplayValue('F1')).toBeInTheDocument()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await click('top')
     await click('bottom')
     await click('เริ่มจากตาราง standard')
     expect(screen.getByText('ไม่พบตาราง standard สำหรับหมวดหมู่นี้')).toBeInTheDocument()
   })
 
-  it('ปุ่ม set เปิด top + bottom / Free Size เหลือแถวเดียวต่อหมวด', async () => {
+  it('เอาหมวดที่กรอกไว้ออก → ถามยืนยัน / ยกเลิกแล้วข้อมูลยังอยู่', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     openNew()
-    await click(/ตาราง set/)
+    await click('หญิง')
+    await click('top')
+    await waitFor(() => expect(mock.history.get).toHaveLength(1))
+    await click('เริ่มจากตาราง standard')
+    await click('top')
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(screen.getByDisplayValue('F1')).toBeInTheDocument()
+  })
+
+  it('เปิด Free Size ตอนมีหลายแถวที่กรอกไว้ → ถามยืนยัน / ปิด Free Size แล้วชื่อ FREESIZE ถูกล้าง', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    openNew()
+    await click('top')
+    await userEvent.click(screen.getByRole('button', { name: 'เพิ่มแถวไซส์' }))
+    await userEvent.type(screen.getAllByPlaceholderText('S, M, L...')[1], 'M')
+    await userEvent.click(screen.getByRole('checkbox'))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+
+    confirm.mockReturnValue(true)
+    await userEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getAllByDisplayValue('FREESIZE')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('checkbox'))
+    expect(screen.queryByDisplayValue('FREESIZE')).not.toBeInTheDocument()
+  })
+
+  it('ชิป set เปิดตารางท่อนบน + ท่อนล่าง / Free Size เหลือแถวเดียวต่อหมวด', async () => {
+    openNew()
+    await click('set')
+    expect(screen.getByText('ตารางไซส์ — Set — ท่อนบน')).toBeInTheDocument()
+    expect(screen.getByText('ตารางไซส์ — Set — ท่อนล่าง')).toBeInTheDocument()
     await userEvent.click(screen.getAllByRole('button', { name: 'เพิ่มแถวไซส์' })[0])
     expect(screen.getAllByPlaceholderText('S, M, L...')).toHaveLength(3)
     await userEvent.click(screen.getByRole('checkbox'))
     expect(screen.getAllByDisplayValue('FREESIZE')).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'เพิ่มแถวไซส์' })).not.toBeInTheDocument()
+  })
+
+  it('เปิด set หลังกรอก top/bottom แล้ว → คัดลอกแถวมาเป็นค่าเริ่มต้น แก้แยกได้ / บันทึกส่ง set_top + set_bottom', async () => {
+    mock.onPost('/brands/shop-a/size-charts').reply(201, { chart })
+    openNew()
+    await userEvent.type(screen.getByLabelText(/ชื่อตาราง/), 'Collection 1')
+    await click('top')
+    await userEvent.type(screen.getByPlaceholderText('S, M, L...'), 'M')
+    await click('set')
+    // ท่อนบนของ set คัดลอกชื่อไซส์ M จาก top มาแล้ว (top 1 + set_top 1)
+    expect(screen.getAllByDisplayValue('M')).toHaveLength(2)
+    await userEvent.type(screen.getAllByDisplayValue('M')[1], 'L')
+    expect(screen.getByDisplayValue('ML')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('M')).toBeInTheDocument()
+
+    await userEvent.type(screen.getAllByPlaceholderText('S, M, L...')[2], 'M')
+    await submit()
+    await waitFor(() => expect(mock.history.post).toHaveLength(1))
+    const sent = JSON.parse(mock.history.post[0].data).entries.map((entry: { category: string }) => entry.category)
+    expect(sent).toEqual(['top', 'set_top', 'set_bottom'])
   })
 
   it('เปิด Free Size ก่อนแล้วค่อยเลือกหมวด → ต้องส่ง size เป็น FREESIZE', async () => {

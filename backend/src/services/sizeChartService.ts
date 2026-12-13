@@ -203,6 +203,46 @@ export const deleteBrandSizeChart = async (
   return { id: chartId };
 };
 
+export interface DisplayRow {
+  id: string;
+  size: string;
+  chest: Prisma.Decimal | null;
+  waist: Prisma.Decimal | null;
+  hips: Prisma.Decimal | null;
+  length: Prisma.Decimal | null;
+}
+
+interface DisplayEntry {
+  category: string;
+  rows: DisplayRow[];
+}
+
+// แถวไซส์ของตารางร้านสำหรับแสดงให้ลูกค้า ตามหมวดสินค้า
+// - set → 2 กลุ่ม (ท่อนบน / ท่อนล่าง) ใช้ set_top+set_bottom ถ้ามีครบ ไม่งั้น top+bottom
+// - หมวดอื่น → แถวของ entry หมวดนั้นอย่างเดียว
+export const resolveChartForDisplay = (
+  entries: DisplayEntry[],
+  category: string
+): { rows: DisplayRow[]; groups: { label: string; rows: DisplayRow[] }[] } => {
+  const find = (cat: string) => entries.find((entry) => entry.category === cat);
+
+  if (category === "set") {
+    const useSetParts = Boolean(find("set_top") && find("set_bottom"));
+    const top = find(useSetParts ? "set_top" : "top");
+    const bottom = find(useSetParts ? "set_bottom" : "bottom");
+
+    return {
+      rows: [],
+      groups: [
+        { label: "ท่อนบน", rows: top?.rows ?? [] },
+        { label: "ท่อนล่าง", rows: bottom?.rows ?? [] },
+      ].filter((group) => group.rows.length > 0),
+    };
+  }
+
+  return { rows: find(category)?.rows ?? [], groups: [] };
+};
+
 // ตรวจว่าตารางเป็นของร้านและมีข้อมูลของ category สินค้าจริง
 // คืน rows ของ category นั้น (ใช้ตอน product อ้างอิงตาราง)
 export const resolveSizeChartForProduct = async (
@@ -228,10 +268,14 @@ export const resolveSizeChartForProduct = async (
     return { error: "SIZE_CHART_NOT_FOUND" as const };
   }
 
-  // set = สินค้า 1 ชุด → ตารางต้องมี entry ทั้งท่อนบน (top) และท่อนล่าง (bottom)
+  // set = สินค้า 1 ชุด → ใช้ set_top + set_bottom ของตารางถ้ามีครบ
+  // ไม่งั้น fallback เป็น top + bottom (ตารางเก่าที่ยังไม่มีหมวด set แยก)
   if (category === "set") {
     const entries = await prisma.brandSizeChartEntry.findMany({
-      where: { chart_id: chartId, category: { in: ["top", "bottom"] } },
+      where: {
+        chart_id: chartId,
+        category: { in: ["set_top", "set_bottom", "top", "bottom"] },
+      },
       include: {
         rows: {
           orderBy: { sort_order: "asc" },
@@ -239,8 +283,10 @@ export const resolveSizeChartForProduct = async (
       },
     });
 
-    const top = entries.find((entry) => entry.category === "top");
-    const bottom = entries.find((entry) => entry.category === "bottom");
+    const find = (cat: string) => entries.find((entry) => entry.category === cat);
+    const hasSetParts = Boolean(find("set_top") && find("set_bottom"));
+    const top = hasSetParts ? find("set_top") : find("top");
+    const bottom = hasSetParts ? find("set_bottom") : find("bottom");
 
     // freesize = ไซส์เดียว แถวอาจว่าง (0 แถว) ได้ — ขอแค่ entry มีอยู่ครบทั้งคู่
     if (

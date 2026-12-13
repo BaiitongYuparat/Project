@@ -4,12 +4,28 @@ import {
   addOutline,
   gridOutline,
   refreshOutline,
+  removeCircleOutline,
 } from "ionicons/icons";
 
 import type { ProductFormController } from "../../../../pages/AdminStore/useProductForm";
-import { chartMatchesCategory } from "../../../../services/ShopAdmin/sizeChartService";
 import {
-  CHART_CATEGORIES,
+  CHART_CATEGORY_CHIPS,
+  SET_BOTTOM,
+  SET_PARTS,
+  SET_TOP,
+  chartCategoryKeys,
+  chartMatchesCategory,
+  clearFreesizeNames,
+  entryHasData,
+  entryLabel,
+  freesizeWouldDropRows,
+  isChipActive,
+  resyncSetEntry,
+  setPartsOf,
+  templateCategoryOf,
+  toggleSetEntries,
+} from "../../../../services/ShopAdmin/sizeChartService";
+import {
   GENDER_OPTIONS,
   SIZE_MEASURE_COLUMNS,
   requiresSizeChart,
@@ -113,25 +129,47 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
   const [chartError, setChartError] = useState("");
 
   // ตารางแยก top / bottom ที่เลือกไว้ (โหมด "ใช้ตารางของร้าน" สำหรับสินค้า set)
+  // หมวดของตารางร้านที่กำลังดูพรีวิว (null = หมวดที่สินค้านี้ใช้)
+  const [previewCategory, setPreviewCategory] = useState<string | null>(null);
+
   const [splitTopId, setSplitTopId] = useState("");
   const [splitBottomId, setSplitBottomId] = useState("");
 
   // ---------- inline creator handlers ----------
 
-  const toggleCategory = (category: string) => {
+  // ชิปหมวด: top / bottom / dress = 1 entry, set = 2 entry (ท่อนบน + ท่อนล่าง คัดลอกจาก top/bottom)
+  const toggleCategory = (chip: string) => {
+    const targets: readonly string[] = chip === "set" ? SET_PARTS : [chip];
+    const active = isChipActive(chartForm.entries, chip);
+
+    if (
+      active &&
+      chartForm.entries.some(
+        (entry) => targets.includes(entry.category) && entryHasData(entry),
+      ) &&
+      !window.confirm(`เอาหมวด "${entryLabel(chip)}" ออก? ตารางที่กรอกไว้ของหมวดนี้จะหายไป`)
+    ) {
+      return;
+    }
+
     setChartForm((previous) => {
-      const has = previous.entries.some(
-        (entry) => entry.category === category,
-      );
+      if (chip === "set") {
+        return {
+          ...previous,
+          entries: toggleSetEntries(previous.entries, previous.is_freesize),
+        };
+      }
+
+      const has = previous.entries.some((entry) => entry.category === chip);
 
       return {
         ...previous,
         entries: has
-          ? previous.entries.filter((entry) => entry.category !== category)
+          ? previous.entries.filter((entry) => entry.category !== chip)
           : [
               ...previous.entries,
               {
-                category,
+                category: chip,
                 rows: [
                   // Free Size เปิดอยู่ → แถวแรกตั้งชื่อไซส์ FREESIZE ให้ (แก้ได้ / เว้นว่างได้)
                   previous.is_freesize
@@ -193,6 +231,14 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
   // เปิด/ปิดโหมด Free Size (ไซส์เดียว) — ใช้ได้กับทุกหมวด ไม่ใช่เฉพาะ set
   // เปิดแล้วแต่ละหมวดเหลือแถวเดียว size = FREESIZE (ตัววัดยังกรอกได้)
   const handleToggleFreesize = () => {
+    if (
+      !chartForm.is_freesize &&
+      freesizeWouldDropRows(chartForm.entries) &&
+      !window.confirm("เปิด Free Size จะเหลือแถวไซส์เดียวต่อหมวด แถวอื่นที่กรอกไว้จะหายไป ต้องการดำเนินการต่อ?")
+    ) {
+      return;
+    }
+
     setChartForm((previous) => {
       const nextFreesize = !previous.is_freesize;
 
@@ -210,35 +256,14 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                 },
               ],
             }))
-          : previous.entries,
+          : clearFreesizeNames(previous.entries),
       };
     });
   };
 
-  // preset: เปิดหมวด set — ตาราง set ต้องมี entry ครบทั้ง top + bottom
-  const handlePresetSet = () => {
-    setChartForm((previous) => {
-      const nextEntries = [...previous.entries];
-
-      for (const category of ["top", "bottom"]) {
-        if (!nextEntries.some((entry) => entry.category === category)) {
-          nextEntries.push({
-            category,
-            rows: [
-              previous.is_freesize
-                ? { ...EMPTY_ROW, size: "FREESIZE" }
-                : { ...EMPTY_ROW },
-            ],
-          });
-        }
-      }
-
-      return { ...previous, entries: nextEntries };
-    });
-  };
-
   // เริ่มจากตาราง standard (preset จาก templates ของแพลตฟอร์ม)
-  const applyStandardTemplate = (category: string) => {
+  const applyStandardTemplate = (entryCategory: string) => {
+    const category = templateCategoryOf(entryCategory);
     const candidates = ctl.templates.filter(
       (template: SizeChartTemplate) =>
         (template.gender === chartForm.gender ||
@@ -262,7 +287,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
     setChartForm((previous) => ({
       ...previous,
       entries: previous.entries.map((entry) =>
-        entry.category === category
+        entry.category === entryCategory
           ? {
               ...entry,
               rows: template.rows.map((row) => ({
@@ -384,7 +409,7 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                         className="rounded-lg p-2 text-red-500 hover:bg-red-50"
                         aria-label="ลบแถวไซส์"
                       >
-                        ลบ
+                        <IonIcon icon={removeCircleOutline} />
                       </button>
                     </td>
                   )}
@@ -511,11 +536,11 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
       is_freesize: false,
       entries: [
         {
-          category: "top",
+          category: SET_TOP,
           rows: entryRowsFromChart(splitTopChart, "top"),
         },
         {
-          category: "bottom",
+          category: SET_BOTTOM,
           rows: entryRowsFromChart(splitBottomChart, "bottom"),
         },
       ],
@@ -676,11 +701,8 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                   <option key={chart.id} value={chart.id}>
                     {chart.name} ({GENDER_SHORT[chart.gender]}
                     {chart.entries.length > 0 &&
-                      ` · ${chart.entries
-                        .map(
-                          (entry) =>
-                            CATEGORY_LABELS[entry.category] ?? entry.category,
-                        )
+                      ` · ${chartCategoryKeys(chart)
+                        .map((key) => CATEGORY_LABELS[key] ?? key)
                         .join(", ")})`}
                   </option>
                 ))}
@@ -780,41 +802,111 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
           )}
 
           {/* Preview ตารางกลางที่เลือก (อ่านอย่างเดียว) */}
-          {ctl.selectedChart && ctl.selectedEntry && (
-            <div className="mt-4 rounded-xl bg-[#FCFAF6] p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 text-sm font-medium capitalize text-[#332F29]">
-                  <IonIcon icon={gridOutline} />
-                  ตารางของหมวด "
-                  {CATEGORY_LABELS[ctl.selectedEntry.category] ??
-                    ctl.selectedEntry.category}
-                  "
+          {ctl.selectedChart && ctl.selectedEntry && (() => {
+            const chart = ctl.selectedChart;
+            const usedKey = ctl.form.category;
+
+            // หมวดที่ตารางนี้มี (set_top/set_bottom รวมเป็น "set") — สินค้า set ที่ใช้ top+bottom เดิมก็นับเป็น set
+            const keys = chartCategoryKeys(chart);
+            const chipKeys =
+              usedKey === "set" && !keys.includes("set")
+                ? ["set", ...keys]
+                : keys;
+
+            const shownKey =
+              previewCategory && chipKeys.includes(previewCategory)
+                ? previewCategory
+                : chipKeys.includes(usedKey)
+                  ? usedKey
+                  : chipKeys[0];
+
+            const parts = shownKey === "set" ? setPartsOf(chart) : [shownKey];
+
+            return (
+              <div className="mt-4 rounded-xl bg-[#FCFAF6] p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 text-sm font-medium text-[#332F29]">
+                    <IonIcon icon={gridOutline} />
+                    {chart.name} — หมวดของตาราง
+                  </p>
+
+                  <span className="rounded-full bg-[#EFE9DC] px-2.5 py-1 text-[10px] font-medium text-[#8B806E]">
+                    อ่านอย่างเดียว — แก้ได้ที่หน้า ตารางไซส์ของร้าน
+                  </span>
+                </div>
+
+                <div className="mb-3 flex flex-wrap gap-2">
+                  {chipKeys.map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={key === shownKey}
+                      onClick={() => setPreviewCategory(key)}
+                      className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
+                        key === shownKey
+                          ? "bg-[#C2974A] font-medium text-white"
+                          : "bg-white text-[#786E5D] ring-1 ring-inset ring-[#E9DFC9] hover:bg-[#F8F4EA]"
+                      }`}
+                    >
+                      {CATEGORY_LABELS[key] ?? key}
+                      {key === usedKey && " · ใช้กับสินค้านี้"}
+                    </button>
+                  ))}
+                </div>
+
+                {parts.map((part) => {
+                  const entry = chart.entries.find(
+                    (item) => item.category === part,
+                  );
+
+                  return (
+                    <div key={part} className="mt-2 overflow-x-auto">
+                      {parts.length > 1 && (
+                        <p className="mb-1 text-xs font-medium text-[#786E5D]">
+                          {entryLabel(part)}
+                        </p>
+                      )}
+
+                      {renderPreviewTable(entry?.rows ?? [])}
+                    </div>
+                  );
+                })}
+
+                {shownKey !== usedKey && (
+                  <p className="mt-3 rounded-lg bg-[#FDF8EA] p-2.5 text-xs text-[#8D6428]">
+                    สินค้านี้เป็นหมวด "{CATEGORY_LABELS[usedKey] ?? usedKey}"
+                    จะใช้ตารางของหมวดนั้น ไม่ใช่หมวดที่กำลังดูอยู่
+                  </p>
+                )}
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => {
+                    ctl.handleOverrideFromChart(ctl.form.size_chart_id ?? "");
+                    setMode("custom");
+                  }}
+                >
+                  คัดลอกตารางของหมวดที่สินค้าใช้มาแก้เฉพาะตัว (override)
+                </Button>
+
+                <p className="mt-1.5 text-xs text-[#A39988]">
+                  จะกลายเป็นตารางของสินค้านี้เท่านั้น ตารางกลางไม่ถูกแก้
                 </p>
-
-                <span className="rounded-full bg-[#EFE9DC] px-2.5 py-1 text-[10px] font-medium text-[#8B806E]">
-                  อ่านอย่างเดียว — แก้ได้ที่หน้า ตารางไซส์ของร้าน
-                </span>
               </div>
+            );
+          })()}
 
-              {renderPreviewTable(ctl.selectedEntry.rows)}
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={() => {
-                  ctl.handleOverrideFromChart(ctl.form.size_chart_id ?? "");
-                  setMode("custom");
-                }}
-              >
-                คัดลอกตารางนี้มาแก้เฉพาะตัว (override)
-              </Button>
-
-              <p className="mt-1.5 text-xs text-[#A39988]">
-                จะกลายเป็นตารางของสินค้านี้เท่านั้น ตารางกลางไม่ถูกแก้
+          {ctl.selectedChart &&
+            ctl.selectedChart.gender !== "UNISEX" &&
+            ctl.form.gender !== "UNISEX" &&
+            ctl.selectedChart.gender !== ctl.form.gender && (
+              <p className="mt-3 rounded-xl border border-[#EBD9A8] bg-[#FDF8EA] p-3 text-xs text-[#8D6428]">
+                ตารางนี้สำหรับ{GENDER_SHORT[ctl.selectedChart.gender]} แต่สินค้านี้ตั้งเป็น
+                {GENDER_SHORT[ctl.form.gender]} — ตรวจสอบว่าเลือกถูกตารางหรือไม่
               </p>
-            </div>
-          )}
+            )}
 
           {ctl.selectedChart && !ctl.selectedEntry && (
             <p className="mt-3 rounded-xl bg-[#FCFAF6] p-4 text-xs text-[#8B806E]">
@@ -916,10 +1008,8 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                 </p>
 
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {CHART_CATEGORIES.map((category) => {
-                    const active = chartForm.entries.some(
-                      (entry) => entry.category === category,
-                    );
+                  {CHART_CATEGORY_CHIPS.map((category) => {
+                    const active = isChipActive(chartForm.entries, category);
 
                     return (
                       <button
@@ -939,14 +1029,10 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                   })}
                 </div>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={handlePresetSet}
-                >
-                  + ตาราง set (เปิด top + bottom ครบทั้งคู่)
-                </Button>
+                <p className="mt-3 text-xs text-[#A39988]">
+                  Set (ชุด) จะมีตารางท่อนบนและท่อนล่างแยกกัน ค่าเริ่มต้นคัดลอกจาก top / bottom
+                  ที่กรอกไว้ แล้วแก้แยกได้
+                </p>
               </div>
 
               {/* ④ ตารางต่อหมวด */}
@@ -967,16 +1053,39 @@ export default function StepSizeChart({ ctl }: StepSizeChartProps) {
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <p className="flex items-center gap-2 text-sm font-medium capitalize text-[#332F29]">
                           <IonIcon icon={gridOutline} />
-                          ตารางไซส์ — {entry.category}
+                          ตารางไซส์ — {entryLabel(entry.category)}
                         </p>
 
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => applyStandardTemplate(entry.category)}
-                        >
-                          เริ่มจากตาราง standard
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                          {(SET_PARTS as readonly string[]).includes(
+                            entry.category,
+                          ) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setChartForm((previous) => ({
+                                  ...previous,
+                                  entries: resyncSetEntry(
+                                    previous.entries,
+                                    entry.category,
+                                    previous.is_freesize,
+                                  ),
+                                }))
+                              }
+                            >
+                              ดึงจาก {entry.category === SET_TOP ? "top" : "bottom"} ใหม่
+                            </Button>
+                          )}
+
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => applyStandardTemplate(entry.category)}
+                          >
+                            เริ่มจากตาราง standard
+                          </Button>
+                        </div>
                       </div>
 
                       {renderRowsEditor(

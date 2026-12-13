@@ -8,7 +8,8 @@ import {
   type SizeChartPayload,
 } from "../services/sizeChartService";
 
-const CATEGORIES = ["top", "bottom", "dress"];
+// set_top / set_bottom = ตารางของสินค้าหมวด set (ท่อนบน / ท่อนล่าง)
+const CATEGORIES = ["top", "bottom", "dress", "set_top", "set_bottom"];
 
 // แปลง body -> payload (null = รูปแบบไม่ถูกต้อง)
 const parsePayload = (body: Record<string, unknown>): SizeChartPayload | null => {
@@ -48,15 +49,18 @@ const parsePayload = (body: Record<string, unknown>): SizeChartPayload | null =>
       return null;
     }
 
-    const rows = item.rows;
+    if (!Array.isArray(item.rows)) return null;
 
-    if (!Array.isArray(rows)) return null;
-
-    for (const row of rows) {
-      if (!row || typeof row.size !== "string" || !row.size.trim()) {
-        return null;
-      }
+    // แถวที่ชื่อไซส์ว่างข้ามได้ (Free Size เว้นชื่อได้ / แถวที่เพิ่มแล้วไม่ได้กรอก)
+    // แต่แถวที่ไม่ใช่ object หรือ size ไม่ใช่ string ถือว่ารูปแบบผิด
+    for (const row of item.rows) {
+      if (!row || typeof row.size !== "string") return null;
     }
+
+    const rows = item.rows.filter((row: { size: string }) => row.size.trim());
+
+    // ตารางปกติ (ไม่ใช่ Free Size) ต้องมีไซส์อย่างน้อย 1 แถวต่อหมวด
+    if (is_freesize !== true && rows.length === 0) return null;
 
     // category ซ้ำใน collection เดียวกันไม่ได้
     if (normalized.some((entry) => entry.category === item.category)) {
@@ -73,6 +77,14 @@ const parsePayload = (body: Record<string, unknown>): SizeChartPayload | null =>
         length: (row.length ?? null) as number | string | null,
       })),
     });
+  }
+
+  // set_top กับ set_bottom ต้องมาคู่กัน (ชุดหนึ่งมีทั้งท่อนบนและท่อนล่าง)
+  if (
+    normalized.some((entry) => entry.category === "set_top") !==
+    normalized.some((entry) => entry.category === "set_bottom")
+  ) {
+    return null;
   }
 
   return {
