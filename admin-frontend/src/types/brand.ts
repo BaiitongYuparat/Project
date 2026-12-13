@@ -51,6 +51,7 @@ export type BrandSettings = {
   line_id: string | null;
   logo_url: string | null;
   created_at: string;
+  currentRole?: BrandMemberRole;
 };
 
 export type UpdateBrandSettingsResponse = {

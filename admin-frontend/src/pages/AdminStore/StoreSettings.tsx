@@ -103,6 +103,7 @@ export default function StoreSettings() {
     facebook_url: "",
     instagram_url: "",
     line_id: "",
+    store_url: "",
   });
 
   // โลโก้ — ไฟล์ใหม่ที่เลือก + preview
@@ -145,6 +146,7 @@ export default function StoreSettings() {
           facebook_url: data.facebook_url ?? "",
           instagram_url: data.instagram_url ?? "",
           line_id: data.line_id ?? "",
+          store_url: data.store_url ?? "",
         });
         setLoading(false);
       })
@@ -204,6 +206,9 @@ export default function StoreSettings() {
       formData.append("facebook_url", form.facebook_url);
       formData.append("instagram_url", form.instagram_url);
       formData.append("line_id", form.line_id);
+      if (brand?.currentRole !== "ADMIN") {
+        formData.append("store_url", form.store_url);
+      }
 
       if (logoFile) {
         formData.append("logo", logoFile);
@@ -332,8 +337,32 @@ export default function StoreSettings() {
               value={form.brand_name}
               onChange={(event) => setField("brand_name", event.target.value)}
               placeholder="ชื่อร้านค้า"
-              className={inputClass}
+              disabled={brand?.currentRole === "ADMIN"}
+              className={brand?.currentRole === "ADMIN" ? readOnlyInputClass : inputClass}
             />
+            {brand?.currentRole === "ADMIN" && (
+              <p className="mt-1 text-xs text-[#8B806E]">เฉพาะ OWNER เท่านั้นที่เปลี่ยนชื่อร้านได้</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="store_url" className={labelClass}>
+              เว็บไซต์ของร้าน
+            </label>
+            <input
+              id="store_url"
+              type="url"
+              value={form.store_url}
+              onChange={(event) => setField("store_url", event.target.value)}
+              placeholder="https://"
+              disabled={brand?.currentRole === "ADMIN"}
+              className={brand?.currentRole === "ADMIN" ? readOnlyInputClass : inputClass}
+            />
+            <p className="mt-1 text-xs text-[#8B806E]">
+              {brand?.currentRole === "ADMIN"
+                ? "เฉพาะ OWNER เท่านั้นที่เปลี่ยนเว็บไซต์ร้านได้"
+                : "ลูกค้าจะถูกพาไปเว็บนี้เมื่อกดซื้อสินค้า — การเปลี่ยนแปลงจะถูกบันทึกและแจ้ง Super Admin"}
+            </p>
           </div>
 
           <div>
@@ -450,11 +479,6 @@ export default function StoreSettings() {
             <p className="mt-1 text-xs text-[#A99A87]">
               URL ร้านใช้ในการเข้าหน้าจัดการร้าน จึงล็อกไว้ไม่ให้แก้ไข
             </p>
-          </div>
-
-          <div>
-            <label className={labelClass}>เว็บไซต์ของร้าน</label>
-            <input type="text" value={brand.store_url ?? "-"} disabled className={readOnlyInputClass} />
           </div>
 
           <div>

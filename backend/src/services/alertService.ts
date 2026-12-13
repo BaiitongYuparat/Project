@@ -70,7 +70,8 @@ export type AlertType =
   | "API_FLOOD"
   | "AUTH_FAILURE"
   | "AI_ERROR_SPIKE"
-  | "AI_COST_SPIKE";
+  | "AI_COST_SPIKE"
+  | "BRAND_STORE_URL_CHANGED";
 
 type RaiseInput = {
   type: AlertType;
