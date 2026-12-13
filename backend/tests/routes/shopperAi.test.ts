@@ -162,15 +162,20 @@ describe("/stylist/looks (AI Mix & Match)", () => {
     expect(res.body.message).toMatch(/วิเคราะห์รูปร่าง/);
   });
 
-  it("ขอเกิน 10 ครั้ง/นาที → 429 พร้อม Retry-After", async () => {
+  it("ขอลุคใหม่ (เรียก AI) เกิน 5 ครั้ง/นาที → 429 พร้อม Retry-After / ดูลุคเดิมจาก cache ไม่นับ", async () => {
     const headers = asShopper({ ...shopper, id: "rate-limit-user" });
-    db.bodyType.findUnique.mockResolvedValue(null);
-    for (let i = 0; i < 10; i++) {
-      await request(app).post("/stylist/looks").set(headers).send({ occasion: "เดท" });
+    db.bodyType.findUnique.mockResolvedValue({ body_type: "PEAR", description: null } as any);
+    db.product.findMany.mockResolvedValue([] as any);
+    for (let i = 0; i < 5; i++) {
+      await request(app).post("/stylist/looks").set(headers).send({ occasion: "เดท", refresh: true });
     }
-    const res = await request(app).post("/stylist/looks").set(headers).send({ occasion: "เดท" });
+    const cached = await request(app).post("/stylist/looks").set(headers).send({ occasion: "เดท" });
+    expect(cached.status).toBe(200);
+
+    const res = await request(app).post("/stylist/looks").set(headers).send({ occasion: "เดท", refresh: true });
     expect(res.status).toBe(429);
     expect(res.headers["retry-after"]).toBeDefined();
+    expect(res.body.retry_after).toBeGreaterThan(0);
   });
 
   it("สำเร็จ → 200 พร้อมลุค", async () => {
@@ -385,5 +390,38 @@ describe("public routes (ไม่ต้อง login)", () => {
   it("DB ล่ม → 500", async () => {
     db.product.findMany.mockRejectedValue(new Error("db"));
     expect((await request(app).get("/products")).status).toBe(500);
+  });
+});
+
+describe("/stylist/image-search", () => {
+  it("ยังไม่ login → 401", async () => {
+    const res = await request(app).post("/stylist/image-search").attach("image", Buffer.from(tinyPng), "a.png");
+    expect(res.status).toBe(401);
+  });
+
+  it("ไม่แนบรูป → 400", async () => {
+    const res = await request(app).post("/stylist/image-search").set(asShopper());
+    expect(res.status).toBe(400);
+  });
+
+  it("ไฟล์ที่ไม่ใช่ JPG/PNG/WebP → 400", async () => {
+    const res = await request(app)
+      .post("/stylist/image-search")
+      .set(asShopper())
+      .attach("image", Buffer.from("GIF89a"), { filename: "a.gif", contentType: "image/gif" });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain("JPG");
+  });
+
+  it("ค้นหาสำเร็จ → 200 พร้อม id สินค้า", async () => {
+    const headers = asShopper();
+    db.aiPrompt.findUnique.mockResolvedValue(null);
+    generateContent.mockResolvedValueOnce({ text: JSON.stringify({ is_clothing: false, category: "unknown", colors: [], keywords: [] }) });
+    const res = await request(app)
+      .post("/stylist/image-search")
+      .set(headers)
+      .attach("image", Buffer.from(tinyPng), { filename: "a.png", contentType: "image/png" });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ product_ids: [], attributes: null, reason: "NOT_CLOTHING" });
   });
 });

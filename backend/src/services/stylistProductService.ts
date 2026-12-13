@@ -2,7 +2,7 @@
 // ไม่เรียก AI และไม่แตะระบบ Mix & Match — ใช้แค่ OCCASION_MAP ร่วมกัน (โอกาสเดียวกับชิปในหน้า)
 import { prisma } from "../../lib/prisma";
 import { OCCASION_MAP } from "./mixAndMatchService";
-import { publicProductImageSelect, withProductImageUrls } from "./productService";
+import { PUBLIC_PRODUCT_WHERE, publicProductImageSelect, withProductImageUrls } from "./productService";
 
 export type StylistProduct = Awaited<ReturnType<typeof getStylistProducts>>[number];
 
@@ -20,9 +20,7 @@ export const getStylistProducts = async (userId: string) => {
 
   const products = await prisma.product.findMany({
     where: {
-      is_active: true,
-      brand: { status: "APPROVED" },
-      images: { some: { quality_status: "PASSED" } },
+      ...PUBLIC_PRODUCT_WHERE,
       ...(gender ? { gender: { in: [gender, "UNISEX"] } } : {}),
     },
     select: {
