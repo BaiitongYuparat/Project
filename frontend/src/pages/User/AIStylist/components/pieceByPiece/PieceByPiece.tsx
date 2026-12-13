@@ -1,7 +1,9 @@
 import { useMemo, useState, type Dispatch } from "react";
 import { useNavigate } from "react-router-dom";
 
+import Button from "../../../../../components/Button";
 import ProductCard from "../../../../../components/shop/ProductCard";
+import ShopFilter from "../../../../../components/shop/ShopFilter";
 import { useFavorites } from "../../../../../context/useFavorites";
 import { useRequireAuth } from "../../../../../hooks/useRequireAuth";
 import type { Product } from "../../../../../services/productService";
@@ -17,6 +19,7 @@ import {
   type PickerSort,
   type StylistPickerState,
 } from "./pickerLogic";
+import CardSkeletonGrid from "../CardSkeletonGrid";
 import StyleGuideCard from "./StyleGuideCard";
 import { getStyleGuide } from "./styleGuide";
 
@@ -136,19 +139,11 @@ export default function PieceByPiece({
               ชิ้น
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="เลือกร้านค้า"
-                value={state.shopId}
-                onChange={(e) => dispatch({ type: "shop", shopId: e.target.value })}
-                className="rounded-full border border-[#E8D6C5] bg-[#FCF8F3] px-4 py-2 text-sm text-[#241C16] outline-none focus:border-[#AE5C35]"
-              >
-                <option value="all">ทุกร้านค้า</option>
-                {shops.map((shop) => (
-                  <option key={shop.id} value={shop.id}>
-                    {shop.brand_name}
-                  </option>
-                ))}
-              </select>
+              <ShopFilter
+                shops={shops}
+                selectedShop={state.shopId}
+                onChange={(shopId) => dispatch({ type: "shop", shopId })}
+              />
               <select
                 aria-label="เรียงลำดับ"
                 value={state.sort}
@@ -165,50 +160,35 @@ export default function PieceByPiece({
           </div>
 
           {showSkeleton ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-3">
-              {Array.from({ length: SKELETON_COUNT }, (_, i) => (
-                <div
-                  key={i}
-                  className="animate-pulse rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3] p-2"
-                >
-                  <div className="aspect-[4/3] rounded-xl bg-[#F1E7DC]" />
-                  <div className="flex flex-col gap-2 px-1.5 pb-1.5 pt-3">
-                    <div className="h-4 w-32 rounded bg-[#F1E7DC]" />
-                    <div className="h-3 w-24 rounded bg-[#F1E7DC]" />
-                    <div className="mt-1 flex items-center justify-between">
-                      <div className="h-4 w-16 rounded bg-[#F1E7DC]" />
-                      <div className="h-7 w-16 rounded-full bg-[#F1E7DC]" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CardSkeletonGrid
+              count={SKELETON_COUNT}
+              gridClassName="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-3"
+              cardClassName="rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3]"
+              barClassName="bg-[#F1E7DC]"
+            />
           ) : error ? (
             <div className="flex flex-col items-center gap-3 rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3] px-4 py-10 text-center">
               <p className="text-sm font-semibold text-[#AE5C35]">{error}</p>
-              <button
-                type="button"
-                onClick={onRetry}
-                className="rounded-full bg-[#241C16] px-5 py-2 text-sm text-[#FCF8F3] transition hover:opacity-90"
-              >
+              <Button variant="primary" size="sm" onClick={onRetry}>
                 ลองใหม่
-              </button>
+              </Button>
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-[#E8D6C5] bg-[#FCF8F3] px-4 py-14 text-center">
               <p className="text-base font-semibold text-[#241C16]">ไม่พบสินค้าที่ตรงกับตัวกรอง</p>
               <p className="text-sm text-[#8A7465]">ลองเปลี่ยนประเภท ร้านค้า หรือโอกาส</p>
               {(state.category !== "all" || state.shopId !== "all") && (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="mt-2"
                   onClick={() => {
                     dispatch({ type: "category", category: "all" });
                     dispatch({ type: "shop", shopId: "all" });
                   }}
-                  className="mt-2 rounded-full bg-[#241C16] px-5 py-2 text-sm text-[#FCF8F3] transition hover:opacity-90"
                 >
                   ดูทั้งหมดจากทุกร้านค้า
-                </button>
+                </Button>
               )}
             </div>
           ) : (

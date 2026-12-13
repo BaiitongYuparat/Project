@@ -2,8 +2,9 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { ai } from "../../lib/gemini";
 import { s3 } from "../middlewares/upload";
 import {
+    composePromptText,
     getPublishedPrompt,
-    renderPromptTemplate,
+    jsonGenerationConfig,
 } from "./aiPromptRuntime";
 
 export const checkBodyImage = async (
@@ -22,12 +23,7 @@ export const checkBodyImage = async (
 
     // prompt มาจาก DB (Super Admin แก้ไขได้) — fallback ค่าเริ่มต้นใน aiPromptDefaults
     const runtime = await getPublishedPrompt("BODY_IMAGE_QUALITY");
-    const rendered = renderPromptTemplate(runtime.user_prompt_template, {
-        angle: angle.toUpperCase(),
-    });
-    const prompt = runtime.system_prompt.trim()
-        ? `${runtime.system_prompt.trim()}\n\n${rendered}`
-        : rendered;
+    const prompt = composePromptText(runtime, { angle: angle.toUpperCase() });
 
     const response = await ai.models.generateContent({
         model: runtime.model,
@@ -35,14 +31,7 @@ export const checkBodyImage = async (
             { inlineData: { mimeType, data } },
             { text: prompt },
         ],
-        config: {
-            responseMimeType: "application/json",
-            temperature: runtime.temperature,
-            maxOutputTokens: runtime.max_output_tokens,
-            ...(runtime.response_schema
-                ? { responseSchema: runtime.response_schema }
-                : {}),
-        } as never,
+        config: jsonGenerationConfig(runtime),
     });
 
     const r = JSON.parse(response.text ?? "{}");

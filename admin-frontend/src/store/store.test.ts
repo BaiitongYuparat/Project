@@ -5,11 +5,13 @@ import { fetchPendingCounts } from './pendingRequestsSlice'
 import * as appealService from '../services/SuperAdmin/appealService'
 import * as transferService from '../services/SuperAdmin/ownerTransferService'
 import * as reportService from '../services/SuperAdmin/aiReportService'
+import * as alertService from '../services/SuperAdmin/alertService'
 import { makeStore, superAdmin } from '../test/utils'
 
 vi.mock('../services/SuperAdmin/appealService', () => ({ getAppeals: vi.fn() }))
 vi.mock('../services/SuperAdmin/ownerTransferService', () => ({ getOwnerTransferRequests: vi.fn() }))
 vi.mock('../services/SuperAdmin/aiReportService', () => ({ getAiReports: vi.fn() }))
+vi.mock('../services/SuperAdmin/alertService', () => ({ getAlertSummary: vi.fn() }))
 
 describe('adminSlice', () => {
   it('login / แก้ชื่อ / logout', () => {
@@ -34,9 +36,10 @@ describe('fetchPendingCounts (badge ใน sidebar)', () => {
     vi.mocked(appealService.getAppeals).mockResolvedValue([{}, {}] as never)
     vi.mocked(transferService.getOwnerTransferRequests).mockResolvedValue([{}] as never)
     vi.mocked(reportService.getAiReports).mockResolvedValue([] as never)
+    vi.mocked(alertService.getAlertSummary).mockResolvedValue({ new_total: 4 } as never)
     const store = makeStore(superAdmin)
     await store.dispatch(fetchPendingCounts())
-    expect(store.getState().pendingRequests).toEqual({ pendingAppeals: 2, pendingTransfers: 1, pendingReports: 0 })
+    expect(store.getState().pendingRequests).toEqual({ pendingAppeals: 2, pendingTransfers: 1, pendingReports: 0, newAlerts: 4 })
     expect(appealService.getAppeals).toHaveBeenCalledWith('PENDING')
   })
 
@@ -45,12 +48,13 @@ describe('fetchPendingCounts (badge ใน sidebar)', () => {
     vi.mocked(appealService.getAppeals).mockResolvedValue([{}, {}, {}] as never)
     vi.mocked(transferService.getOwnerTransferRequests).mockResolvedValue([{}] as never)
     vi.mocked(reportService.getAiReports).mockResolvedValue([{}] as never)
+    vi.mocked(alertService.getAlertSummary).mockResolvedValue({ new_total: 2 } as never)
     await store.dispatch(fetchPendingCounts())
 
     vi.mocked(appealService.getAppeals).mockRejectedValue(new Error('500'))
     vi.mocked(transferService.getOwnerTransferRequests).mockResolvedValue([] as never)
     await store.dispatch(fetchPendingCounts())
 
-    expect(store.getState().pendingRequests).toEqual({ pendingAppeals: 3, pendingTransfers: 0, pendingReports: 1 })
+    expect(store.getState().pendingRequests).toEqual({ pendingAppeals: 3, pendingTransfers: 0, pendingReports: 1, newAlerts: 2 })
   })
 })

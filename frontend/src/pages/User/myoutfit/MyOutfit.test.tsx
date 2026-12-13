@@ -37,19 +37,19 @@ describe('MyOutfitPage', () => {
 
   it('แท็บลุค: ยังไม่ login → ชวน login, ไม่มีลุค → ข้อความว่าง', async () => {
     const guest = renderPage(<MyOutfitPage />)
-    await userEvent.click(await screen.findByRole('tab', { name: /ลุค/ }))
+    await userEvent.click(await screen.findByRole('tab', { name: /^ลุค(?! AI)/ }))
     await userEvent.click(screen.getByRole('button', { name: 'เข้าสู่ระบบ' }))
     expect(guest.store.getState().ui.isLoginOpen).toBe(true)
     guest.unmount()
 
     renderPage(<MyOutfitPage />, { user: testUser })
-    await userEvent.click(await screen.findByRole('tab', { name: /ลุค/ }))
+    await userEvent.click(await screen.findByRole('tab', { name: /^ลุค(?! AI)/ }))
     expect(screen.getByText('ยังไม่มีลุคที่บันทึกไว้')).toBeInTheDocument()
   })
 
   it('แท็บลุค: แสดงลุคที่บันทึกไว้', async () => {
     renderPage(<MyOutfitPage />, { user: testUser, setup: withLook })
-    await userEvent.click(await screen.findByRole('tab', { name: /ลุค/ }))
+    await userEvent.click(await screen.findByRole('tab', { name: /^ลุค(?! AI)/ }))
     expect(await screen.findByText('ลุคทำงาน')).toBeInTheDocument()
   })
 

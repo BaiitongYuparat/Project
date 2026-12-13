@@ -146,7 +146,7 @@ const assertOwnKeys = (brandId: string, images: { s3_key: string}[]) => {
 //------------------------------------------- Public (สำหรับลูกค้า)
 
 // เงื่อนไขสินค้าที่ลูกค้ามองเห็นได้ — ใช้ร่วมกันระหว่าง list ปกติกับรายการโปรด
-const PUBLIC_PRODUCT_WHERE = {
+export const PUBLIC_PRODUCT_WHERE = {
   is_active: true,
   brand: {
     status: "APPROVED",

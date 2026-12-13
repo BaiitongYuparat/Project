@@ -1,6 +1,5 @@
-import { isAxiosError } from "axios";
 
-import api from "./api";
+import api, { apiErrorMessage } from "./api";
 import type { Angle } from "../components/tryon/types";
 
 export type TryOnStatus = "PENDING" | "SUCCESS" | "FAILED";
@@ -81,11 +80,7 @@ export async function downloadTryOnImage(id: string): Promise<Blob> {
 
 /** ข้อความ error ที่ backend ส่งมา (4xx เป็นภาษาไทยอยู่แล้ว) */
 export function tryOnErrorMessage(err: unknown): string {
-  if (isAxiosError(err)) {
-    const message = (err.response?.data as { message?: string } | undefined)?.message;
-    if (message) return message;
-  }
-  return "สร้างภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
+  return apiErrorMessage(err, "สร้างภาพไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
 }
 
 /** แปลง error_code ของงานที่ FAILED เป็นข้อความที่ผู้ใช้เข้าใจ */
@@ -111,4 +106,30 @@ export async function waitForTryOn(id: string, signal: AbortSignal): Promise<Try
     if (job.status !== "PENDING") return job;
   }
   throw new DOMException(signal.aborted ? "aborted" : "timeout", signal.aborted ? "AbortError" : "TimeoutError");
+}
+
+// ---------- ลุคที่บันทึกไว้ (ปุ่ม "บันทึกเป็นลุค/ชุด") — เก็บใน DB (try_on_logs) ----------
+export interface SavedTryOnLookDto {
+  id: string;
+  name: string;
+  saved_at: string;
+  view: Angle | null;
+  items: { product_id: string; color_id: string | null }[];
+  model_id: string | null;
+  model_name: string | null;
+}
+
+export async function listSavedTryOnLooks(): Promise<SavedTryOnLookDto[]> {
+  const response = await api.get<SavedTryOnLookDto[]>("/tryon/looks");
+  return response.data;
+}
+
+/** บันทึกภาพลองสวม (id งาน try-on) เป็นลุค — บันทึกซ้ำ = เปลี่ยนชื่อ */
+export async function saveTryOnLook(tryOnId: string, name: string): Promise<void> {
+  await api.put(`/tryon/${tryOnId}/look`, { name });
+}
+
+/** เลิกบันทึกลุค — ภาพยังอยู่ในประวัติการลอง */
+export async function unsaveTryOnLook(tryOnId: string): Promise<void> {
+  await api.delete(`/tryon/${tryOnId}/look`);
 }

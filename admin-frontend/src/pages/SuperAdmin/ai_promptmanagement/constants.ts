@@ -6,6 +6,8 @@ export const FEATURE_LABEL: Record<AIPromptFeatureKey, string> = {
   PRODUCT_IMAGE_QUALITY: "ตรวจรูปสินค้า",
   BODY_TYPE_ANALYSIS: "วิเคราะห์รูปร่าง",
   MIX_AND_MATCH: "Mix & Match",
+  IMAGE_SEARCH: "ค้นหาด้วยรูป",
+  IMAGE_SEARCH_RERANK: "ค้นหาด้วยรูป (เทียบรูป)",
 };
 
 export const TEMPERATURE_RANGE = { min: 0, max: 2, step: 0.1 };

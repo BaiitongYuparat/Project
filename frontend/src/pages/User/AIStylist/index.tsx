@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
-import { isAxiosError } from "axios";
 import { IonIcon } from "@ionic/react";
-import { personOutline, bodyOutline } from "ionicons/icons";
+import { personOutline } from "ionicons/icons";
 
 import type { RootState } from "../../../store/store";
 import { analyzeBodyType, getBodyType } from "../../../services/bodyTypeService";
@@ -17,18 +16,25 @@ import {
   fetchShops,
   fetchStylistProducts,
   getStylistLooks,
+  isLikedLooksFull,
   type StylistProduct,
 } from "../../../services/stylistService";
 import type { StylistLook, StylistLooksResult } from "../../../types/stylist";
 import DressForm from "./components/DressForm";
+import CardSkeletonGrid from "./components/CardSkeletonGrid";
 import LookCard from "./components/LookCard";
+import { apiErrorMessage, apiRetryAfter } from "../../../services/api";
 import LookDetailModal from "./components/LookDetailModal";
 import LookPagination from "./components/LookPagination";
+import LikeLimitDialog from "./components/LikeLimitDialog";
 import { lookKey } from "./components/lookUtils";
+import { likedLookKey, type LikedStylistLook } from "../../../store/stylistLikesSlice";
+import { useSavedLookActions } from "../../../hooks/useSavedLooks";
 import ShopFilter from "../../../components/shop/ShopFilter";
 import type { Shop } from "../../../services/shopService";
 import PieceByPiece from "./components/pieceByPiece/PieceByPiece";
 import {
+  normalizeOccasion,
   pickerReducer,
   type StylistMode,
   type StylistPickerState,
@@ -54,6 +60,8 @@ const MODES: { key: StylistMode; label: string }[] = [
   { key: "pick", label: "เลือกทีละชิ้น" },
 ];
 
+const NO_LIKED_LOOKS: LikedStylistLook[] = [];
+
 export default function AIStylistPage() {
   const dispatch = useDispatch();
   const body = useSelector((state: RootState) => state.body.body);
@@ -73,6 +81,14 @@ export default function AIStylistPage() {
   const [looks, setLooks] = useState<StylistLooksResult | null>(null);
   const [looksLoading, setLooksLoading] = useState(false);
   const [looksError, setLooksError] = useState<string | null>(null);
+  // ขอลุคใหม่บ่อยเกินโควตา AI → นับถอยหลัง แล้วโหลดคำขอเดิมให้เองเมื่อครบเวลา
+  const [retry, setRetry] = useState<{ seconds: number; refresh: boolean } | null>(null);
+  // ถูกใจ/เลิกถูกใจลุคไม่สำเร็จ
+  const [likeError, setLikeError] = useState<string | null>(null);
+  // ถูกใจครบ 100 ลุค → รอผู้ใช้ยืนยันให้ลบลุคเก่าสุดอัตโนมัติ
+  const [pendingLike, setPendingLike] = useState<Omit<LikedStylistLook, "id" | "created_at"> | null>(null);
+  const [replacingOldest, setReplacingOldest] = useState(false);
+  const { likeStylist, unlikeStylist } = useSavedLookActions();
   const [page, setPage] = useState(returnState?.looksPage ?? 1);
   const [openLook, setOpenLook] = useState<StylistLook | null>(returnState?.reopenLook ?? null);
   // หน้าที่ต้องกลับไปหลังโหลดลุคเสร็จ (กลับมาจากหน้าสินค้า) — ใช้ครั้งเดียว
@@ -109,8 +125,7 @@ export default function AIStylistPage() {
       })
       .catch((err: unknown) => {
         setPickError(
-          (isAxiosError(err) && err.response?.data?.message) ||
-            "โหลดสินค้าไม่สําเร็จ กรุณาลองใหม่",
+          apiErrorMessage(err, "โหลดสินค้าไม่สําเร็จ กรุณาลองใหม่"),
         );
       })
       .finally(() => setPickLoading(false));
@@ -182,10 +197,16 @@ export default function AIStylistPage() {
         })
         .catch((err: unknown) => {
           if (!isLatest()) return;
+          const retryAfter = apiRetryAfter(err);
+          if (retryAfter !== null) {
+            // กด "สุ่มลุคใหม่" → ยังดูลุคเดิมได้ระหว่างรอ / ขอโอกาสใหม่ → ยังไม่มีลุคให้ดู
+            if (!refresh) setLooks(null);
+            setRetry({ seconds: retryAfter, refresh });
+            return;
+          }
           setLooks(null);
           setLooksError(
-            (isAxiosError(err) && err.response?.data?.message) ||
-              "โหลดลุคแนะนําไม่สําเร็จ กรุณาลองใหม่",
+            apiErrorMessage(err, "โหลดลุคแนะนําไม่สําเร็จ กรุณาลองใหม่"),
           );
         })
         .finally(() => {
@@ -196,6 +217,7 @@ export default function AIStylistPage() {
   );
 
   const loadLooks = (refresh = false) => {
+    setRetry(null);
     setLooksLoading(true);
     setLooksError(null);
     fetchLooks(refresh);
@@ -205,7 +227,9 @@ export default function AIStylistPage() {
     if (!canLoadLooks) return;
     let ignore = false;
     Promise.resolve().then(() => {
-      if (!ignore) setLooksLoading(true);
+      if (ignore) return;
+      setRetry(null);
+      setLooksLoading(true);
     });
     fetchLooks(false);
     return () => {
@@ -213,9 +237,68 @@ export default function AIStylistPage() {
     };
   }, [canLoadLooks, bodyTypeKey, fetchLooks]);
 
+  // นับถอยหลังทีละวินาที → ครบแล้วขอใหม่อัตโนมัติ (เปลี่ยนโอกาส/ร้าน = เริ่มโหลดใหม่ ตัวนับถูกล้าง)
+  useEffect(() => {
+    if (!retry) return;
+    const timer = setTimeout(() => {
+      if (retry.seconds > 1) {
+        setRetry({ ...retry, seconds: retry.seconds - 1 });
+        return;
+      }
+      setRetry(null);
+      setLooksLoading(true);
+      fetchLooks(retry.refresh);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [retry, fetchLooks]);
+
   const handleTryOn = (productIds: string[]) => {
     navigate("/tryon", { state: { productIds } });
   };
+
+  // ลุคที่กดถูกใจ → My Outfit แท็บ "ลุค AI Stylist" (เก็บแยกจากลุคของหน้า Visual Try-On)
+  const likedLooks =
+    useSelector((state: RootState) => (user ? state.stylistLikes.looksByUser[user.id] : undefined)) ?? NO_LIKED_LOOKS;
+  const savedLookIdByKey = new Map(likedLooks.map((liked) => [likedLookKey(liked.productIds), liked.id] as const));
+
+  // กดหัวใจ → บันทึก/ลบใน DB (stylist_liked_looks) — ไม่สำเร็จแล้วแจ้งข้อความ
+  const handleToggleLike = (look: StylistLook) => {
+    if (!requireAuth() || !user) return;
+    setLikeError(null);
+    const productIds = look.items.map((item) => item.id);
+    const saved = likedLooks.find((liked) => likedLookKey(liked.productIds) === likedLookKey(productIds));
+    if (saved) {
+      unlikeStylist(user.id, saved).catch((err: unknown) =>
+        setLikeError(apiErrorMessage(err, "เลิกถูกใจไม่สำเร็จ กรุณาลองใหม่")),
+      );
+      return;
+    }
+    const newLook = {
+      name: look.name,
+      occasion: normalizeOccasion(selectedOccasion),
+      reason: look.reason,
+      productIds,
+    };
+    likeStylist(user.id, newLook).catch((err: unknown) => {
+      // ครบ 100 ลุค → ถามก่อนลบลุคเก่าสุด
+      if (isLikedLooksFull(err)) setPendingLike(newLook);
+      else setLikeError(apiErrorMessage(err, "ถูกใจลุคไม่สำเร็จ กรุณาลองใหม่"));
+    });
+  };
+
+  // ยืนยัน → backend ลบลุคเก่าสุดแล้วเพิ่มลุคนี้ / ยกเลิก → ไม่เพิ่ม (ไปลบเองใน My Outfit)
+  const confirmReplaceOldest = () => {
+    if (!user || !pendingLike) return;
+    setReplacingOldest(true);
+    likeStylist(user.id, pendingLike, { replaceOldest: true })
+      .then(() => setPendingLike(null))
+      .catch((err: unknown) => {
+        setPendingLike(null);
+        setLikeError(apiErrorMessage(err, "ถูกใจลุคไม่สำเร็จ กรุณาลองใหม่"));
+      })
+      .finally(() => setReplacingOldest(false));
+  };
+  const cancelReplaceOldest = useCallback(() => setPendingLike(null), []);
 
   // กดชิ้นใน popup → จด popup/หน้าปัจจุบันไว้ใน history entry นี้ แล้วไปหน้าสินค้า
   // (ปุ่ม "ย้อนกลับ" ในหน้าสินค้าใช้ navigate(-1) จึงกลับมาที่ entry นี้พร้อม state)
@@ -357,13 +440,6 @@ export default function AIStylistPage() {
                       <IonIcon icon={personOutline} className="mr-1" />
                       {user.name ?? "ผู้ใช้"} · สูง {body.height} ซม. · น้ําหนัก{" "}
                       {body.weight} กก.
-                    </span>
-                  )}
-                  {body && (
-                    <span>
-                      <IonIcon icon={bodyOutline} className="mr-1" />
-                      อก {body.chest} / เอว {body.waist} / สะโพก {body.hips}{" "}
-                      นิ้ว
                     </span>
                   )}
                 </div>
@@ -542,7 +618,7 @@ export default function AIStylistPage() {
                     size="sm"
                     className="shrink-0 rounded-full"
                     onClick={() => loadLooks(true)}
-                    disabled={looksLoading}
+                    disabled={looksLoading || retry !== null}
                   >
                     {looksLoading ? "กําลังจัดลุค..." : "สุ่มลุคใหม่"}
                   </Button>
@@ -559,25 +635,20 @@ export default function AIStylistPage() {
               <p className="text-sm text-[#9A8577]">
                 AI กำลังจับคู่ทุกลุคที่เหมาะกับคุณ — ถ้าร้านมีสินค้าเยอะอาจใช้เวลาสักครู่
               </p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10">
-                {Array.from({ length: LOOKS_PER_PAGE }, (_, i) => (
-                  <div
-                    key={i}
-                    className="animate-pulse rounded-2xl border border-[#DCC3B3] bg-white p-2"
-                  >
-                    <div className="aspect-[4/3] rounded-xl bg-primary" />
-                    <div className="flex flex-col gap-2 px-1.5 pb-1.5 pt-3">
-                      <div className="h-4 w-32 rounded bg-primary" />
-                      <div className="h-3 w-24 rounded bg-primary" />
-                      <div className="mt-1 flex items-center justify-between">
-                        <div className="h-4 w-16 rounded bg-primary" />
-                        <div className="h-7 w-16 rounded-full bg-primary" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <CardSkeletonGrid
+                count={LOOKS_PER_PAGE}
+                gridClassName="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-6 md:gap-y-10"
+                cardClassName="rounded-2xl border border-[#DCC3B3] bg-white"
+                barClassName="bg-primary"
+              />
               </>
+            ) : retry && !looks ? (
+              <p
+                role="status"
+                className="rounded-xl border border-[#DCC3B3] bg-primary px-4 py-6 text-center text-sm text-[#685246]"
+              >
+                ขอลุคใหม่บ่อยเกินไป — จะโหลดลุคให้อัตโนมัติในอีก {retry.seconds} วินาที
+              </p>
             ) : looksError ? (
               <div className="flex flex-col items-center gap-3 rounded-xl border border-[#DCC3B3] px-4 py-6">
                 <p className="text-sm font-semibold text-red-600">{looksError}</p>
@@ -587,9 +658,19 @@ export default function AIStylistPage() {
               </div>
             ) : (
               <>
+                {retry && (
+                  <p role="status" className="rounded-xl bg-primary px-4 py-2 text-sm text-[#685246]">
+                    ขอลุคใหม่บ่อยเกินไป — จะสุ่มลุคใหม่ให้อัตโนมัติในอีก {retry.seconds} วินาที
+                  </p>
+                )}
                 {looks?.notice && (
                   <p className="rounded-xl bg-primary px-4 py-2 text-sm text-[#685246]">
                     {looks.notice}
+                  </p>
+                )}
+                {likeError && (
+                  <p role="alert" className="text-sm font-semibold text-red-600">
+                    {likeError}
                   </p>
                 )}
                 {pageLooks.length > 0 && (
@@ -600,6 +681,8 @@ export default function AIStylistPage() {
                         look={look}
                         onOpen={setOpenLook}
                         onTryOn={handleTryOn}
+                        liked={savedLookIdByKey.has(likedLookKey(look.items.map((item) => item.id)))}
+                        onToggleLike={handleToggleLike}
                       />
                     ))}
                   </div>
@@ -618,6 +701,13 @@ export default function AIStylistPage() {
                 onOpenProduct={handleOpenProduct}
               />
             )}
+
+            <LikeLimitDialog
+              open={pendingLike !== null}
+              loading={replacingOldest}
+              onConfirm={confirmReplaceOldest}
+              onCancel={cancelReplaceOldest}
+            />
           </section>
         )}
       </div>

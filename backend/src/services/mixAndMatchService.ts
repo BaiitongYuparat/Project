@@ -1,9 +1,11 @@
 // AI Mix & Match — จับคู่สินค้าจากร้านค้าเป็นลุคตามโอกาส + รูปร่างของผู้ใช้ (ไม่จำกัดจำนวน — ได้เท่าที่จับคู่ได้จริง, หน้าเว็บแบ่งหน้าละ 6)
 // prompt มาจาก DB (key MIX_AND_MATCH — Super Admin แก้ได้) fallback ค่าเริ่มต้นใน aiPromptDefaults
 import { ai, isGeminiEnabled } from "../../lib/gemini";
+import { HttpError } from "../../lib/httpError";
+import { createUserQuota, type UserQuota } from "../middlewares/rateLimit";
 import { prisma } from "../../lib/prisma";
-import { composePromptText, getPublishedPrompt } from "./aiPromptRuntime";
-import { publicProductImageSelect, withProductImageUrls } from "./productService";
+import { composePromptText, getPublishedPrompt, jsonGenerationConfig } from "./aiPromptRuntime";
+import { PUBLIC_PRODUCT_WHERE, publicProductImageSelect, withProductImageUrls } from "./productService";
 
 /** โอกาสที่หน้า AI Stylist ให้เลือก → ค่า occasions ของสินค้า (ProductOption OCCASION) */
 // key ใช้สระ "ำ" (U+0E33) — normalizeOccasion แปลง "ํา" (นิคหิต+สระอา ที่บางที่พิมพ์มา) ให้ตรงกัน
@@ -16,7 +18,7 @@ export const OCCASION_MAP: Record<string, string[]> = {
 
 export const STYLIST_OCCASIONS = Object.keys(OCCASION_MAP);
 
-const normalizeOccasion = (value: string) =>
+export const normalizeOccasion = (value: string) =>
   value.normalize("NFC").replace(/ํา/g, "ำ").trim();
 
 // ไม่จำกัดจำนวนลุค — ได้เท่าที่เสื้อผ้าจับคู่ได้จริงตามโอกาส (หน้าเว็บแบ่งหน้าละ 6 ลุค)
@@ -29,11 +31,64 @@ const CACHE_TTL_MS = 30 * 60_000;
 // ชิ้นที่ใส่ได้ครบทั้งตัว (ไม่ต้องมี top/bottom)
 const FULL_BODY = new Set(["dress", "set"]);
 
-export class StylistError extends Error {
-  constructor(message: string, public status = 400) {
-    super(message);
+export class StylistError extends HttpError {
+  constructor(message: string, status = 400) {
+    super(status, message);
   }
 }
+
+/** ใช้ AI เกินโควตา (ต่อคน หรือเพดานรวมทั้งเว็บ) — retryAfter = วินาทีที่ต้องรอ */
+export class StylistRateLimitError extends StylistError {
+  constructor(
+    public retryAfter: number,
+    message = `ขอลุคใหม่บ่อยเกินไป กรุณารออีก ${retryAfter} วินาที`,
+  ) {
+    super(message, 429);
+  }
+}
+
+/** โควตาเรียก AI ต่อผู้ใช้ 5 ครั้ง/นาที + 30 ครั้ง/ชม. */
+export const AI_QUOTA_LIMITS = [
+  { max: 5, windowMs: 60_000 },
+  { max: 30, windowMs: 60 * 60_000 },
+];
+
+/** เพดานเรียก AI รวมทุกคนทั้งเว็บ — กันหลายบัญชีรวมกันจนโควตา Gemini เต็ม (AI ใช้ไม่ได้ทั้งเว็บ) */
+export const GLOBAL_AI_LIMITS = [{ max: 60, windowMs: 60_000 }];
+const globalAiQuota = createUserQuota(GLOBAL_AI_LIMITS);
+const GLOBAL_KEY = "all";
+
+/**
+ * จะเรียก AI: ตรวจโควตาของผู้ใช้ก่อน → แล้วเพดานรวมทั้งเว็บ → ผ่านทั้งคู่ค่อยนับ
+ * (คนที่เกินโควตาตัวเองไม่ไปกินเพดานรวม / เพดานรวมเต็มก็ไม่เสียโควตาของผู้ใช้)
+ * - calls = จำนวนครั้งที่เรียก AI จริงในงานนี้ (นับเข้าเพดานรวม)
+ * คืน refund() — AI ล้มเหลว → คืนโควตาผู้ใช้ + เพดานรวม (refund({ user: false, calls: n }) = คืนเฉพาะเพดานรวม n ครั้ง)
+ */
+export const consumeAiQuota = (
+  userQuota: UserQuota,
+  userId: string,
+  { action = "ขอลุคใหม่", calls = 1 }: { action?: string; calls?: number } = {},
+) => {
+  const own = userQuota.check(userId);
+  if (own !== null) throw new StylistRateLimitError(own, `${action}บ่อยเกินไป กรุณารออีก ${own} วินาที`);
+  const busy = globalAiQuota.check(GLOBAL_KEY);
+  if (busy !== null) throw new StylistRateLimitError(busy, `ระบบมีผู้ใช้งานมาก กรุณารออีก ${busy} วินาที`);
+  userQuota.hit(userId);
+  globalAiQuota.hit(GLOBAL_KEY, calls);
+
+  let refunded = false;
+  return ({ user = true, calls: back = calls }: { user?: boolean; calls?: number } = {}) => {
+    if (refunded) return;
+    refunded = true;
+    if (user) userQuota.undo(userId);
+    globalAiQuota.undo(GLOBAL_KEY, Math.min(back, calls));
+  };
+};
+
+// นับเฉพาะครั้งที่ต้องให้ AI จับคู่จริง (ได้จาก cache ไม่นับ)
+const aiQuota = createUserQuota(AI_QUOTA_LIMITS);
+
+const useAiQuota = (userId: string) => consumeAiQuota(aiQuota, userId);
 
 export type StylistLookItem = {
   id: string;
@@ -67,6 +122,14 @@ type PickedLook = { name: string; reason: string; items: Candidate[]; source: "a
 // cache เฉพาะผลการจับคู่ — ไม่ cache URL รูป เพราะ presigned URL หมดอายุได้
 const cache = new Map<string, { picked: PickedLook[]; expiresAt: number }>();
 
+// ล้างผลที่หมดอายุทุก 5 นาที — กันหน่วยความจำโต
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of cache) {
+    if (entry.expiresAt <= now) cache.delete(key);
+  }
+}, 5 * 60_000).unref();
+
 const loadCandidates = async (
   gender: "MALE" | "FEMALE" | null,
   occasionValues: string[],
@@ -74,11 +137,9 @@ const loadCandidates = async (
 ) => {
   const products = await prisma.product.findMany({
     where: {
-      is_active: true,
-      brand: { status: "APPROVED" },
+      ...PUBLIC_PRODUCT_WHERE,
       // เลือกร้านไว้ (จากหน้า home) → จับคู่เฉพาะสินค้าของร้านนั้น
       ...(brandId ? { brand_id: brandId } : {}),
-      images: { some: { quality_status: "PASSED" } },
       ...(gender ? { gender: { in: [gender, "UNISEX"] } } : {}),
     },
     select: {
@@ -108,12 +169,9 @@ const loadCandidates = async (
   return [...matches, ...untagged];
 };
 
-/** key ของลุคทั้งชุด — ชิ้นเดียวกันใช้ซ้ำข้ามลุคได้ แต่ลุคที่ชิ้นเหมือนกันทั้งชุดนับเป็นลุคเดียว */
-const lookKeyOf = (items: { id: string }[]) =>
-  items
-    .map((item) => item.id)
-    .sort()
-    .join("|");
+/** key ของลุคทั้งชุด (ไม่สนลำดับ) — ชิ้นเดียวกันใช้ซ้ำข้ามลุคได้ แต่ลุคที่ชิ้นเหมือนกันทั้งชุดนับเป็นลุคเดียว
+ *  ใช้ทั้งกันลุคซ้ำตอนจับคู่ และเป็น look_key ของลุคที่กดถูกใจ */
+export const lookKeyOf = (productIds: string[]) => [...productIds].sort().join("-");
 
 /**
  * แบ่งสินค้าเป็นชุดละ ~BATCH_SIZE ชิ้น โดยกระจายแต่ละหมวดเท่าๆ กัน
@@ -192,11 +250,12 @@ const askAI = async (
   const runtime = await getPublishedPrompt("MIX_AND_MATCH");
   const products = candidates.map((p) => ({
     id: p.id,
-    name: p.name,
+    // ตัดความยาวข้อความจากร้าน — กันยัดคำสั่งยาวๆ ให้ AI (prompt injection)
+    name: p.name.slice(0, 80),
     category: p.category,
     gender: p.gender,
     colors: p.colors.map((c) => c.name),
-    fabric: p.fabric ?? undefined,
+    fabric: p.fabric?.slice(0, 60) || undefined,
     // ทรง/คัตติ้งมักอยู่ในคำอธิบาย — AI ใช้ตัดสินว่าเหมาะกับรูปร่างไหม
     description: p.description?.trim().slice(0, 200) || undefined,
     occasions: p.occasions,
@@ -209,12 +268,7 @@ const askAI = async (
     contents: [
       { text: composePromptText(runtime, { ...vars, products: JSON.stringify(products) }) },
     ],
-    config: {
-      responseMimeType: "application/json",
-      temperature: runtime.temperature,
-      maxOutputTokens: runtime.max_output_tokens,
-      ...(runtime.response_schema ? { responseSchema: runtime.response_schema } : {}),
-    } as never,
+    config: jsonGenerationConfig(runtime),
   });
 
   const parsed = JSON.parse(response.text ?? "{}");
@@ -271,7 +325,15 @@ export const getStylistLooks = async (
   if (!options.refresh && cached && cached.expiresAt > Date.now()) {
     picked = cached.picked;
   } else {
-    picked = await pickLooks(occasion, occasionValues, gender, bodyType, brandId);
+    const refund = useAiQuota(userId);
+    try {
+      picked = await pickLooks(occasion, occasionValues, gender, bodyType, brandId);
+    } catch (error) {
+      refund();
+      throw error;
+    }
+    // AI ใช้ไม่ได้ทั้งหมด (ได้ลุคจากกฎสำรอง) → ไม่เสียโควตา
+    if (picked.length > 0 && picked.every((look) => look.source === "rule")) refund();
     cache.set(cacheKey, { picked, expiresAt: Date.now() + CACHE_TTL_MS });
   }
 
@@ -350,13 +412,13 @@ const pickLooks = async (
         .filter((p): p is Candidate => !!p);
 
       if (!isValidLook(items)) continue;
-      const key = lookKeyOf(items);
+      const key = lookKeyOf(items.map((item) => item.id));
       if (seen.has(key)) continue;
 
       seen.add(key);
       picked.push({
-        name: String(look.name ?? "").trim() || `ลุค${occasion}`,
-        reason: String(look.reason ?? "").trim(),
+        name: String(look.name ?? "").trim().slice(0, 60) || `ลุค${occasion}`,
+        reason: String(look.reason ?? "").trim().slice(0, 300),
         items,
         source: "ai",
       });

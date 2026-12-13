@@ -1,3 +1,4 @@
+import axios from "axios";
 import api from "./api";
 import type { StylistLooksResult } from "../types/stylist";
 import type { Product } from "./productService";
@@ -33,6 +34,26 @@ export type StylistProduct = Product & {
 export async function fetchStylistProducts(): Promise<StylistProduct[]> {
   const response = await api.get<{ products: StylistProduct[] }>("/stylist/products");
   return response.data.products;
+}
+
+/** ลักษณะที่ AI อ่านได้จากรูปที่ค้นหา */
+export type ImageSearchAttributes = { category: string; colors: string[]; keywords: string[] };
+
+/** ผลค้นหาด้วยรูป — id สินค้าในร้านเรียงจากเหมือนรูปที่สุด (ว่าง = ไม่พบ)
+ * reason: NOT_CLOTHING = รูปไม่มีเสื้อผ้า, NO_MATCH = ร้านไม่มีของที่คล้าย, null = พบสินค้า */
+export type ImageSearchResult = {
+  product_ids: string[];
+  attributes: ImageSearchAttributes | null;
+  reason: "NOT_CLOTHING" | "NO_MATCH" | null;
+};
+
+/** ค้นหาสินค้าในร้านที่ใกล้เคียงรูป (ต้อง login) — brandId = เฉพาะร้านนั้น */
+export async function searchByImage(file: File, options: { brandId?: string | null } = {}): Promise<ImageSearchResult> {
+  const form = new FormData();
+  form.append("image", file);
+  if (options.brandId) form.append("brand_id", options.brandId);
+  const response = await api.post<{ data: ImageSearchResult }>("/stylist/image-search", form, { timeout: 60_000 });
+  return response.data.data;
 }
 
 /** ร้านค้าที่อนุมัติแล้วและมีสินค้า — dropdown ร้านค้าในหน้า AI Stylist ใช้ผลจากฟังก์ชันนี้เท่านั้น */

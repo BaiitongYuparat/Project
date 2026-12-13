@@ -20,9 +20,13 @@ import BodyModal from "./components/BodyModal";
 import ConsentModal from "./components/ConsentModal";
 
 import AppRoutes from "./routes/AppRoutes";
+import { useSavedLooksSync } from "./hooks/useSavedLooks";
 
 export default function AppContent() {
   const dispatch = useDispatch();
+
+  // ลุคที่บันทึกไว้ (Try-On + AI Stylist) โหลดจาก DB เมื่อ login
+  useSavedLooksSync();
 
   const isLoginOpen = useSelector((state: RootState) => state.ui.isLoginOpen);
 

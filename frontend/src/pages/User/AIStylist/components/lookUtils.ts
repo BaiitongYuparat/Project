@@ -1,14 +1,14 @@
 import type { StylistLook, StylistLookItem } from "../../../../types/stylist";
+import { likedLookKey } from "../../../../store/stylistLikesSlice";
+import { categoryLabel } from "../../../../components/shop/detail/labels";
+import { formatBaht } from "../../../../components/tryon/types";
 
-export const CATEGORY_LABEL: Record<string, string> = {
-  top: "เสื้อ",
-  bottom: "กางเกง/กระโปรง",
-  dress: "เดรส",
-  set: "ชุดเซ็ต",
-  accessories: "เครื่องประดับ",
-};
+/** ป้ายหมวด — ใช้ categoryLabel กลาง แต่ bottom ในลุครวมทั้งกางเกงและกระโปรง */
+export const lookCategoryLabel = (category: string) =>
+  category?.toLowerCase() === "bottom" ? "กางเกง/กระโปรง" : categoryLabel(category) || "สินค้า";
 
-export const formatPrice = (price: number) => `฿${price.toLocaleString("th-TH")}`;
+/** ราคาแบบ ฿1,290 — ใช้ฟังก์ชันกลางตัวเดียวกับหน้า Try-On */
+export const formatPrice = formatBaht;
 
 export const lookTotal = (look: StylistLook) =>
   look.items.reduce((sum, item) => sum + (item.price ?? 0), 0);
@@ -21,14 +21,10 @@ export const mainItemsOf = (look: StylistLook) =>
 export const summarizeItems = (items: StylistLookItem[]) => {
   const main = items
     .filter((item) => item.category !== "accessories")
-    .map((item) => CATEGORY_LABEL[item.category] ?? item.category);
+    .map((item) => lookCategoryLabel(item.category));
   const accessories = items.length - main.length;
   return [...main, ...(accessories ? [`เครื่องประดับ ${accessories}`] : [])].join(" · ");
 };
 
 /** key ของลุค — ชิ้นซ้ำข้ามลุคได้ แต่ทั้งชุดไม่ซ้ำ (backend ตัดลุคซ้ำทั้งชุดแล้ว) */
-export const lookKey = (look: StylistLook) =>
-  look.items
-    .map((item) => item.id)
-    .sort()
-    .join("-");
+export const lookKey = (look: StylistLook) => likedLookKey(look.items.map((item) => item.id));

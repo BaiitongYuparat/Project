@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
 import type { Product } from "../../../services/productService";
@@ -7,7 +7,10 @@ import { getProducts } from "../../../services/productService";
 import { useFavorites } from "../../../context/useFavorites";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
 import type { RootState } from "../../../store/store";
-import { removeLook, type SavedLook } from "../../../store/tryonSlice";
+import type { SavedLook } from "../../../store/tryonSlice";
+import type { LikedStylistLook } from "../../../store/stylistLikesSlice";
+import { useSavedLookActions } from "../../../hooks/useSavedLooks";
+import LikedStylistLooks from "../../../components/myoutfit/LikedStylistLooks";
 
 import SavedLooks from "../../../components/tryon/SavedLooks";
 import EmptyState from "../../../components/myoutfit/EmptyState";
@@ -18,7 +21,7 @@ import SavedOutfits from "../../../components/myoutfit/SavedOutfits";
 import TryOnHistory from "../../../components/myoutfit/TryOnHistory";
 
 import { IonIcon } from "@ionic/react";
-import { bookmarkOutline, heartOutline, layersOutline, timeOutline } from "ionicons/icons";
+import { bookmarkOutline, heartOutline, layersOutline, sparklesOutline, timeOutline } from "ionicons/icons";
 
 const TABS = [
   { key: "saved", label: "ที่บันทึกไว้", icon: bookmarkOutline },
@@ -28,11 +31,12 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 
 const NO_LOOKS: SavedLook[] = [];
+const NO_LIKED_LOOKS: LikedStylistLook[] = [];
 
 export default function MyOutfitPage() {
   const [tab, setTab] = useState<TabKey>("saved");
   // แท็บย่อยใน "ที่บันทึกไว้"
-  const [savedView, setSavedView] = useState<"products" | "looks">("products");
+  const [savedView, setSavedView] = useState<"products" | "looks" | "stylist">("products");
   const [products, setProducts] = useState<Product[]>([]);
   // แท็บล่าสุดที่โหลดข้อมูลเสร็จแล้ว (null = ยังไม่เคยโหลด)
   const [loadedTab, setLoadedTab] = useState<TabKey | null>(null);
@@ -40,10 +44,16 @@ export default function MyOutfitPage() {
   const { favorites, toggleFavorite } = useFavorites();
 
   const requireAuth = useRequireAuth();
-  const dispatch = useDispatch();
+  const { removeTryOn, unlikeStylist } = useSavedLookActions();
+  // ลบลุค/เลิกถูกใจไม่สำเร็จ
+  const [lookError, setLookError] = useState<string | null>(null);
   const user = useSelector((state: RootState) => state.user.user);
   const looks =
     useSelector((state: RootState) => (user ? state.tryon.looksByUser[user.id] : undefined)) ?? NO_LOOKS;
+  // ลุคที่กดถูกใจจาก AI Stylist — เก็บแยกจากลุคของ Visual Try-On
+  const likedStylistLooks =
+    useSelector((state: RootState) => (user ? state.stylistLikes.looksByUser[user.id] : undefined)) ??
+    NO_LIKED_LOOKS;
 
   // โหลดข้อมูลของแท็บปัจจุบัน (กัน race condition ด้วย cancelled flag)
   useEffect(() => {
@@ -108,6 +118,7 @@ export default function MyOutfitPage() {
   const savedViews = [
     { key: "products", label: "สินค้า", icon: heartOutline, count: favoriteProducts.length },
     { key: "looks", label: "ลุค", icon: layersOutline, count: looks.length },
+    { key: "stylist", label: "ลุค AI Stylist", icon: sparklesOutline, count: likedStylistLooks.length },
   ] as const;
 
   return (
@@ -224,6 +235,12 @@ export default function MyOutfitPage() {
                 })}
               </div>
 
+              {lookError && savedView !== "products" && (
+                <p role="alert" className="text-sm font-semibold text-red-600">
+                  {lookError}
+                </p>
+              )}
+
               {savedView === "products" ? (
                 <SavedOutfits
                   products={favoriteProducts}
@@ -233,13 +250,22 @@ export default function MyOutfitPage() {
                 />
               ) : !user ? (
                 <EmptyState
-                  icon={layersOutline}
-                  title="เข้าสู่ระบบเพื่อดูลุคที่บันทึกไว้"
+                  icon={savedView === "stylist" ? sparklesOutline : layersOutline}
+                  title={savedView === "stylist" ? "เข้าสู่ระบบเพื่อดูลุคที่ถูกใจ" : "เข้าสู่ระบบเพื่อดูลุคที่บันทึกไว้"}
                   action={
                     <Button variant="primary" size="md" onClick={() => requireAuth()}>
                       เข้าสู่ระบบ
                     </Button>
                   }
+                />
+              ) : savedView === "stylist" ? (
+                <LikedStylistLooks
+                  looks={likedStylistLooks}
+                  products={products}
+                  onUnlike={(look) =>
+                    unlikeStylist(user.id, look).catch(() => setLookError("เลิกถูกใจไม่สำเร็จ กรุณาลองใหม่"))
+                  }
+                  onTryOn={(productIds) => navigate("/tryon", { state: { productIds } })}
                 />
               ) : looks.length === 0 ? (
                 <EmptyState
@@ -253,7 +279,9 @@ export default function MyOutfitPage() {
                   looks={looks}
                   products={products}
                   onApply={handleApplyLook}
-                  onRemove={(look) => dispatch(removeLook({ userId: user.id, lookId: look.id }))}
+                  onRemove={(look) =>
+                    removeTryOn(user.id, look).catch(() => setLookError("ลบลุคไม่สำเร็จ กรุณาลองใหม่"))
+                  }
                 />
               )}
             </div>

@@ -20,8 +20,10 @@ import {
   type TryOnSubject,
 } from "../../../components/tryon/types";
 import type { RootState } from "../../../store/store";
-import { addLook, removeLook, saveSession, type SavedLook } from "../../../store/tryonSlice";
+import { saveSession, type SavedLook } from "../../../store/tryonSlice";
 import { useRequireAuth } from "../../../hooks/useRequireAuth";
+import { useSavedLookActions } from "../../../hooks/useSavedLooks";
+import { apiErrorMessage } from "../../../services/api";
 import {
   failedJobMessage,
   getTryOn,
@@ -60,6 +62,7 @@ export default function TryOnPage() {
   // มี preset สินค้ามา → ไม่เอา selection เดิมจาก session มาทับ
   const presetProductId = presetIds[0];
   const requireAuth = useRequireAuth();
+  const { saveTryOn, removeTryOn } = useSavedLookActions();
   const dispatch = useDispatch();
   const store = useStore<RootState>();
   const user = useSelector((state: RootState) => state.user.user);
@@ -358,26 +361,25 @@ export default function TryOnPage() {
   const alreadySaved = !!result && looks.some((l) => l.resultId === result.id);
   const canSaveLook = !!user && !!mode && !!subject && !!result && !resultStale && !generating;
 
+  // บันทึกลุคลง DB (try_on_logs) — เปิดจากเครื่องอื่นก็เห็น
   const handleSaveLook = () => {
     if (!canSaveLook || !user || !mode || !subject || !result || savingName === null) return;
-    dispatch(
-      addLook({
-        userId: user.id,
-        look: {
-          id: crypto.randomUUID(),
-          name: savingName.trim() || `ลุค ${looks.length + 1}`,
-          created_at: new Date().toISOString(),
-          mode,
-          subjectKey: subject.key,
-          subjectName: subject.name,
-          angle,
-          items: items.map(({ product_id, color_id }) => ({ product_id, color_id })),
-          resultId: result.id,
-        },
-      }),
-    );
-    setSavingName(null);
-    setNotice("บันทึกลุคแล้ว");
+    saveTryOn(user.id, {
+      id: result.id,
+      name: savingName.trim() || `ลุค ${looks.length + 1}`,
+      created_at: new Date().toISOString(),
+      mode,
+      subjectKey: subject.key,
+      subjectName: subject.name,
+      angle,
+      items: items.map(({ product_id, color_id }) => ({ product_id, color_id })),
+      resultId: result.id,
+    })
+      .then(() => {
+        setSavingName(null);
+        setNotice("บันทึกลุคแล้ว");
+      })
+      .catch((err: unknown) => setNotice(apiErrorMessage(err, "บันทึกลุคไม่สำเร็จ กรุณาลองใหม่")));
   };
 
   const hint = generating
@@ -556,7 +558,11 @@ export default function TryOnPage() {
           products={products}
           disabled={generating}
           onApply={applyLook}
-          onRemove={(look) => dispatch(removeLook({ userId: user.id, lookId: look.id }))}
+          onRemove={(look) =>
+            removeTryOn(user.id, look).catch((err: unknown) =>
+              setNotice(apiErrorMessage(err, "ลบลุคไม่สำเร็จ กรุณาลองใหม่")),
+            )
+          }
         />
       )}
     </div>

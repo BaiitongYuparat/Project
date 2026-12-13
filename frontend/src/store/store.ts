@@ -4,22 +4,25 @@ import userReducer from "./userSlice";
 import uiReducer from './uiSlice'
 import bodyTypeReducer from './bodyTypeSlice';
 import tryonReducer, { initialState as initialTryOn, type TryOnState } from './tryonSlice';
+import stylistLikesReducer from './stylistLikesSlice';
+import { stashLegacyLooks, TRYON_STORAGE_KEY } from './legacyLooks';
 
-// เก็บ tryon slice ลง localStorage เพื่อคงสถานะหลัง refresh / ลุคที่บันทึกไว้
-const TRYON_STORAGE_KEY = 'vto:tryon:v1';
+// ลุคที่บันทึกไว้ (Try-On + AI Stylist) เก็บใน DB แล้ว — โหลดตอน login (useSavedLooksSync)
+// ลุคเดิมที่ค้างในเบราว์เซอร์ → พักไว้แล้วอัปโหลดเข้าบัญชีตอน login
+stashLegacyLooks();
 
+// เก็บ session ของหน้า Try-On ลง localStorage เพื่อคงสถานะหลัง refresh
 const loadTryOn = (): TryOnState => {
   try {
     const parsed = JSON.parse(localStorage.getItem(TRYON_STORAGE_KEY) ?? 'null');
-    if (parsed && typeof parsed === 'object' && parsed.looksByUser && typeof parsed.looksByUser === 'object') {
-      return { session: parsed.session ?? null, looksByUser: parsed.looksByUser };
+    if (parsed && typeof parsed === 'object') {
+      return { session: parsed.session ?? null, looksByUser: {} };
     }
   } catch {
     // อ่านไม่ได้/ข้อมูลเสีย → เริ่มใหม่
   }
   return initialTryOn;
 };
-
 
 // store ฝั่งลูกค้า — session ผู้ดูแลอยู่ใน admin-frontend/ (adminSlice)
 export const store = configureStore({
@@ -29,17 +32,18 @@ export const store = configureStore({
     ui:uiReducer,
     bodyType: bodyTypeReducer,
     tryon: tryonReducer,
+    stylistLikes: stylistLikesReducer,
   },
   preloadedState: { tryon: loadTryOn() },
 })
 
-let lastTryOn = store.getState().tryon;
+let lastSession = store.getState().tryon.session;
 store.subscribe(() => {
-  const current = store.getState().tryon;
-  if (current === lastTryOn) return;
-  lastTryOn = current;
+  const { session } = store.getState().tryon;
+  if (session === lastSession) return;
+  lastSession = session;
   try {
-    localStorage.setItem(TRYON_STORAGE_KEY, JSON.stringify(current));
+    localStorage.setItem(TRYON_STORAGE_KEY, JSON.stringify({ session, looksByUser: {} }));
   } catch {
     // โควต้าเต็ม/โหมดส่วนตัว → ข้าม
   }

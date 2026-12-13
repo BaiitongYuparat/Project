@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useModalDismiss } from "../../../../hooks/useModalDismiss";
 import type { StylistLook } from "../../../../types/stylist";
-import { CATEGORY_LABEL, formatPrice, lookTotal } from "./lookUtils";
+import { formatPrice, lookCategoryLabel, lookTotal } from "./lookUtils";
 
 type LookDetailModalProps = {
   look: StylistLook;
@@ -24,18 +24,7 @@ export default function LookDetailModal({
   const total = lookTotal(look);
 
   // ปิดด้วย Esc + ล็อก scroll หน้าหลังขณะเปิด
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  useModalDismiss(true, onClose);
 
   return (
     <div
@@ -93,11 +82,11 @@ export default function LookDetailModal({
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-sm text-[#947D6D]">
-                        {CATEGORY_LABEL[item.category] ?? "สินค้า"}
+                        {lookCategoryLabel(item.category)}
                       </div>
                     )}
                     <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-medium text-[#503C32] backdrop-blur-sm">
-                      {CATEGORY_LABEL[item.category] ?? item.category}
+                      {lookCategoryLabel(item.category)}
                     </span>
                   </div>
 

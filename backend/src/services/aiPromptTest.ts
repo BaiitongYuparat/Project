@@ -5,7 +5,7 @@ import {
   parseDraftInput,
   type AIPromptDraftInput,
 } from "./aiPromptService";
-import { findMissingVariables, renderPromptTemplate } from "./aiPromptRuntime";
+import { composePromptText, findMissingVariables } from "./aiPromptRuntime";
 import type { AIPromptVariable } from "./aiPromptDefaults";
 
 type UploadedImage = { buffer: Buffer; mimetype: string };
@@ -100,11 +100,7 @@ export const runPromptTest = async (params: {
   );
 
   // ใช้ตัวเดียวกับ runtime — รองรับ {{#if ...}} เหมือนตอนใช้งานจริง
-  const renderedTemplate = renderPromptTemplate(draft.user_prompt_template, values);
-
-  const promptText = draft.system_prompt.trim()
-    ? `${draft.system_prompt.trim()}\n\n${renderedTemplate}`
-    : renderedTemplate;
+  const promptText = composePromptText(draft, values);
 
   const contents: Array<
     { inlineData: { mimeType: string; data: string } } | { text: string }

@@ -10,6 +10,7 @@ import bodyReducer from '../store/bodySlice'
 import uiReducer from '../store/uiSlice'
 import bodyTypeReducer from '../store/bodyTypeSlice'
 import tryonReducer from '../store/tryonSlice'
+import stylistLikesReducer from '../store/stylistLikesSlice'
 import { setAuthChecked } from '../store/userSlice'
 import { FavoritesProvider } from '../context/FavoritesContext'
 import type { Product } from '../services/productService'
@@ -20,7 +21,10 @@ export const testUser: User = { id: 'user-1', email: 'u@test.com', name: 'U', ge
 /** store ใหม่ทุกเทสต์ — ไม่ใช้ singleton ของแอป */
 export const makeStore = (user: User | null = null) => {
   const store = configureStore({
-    reducer: { user: userReducer, body: bodyReducer, ui: uiReducer, bodyType: bodyTypeReducer, tryon: tryonReducer },
+    reducer: {
+      user: userReducer, body: bodyReducer, ui: uiReducer, bodyType: bodyTypeReducer, tryon: tryonReducer,
+      stylistLikes: stylistLikesReducer,
+    },
   })
   if (user) store.dispatch({ type: 'user/login', payload: user })
   return store

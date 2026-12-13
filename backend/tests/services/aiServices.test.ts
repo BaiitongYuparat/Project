@@ -12,7 +12,7 @@ import {
 } from "../../src/services/aiPromptRuntime";
 import { checkBodyImage } from "../../src/services/bodyImageValidationService";
 import { processProductImageQuality, isQualitySystemError } from "../../src/services/productImageQuality";
-import { getStylistLooks } from "../../src/services/mixAndMatchService";
+import { getStylistLooks, StylistRateLimitError } from "../../src/services/mixAndMatchService";
 import { db, tinyPng } from "../helpers";
 
 const generateContent = ai.models.generateContent as unknown as ReturnType<typeof vi.fn>;
@@ -196,6 +196,7 @@ describe("getStylistLooks — AI Mix & Match", () => {
     const r = await getStylistLooks("u-ai", "เดท");
     expect(r.looks.map((l) => l.name)).toEqual(["ลุค 1", "ลุค 3"]);
     expect(r.looks[0].items[0]).toMatchObject({ id: "t1", image_url: "https://signed.test/t1.png", price: 100 });
+    // จัดได้อย่างน้อย 1 ลุค → ไม่มีข้อความแจ้ง (จำนวนลุคไม่จำกัดแล้ว)
     expect(r.notice).toBeNull();
   });
 
@@ -215,6 +216,68 @@ describe("getStylistLooks — AI Mix & Match", () => {
     expect(generateContent).toHaveBeenCalledTimes(1);
     await getStylistLooks("u-cache", "เดท", { refresh: true });
     expect(generateContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("โควตา AI: ได้จาก cache ไม่นับ / เรียก AI ครั้งที่ 6 ใน 1 นาที → 429 พร้อมเวลาที่ต้องรอ", async () => {
+    setup([p("d1", "dress")]);
+    generateContent.mockResolvedValue({ text: JSON.stringify({ looks: [{ name: "A", reason: "", product_ids: ["d1"] }] }) });
+    for (let i = 0; i < 5; i++) {
+      await getStylistLooks("u-quota", "เดท", { refresh: true });
+      await getStylistLooks("u-quota", "เดท"); // ได้จาก cache — ไม่นับ
+    }
+    expect(generateContent).toHaveBeenCalledTimes(5);
+
+    // ดูลุคเดิมได้ต่อ แม้โควตาเต็ม
+    await expect(getStylistLooks("u-quota", "เดท")).resolves.toMatchObject({ occasion: "เดท" });
+
+    const err = await getStylistLooks("u-quota", "เดท", { refresh: true }).catch((e) => e);
+    expect(err).toBeInstanceOf(StylistRateLimitError);
+    expect(err.status).toBe(429);
+    expect(err.retryAfter).toBeGreaterThan(0);
+    expect(err.retryAfter).toBeLessThanOrEqual(60);
+    expect(generateContent).toHaveBeenCalledTimes(5);
+
+    // ผู้ใช้อื่นไม่โดนโควตาของคนนี้
+    await expect(getStylistLooks("u-quota-2", "เดท", { refresh: true })).resolves.toBeTruthy();
+  });
+
+  it("AI ล่ม (ได้ลุคจากกฎสำรอง) → คืนโควตา ขอใหม่ได้เกิน 5 ครั้ง", async () => {
+    setup([p("d1", "dress")]);
+    generateContent.mockRejectedValue(new Error("down"));
+    for (let i = 0; i < 7; i++) {
+      const r = await getStylistLooks("u-refund", "เดท", { refresh: true });
+      expect(r.looks[0].source).toBe("rule");
+    }
+  });
+
+  it("ข้อความจากร้านที่ส่งให้ AI ถูกตัดความยาว และชื่อ/เหตุผลที่ AI ตอบถูกตัดก่อนแสดง", async () => {
+    setup([{ ...p("d1", "dress"), name: "ช".repeat(300), fabric: "ผ".repeat(300) }]);
+    generateContent.mockResolvedValue({
+      text: JSON.stringify({ looks: [{ name: "น".repeat(200), reason: "ร".repeat(2000), product_ids: ["d1"] }] }),
+    });
+    const r = await getStylistLooks("u-trim", "เดท");
+    const prompt = generateContent.mock.calls[0][0].contents[0].text as string;
+    const sent = JSON.parse(prompt.slice(prompt.indexOf("[{")).trim());
+    expect([sent[0].name.length, sent[0].fabric.length]).toEqual([80, 60]);
+    expect([r.looks[0].name.length, r.looks[0].reason.length]).toEqual([60, 300]);
+  });
+
+  it("โควตา AI รายชั่วโมง: ครบ 30 ครั้ง → 429 แม้แต่ละนาทีไม่เกิน 5", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      setup([p("d1", "dress")]);
+      generateContent.mockResolvedValue({ text: JSON.stringify({ looks: [{ name: "A", reason: "", product_ids: ["d1"] }] }) });
+      for (let i = 0; i < 30; i++) {
+        if (i % 5 === 0) vi.advanceTimersByTime(61_000);
+        await getStylistLooks("u-hour", "เดท", { refresh: true });
+      }
+      vi.advanceTimersByTime(61_000);
+      const err = await getStylistLooks("u-hour", "เดท", { refresh: true }).catch((e) => e);
+      expect(err).toBeInstanceOf(StylistRateLimitError);
+      expect(err.retryAfter).toBeGreaterThan(60);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("เลือกร้าน → query เฉพาะสินค้าของร้านนั้น", async () => {

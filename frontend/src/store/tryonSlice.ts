@@ -64,6 +64,10 @@ const tryonSlice = createSlice({
       const { userId, look } = action.payload;
       state.looksByUser[userId] = [look, ...(state.looksByUser[userId] ?? [])].slice(0, MAX_LOOKS_PER_USER);
     },
+    /** ลุคทั้งหมดของผู้ใช้จาก DB (โหลดตอน login) */
+    setLooks: (state, action: PayloadAction<{ userId: string; looks: SavedLook[] }>) => {
+      state.looksByUser[action.payload.userId] = action.payload.looks;
+    },
     removeLook: (state, action: PayloadAction<{ userId: string; lookId: string }>) => {
       const { userId, lookId } = action.payload;
       state.looksByUser[userId] = (state.looksByUser[userId] ?? []).filter((l) => l.id !== lookId);
@@ -76,5 +80,5 @@ const tryonSlice = createSlice({
   },
 });
 
-export const { saveSession, clearSession, addLook, removeLook, clearUserData } = tryonSlice.actions;
+export const { saveSession, clearSession, addLook, setLooks, removeLook, clearUserData } = tryonSlice.actions;
 export default tryonSlice.reducer;
