@@ -33,7 +33,8 @@ export default function ProductCard({
   const category = categoryLabel(normalizeCategory(product.category));
 
   return (
-    <Pressable onPress={onPress} className="flex-1 active:opacity-90">
+    // ห้ามใส่ flex-1 — ในกริด FlatList ที่แม่ไม่มีความสูง การ์ดจะสูง 0 แล้วแถวซ้อนทับกัน
+    <Pressable onPress={onPress} className="active:opacity-90">
       <View
         className="rounded-[22px] border border-espresso/[0.07] bg-white p-2"
         style={cardShadow}

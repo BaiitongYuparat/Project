@@ -13,7 +13,9 @@ export type AIPromptKey =
   | "BODY_IMAGE_QUALITY"
   | "PRODUCT_IMAGE_QUALITY"
   | "BODY_TYPE_ANALYSIS"
-  | "MIX_AND_MATCH";
+  | "MIX_AND_MATCH"
+  | "IMAGE_SEARCH"
+  | "IMAGE_SEARCH_RERANK";
 
 export type RuntimePrompt = {
   key: string;
@@ -174,7 +176,7 @@ export const renderPromptTemplate = (
 
 /** รวม system + user prompt เป็นข้อความเดียว (system ว่างได้) */
 export const composePromptText = (
-  prompt: RuntimePrompt,
+  prompt: Pick<RuntimePrompt, "system_prompt" | "user_prompt_template">,
   variables: Record<string, string>
 ): string => {
   const rendered = renderPromptTemplate(prompt.user_prompt_template, variables);
@@ -182,6 +184,15 @@ export const composePromptText = (
     ? `${prompt.system_prompt.trim()}\n\n${rendered}`
     : rendered;
 };
+
+/** config ตอนเรียก Gemini ของ prompt ที่ตอบเป็น JSON — ใช้ร่วมทุก service */
+export const jsonGenerationConfig = (prompt: RuntimePrompt) =>
+  ({
+    responseMimeType: "application/json",
+    temperature: prompt.temperature,
+    maxOutputTokens: prompt.max_output_tokens,
+    ...(prompt.response_schema ? { responseSchema: prompt.response_schema } : {}),
+  }) as never;
 
 /** ตัวแปรที่ยังไม่ถูกแทนค่า — ใช้ตรวจก่อนเรียก AI และโชว์ใน UI */
 export const findMissingVariables = (

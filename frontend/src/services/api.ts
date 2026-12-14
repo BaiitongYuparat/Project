@@ -37,4 +37,21 @@ api.interceptors.response.use(
   },
 );
 
+/** ข้อความ error ที่ backend ส่งมา (field message) — ไม่มีก็ใช้ข้อความสำรอง */
+export const apiErrorMessage = (err: unknown, fallback: string): string => {
+  if (axios.isAxiosError(err)) {
+    const message = (err.response?.data as { message?: unknown } | undefined)?.message;
+    if (typeof message === "string" && message) return message;
+  }
+  return fallback;
+};
+
+/** ขอบ่อยเกินโควตา (429) → ต้องรออีกกี่วินาที (จาก retry_after หรือ header Retry-After) — ไม่ใช่ 429 ได้ null */
+export const apiRetryAfter = (err: unknown): number | null => {
+  if (!axios.isAxiosError(err) || err.response?.status !== 429) return null;
+  const fromBody = (err.response.data as { retry_after?: unknown } | undefined)?.retry_after;
+  const seconds = Number(fromBody ?? err.response.headers?.["retry-after"]);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
+};
+
 export default api;

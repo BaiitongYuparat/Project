@@ -212,7 +212,7 @@ export default function ModelPicker({
   return (
     <fieldset disabled={disabled} className={`min-w-0 ${disabled ? "opacity-60" : ""}`}>
       {/* แถบหลัก: เลือกโมเดล | รูปของฉัน */}
-      <div role="tablist" aria-label="ผู้ลองใส่" className="grid grid-cols-2 gap-3">
+      <div role="tablist" aria-label="ผู้ลองใส่" className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 min-[400px]:gap-3">
         {MODES.map(({ value, title, desc, Icon }) => {
           const active = mode === value;
           return (
@@ -222,7 +222,7 @@ export default function ModelPicker({
               role="tab"
               aria-selected={active}
               onClick={() => onModeChange(value)}
-              className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-all duration-200 ${
+              className={`flex min-w-0 items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-all duration-200 min-[400px]:px-4 min-[400px]:py-3 ${
                 active
                   ? "border-[#3B2C25] bg-[#3B2C25] text-white shadow-[0_6px_16px_rgba(59,44,37,0.25)]"
                   : "border-white/80 bg-white/70 text-[#332F29] hover:-translate-y-0.5 hover:border-[#3B2C25]/40 hover:bg-white"
@@ -282,7 +282,7 @@ export default function ModelPicker({
 
       {/* รายชื่อโมเดล (ซ่อนถ้ามีตัวเดียว) */}
       {mode === "model" && genderModels.length > 1 && (
-        <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
+        <div className="-mx-1 mt-3 flex gap-3 overflow-x-auto px-1 pb-2">
           {genderModels.map((m) => {
             const active = subject?.key === `model:${m.id}`;
             return (
@@ -346,7 +346,7 @@ export default function ModelPicker({
               </button>
             );
           })}
-          <span className="ml-1 text-xs text-[#8A7F72]">{subject.info}</span>
+          <span className="ml-1 min-w-0 max-w-full truncate text-xs text-[#8A7F72]">{subject.info}</span>
         </div>
       )}
 

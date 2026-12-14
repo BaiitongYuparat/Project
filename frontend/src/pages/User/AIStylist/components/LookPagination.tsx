@@ -1,3 +1,5 @@
+import { activeClass, focusRingClass, idleClass } from "./stylistTheme";
+
 type LookPaginationProps = {
   page: number;
   totalPages: number;
@@ -24,8 +26,7 @@ const visiblePages = (page: number, totalPages: number): (number | "gap")[] => {
 export default function LookPagination({ page, totalPages, onChange }: LookPaginationProps) {
   if (totalPages <= 1) return null;
 
-  const arrowClass =
-    "flex h-9 w-9 items-center justify-center rounded-full border border-[#DCC3B3] text-[#49352D] transition hover:bg-[#F3E1D4] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent";
+  const arrowClass = `flex h-9 w-9 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${idleClass} ${focusRingClass}`;
 
   return (
     <nav aria-label="เลือกหน้าลุค" className="flex flex-wrap items-center justify-center gap-2 pt-2">
@@ -41,7 +42,7 @@ export default function LookPagination({ page, totalPages, onChange }: LookPagin
 
       {visiblePages(page, totalPages).map((n, index) =>
         n === "gap" ? (
-          <span key={`gap-${index}`} className="px-1 text-sm text-[#9A8577]">
+          <span key={`gap-${index}`} className="px-1 text-sm text-[#8A7F72]">
             …
           </span>
         ) : (
@@ -50,10 +51,8 @@ export default function LookPagination({ page, totalPages, onChange }: LookPagin
             type="button"
             aria-current={n === page ? "page" : undefined}
             onClick={() => onChange(n)}
-            className={`h-9 min-w-9 rounded-full px-3 text-sm font-medium transition ${
-              n === page
-                ? "bg-[#3E2C25] text-white"
-                : "border border-[#DCC3B3] text-[#49352D] hover:bg-[#F3E1D4]"
+            className={`h-9 min-w-9 rounded-full px-3 text-sm font-medium transition ${focusRingClass} ${
+              n === page ? activeClass : idleClass
             }`}
           >
             {n}

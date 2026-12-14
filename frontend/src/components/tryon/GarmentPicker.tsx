@@ -137,8 +137,8 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
         <p className="font-display text-base italic text-[#A8854A]">Wardrobe</p>
         <h2 className="text-xl font-semibold text-[#332F29]">เลือกเสื้อผ้า</h2>
 
-        {/* แถบเลือกหมวด */}
-        <div className="mt-4 flex border-b border-[#E7E0D5]">
+        {/* แถบเลือกหมวด — จอเล็กใช้ 3 คอลัมน์ (2 แถว) กันข้อความดันขอบ */}
+        <div className="-mx-1 mt-4 grid grid-cols-3 sm:flex sm:border-b sm:border-[#E7E0D5]">
           {TABS.map((t, i) => {
             const active = tab === t.value;
             const count = selectedCount[t.value];
@@ -148,11 +148,11 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
                 type="button"
                 onClick={() => setTab(t.value)}
                 aria-pressed={active}
-                className={`relative flex flex-1 flex-col items-center justify-center gap-1 px-1 pb-3 pt-2 text-center text-[11px] font-medium leading-tight transition ${
-                  i > 0 ? "border-l border-[#E7E0D5]" : ""
+                className={`relative flex flex-col items-center justify-center gap-1 border-b border-[#E7E0D5] px-1 pb-3 pt-2 text-center text-[11px] font-medium leading-tight transition sm:min-w-0 sm:flex-1 sm:border-b-0 ${
+                  i > 0 ? "sm:border-l sm:border-[#E7E0D5]" : ""
                 } ${active ? "text-[#332F29]" : "text-[#8A7F72] hover:text-[#332F29]"}`}
               >
-                <span className="flex items-center gap-1">
+                <span className="flex flex-wrap items-center justify-center gap-1">
                   {t.label}
                   {count > 0 && (
                     <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C8553D] px-1 text-[10px] font-semibold text-white">
@@ -181,7 +181,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
             type="button"
             onClick={() => setFiltersOpen((v) => !v)}
             aria-expanded={filtersOpen}
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition ${
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-medium transition sm:px-4 ${
               filtersOpen || activeFilters > 0
                 ? "border-[#3B2C25] bg-[#3B2C25] text-white"
                 : "border-[#D9CFC2] bg-white text-[#332F29] hover:border-[#3B2C25]"
@@ -192,7 +192,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
         </div>
 
         {filtersOpen && (
-          <div className="mt-3 space-y-3 rounded-[20px] bg-[#FAF6EF] p-4">
+          <div className="mt-3 space-y-3 rounded-[20px] bg-[#FAF6EF] p-3 sm:p-4">
             <div>
               <p className="mb-1.5 text-xs font-semibold text-[#8A7F72]">เพศ</p>
               <div className="flex flex-wrap gap-1.5">
@@ -257,7 +257,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
 
       {/* รายการสินค้า — เลื่อนในตัวเองบนจอใหญ่ */}
       <div className="mt-4 min-h-0 flex-1 lg:-mr-2 lg:overflow-y-auto lg:pr-2">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {products === null ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="aspect-square animate-pulse rounded-[20px] bg-[#F0E9DD]" />

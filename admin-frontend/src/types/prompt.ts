@@ -4,7 +4,9 @@ export type AIPromptFeatureKey =
   | "BODY_IMAGE_QUALITY"
   | "PRODUCT_IMAGE_QUALITY"
   | "BODY_TYPE_ANALYSIS"
-  | "MIX_AND_MATCH";
+  | "MIX_AND_MATCH"
+  | "IMAGE_SEARCH"
+  | "IMAGE_SEARCH_RERANK";
 
 export type AIPromptStatus = "DRAFT" | "PUBLISHED";
 

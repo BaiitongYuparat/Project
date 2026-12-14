@@ -226,7 +226,10 @@ describe('สร้างภาพ', () => {
     await advance(50)
     fireEvent.click(screen.getByRole('button', { name: 'บันทึกเป็นลุค/ชุด' }))
     fireEvent.change(screen.getByPlaceholderText('ตั้งชื่อลุค'), { target: { value: ' ไปทำงาน ' } })
+    mock.onPut('/tryon/t1/look').reply(200)
     fireEvent.click(screen.getByRole('button', { name: 'บันทึก' }))
+    await advance(50)
+    expect(JSON.parse(mock.history.put.at(-1)!.data)).toEqual({ name: 'ไปทำงาน' })
     expect(store.getState().tryon.looksByUser[testUser.id]).toEqual([
       expect.objectContaining({
         name: 'ไปทำงาน', subjectKey: 'model:m1', resultId: 't1',

@@ -1,7 +1,8 @@
 import { ai } from "../../lib/gemini";
 import {
+    composePromptText,
     getPublishedPrompt,
-    renderPromptTemplate,
+    jsonGenerationConfig,
 } from "./aiPromptRuntime";
 
 interface BodyMeasurements {
@@ -20,7 +21,7 @@ export const analyzeBodyType = async (
 
     // prompt มาจาก DB (Super Admin แก้ไขได้) — fallback ค่าเริ่มต้นใน aiPromptDefaults
     const runtime = await getPublishedPrompt("BODY_TYPE_ANALYSIS");
-    const rendered = renderPromptTemplate(runtime.user_prompt_template, {
+    const promptText = composePromptText(runtime, {
         height: String(height),
         weight: String(weight),
         chest: String(chest),
@@ -28,21 +29,11 @@ export const analyzeBodyType = async (
         hips: String(hips),
         gender,
     });
-    const promptText = runtime.system_prompt.trim()
-        ? `${runtime.system_prompt.trim()}\n\n${rendered}`
-        : rendered;
 
     const response = await ai.models.generateContent({
         model: runtime.model,
         contents: [{ text: promptText }],
-        config: {
-            responseMimeType: "application/json",
-            temperature: runtime.temperature,
-            maxOutputTokens: runtime.max_output_tokens,
-            ...(runtime.response_schema
-                ? { responseSchema: runtime.response_schema }
-                : {}),
-        } as never,
+        config: jsonGenerationConfig(runtime),
     });
 
     const result = JSON.parse(response.text ?? "{}");

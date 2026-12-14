@@ -104,7 +104,7 @@ export default function TryOnCanvas({
       : `${subject?.name} · ${angleLabel}`;
 
   return (
-    <div className="relative isolate flex min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-br from-[#F3E9DE] via-[#EFE3D8] to-[#E6D5C3] p-6 shadow-[0_30px_60px_-35px_rgba(59,44,37,0.45)] ring-1 ring-[#C9A66B]/15 lg:min-h-[720px]">
+    <div className="relative isolate flex min-h-[400px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-br from-[#F3E9DE] via-[#EFE3D8] to-[#E6D5C3] p-4 shadow-[0_30px_60px_-35px_rgba(59,44,37,0.45)] ring-1 ring-[#C9A66B]/15 sm:p-6 lg:min-h-[720px]">
       {/* วงแหวนทองตกแต่ง */}
       <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full border border-[#C9A66B]/25" />
       <div className="pointer-events-none absolute -right-10 -top-10 -z-10 h-44 w-44 rounded-full border border-[#C9A66B]/20" />
@@ -123,11 +123,11 @@ export default function TryOnCanvas({
       {header && <div className="mt-3">{header}</div>}
 
       {canCompare && (
-        <div className="mt-4 flex justify-center">
+        <div className="-mx-1 mt-4 flex justify-center overflow-x-auto px-1">
           <div
             role="group"
             aria-label="เทียบภาพก่อน/หลัง"
-            className="inline-flex rounded-full bg-white/85 p-1 shadow-[0_3px_0_rgba(59,44,37,0.10)]"
+            className="inline-flex shrink-0 rounded-full bg-white/85 p-1 shadow-[0_3px_0_rgba(59,44,37,0.10)]"
           >
             {COMPARE_VIEWS.map((v) => (
               <button
@@ -135,7 +135,7 @@ export default function TryOnCanvas({
                 type="button"
                 aria-pressed={view === v.key}
                 onClick={() => setView(v.key)}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition sm:px-4 ${
                   view === v.key ? "bg-[#3B2C25] text-white" : "text-[#332F29] hover:bg-[#F0E9DD]"
                 }`}
               >
@@ -146,13 +146,16 @@ export default function TryOnCanvas({
         </div>
       )}
 
-      <div className="flex flex-1 items-center justify-center py-6">
+      <div className="flex flex-1 items-center justify-center py-4 sm:py-6">
         {choosing ? (
-          <div className="text-center">
+          <div className="w-full max-w-[34rem] text-center">
             <p className="font-display text-lg italic text-[#A8854A]">Step 01</p>
-            <p className="mt-1 text-2xl font-semibold text-[#332F29] md:text-3xl">ใครจะเป็นคนลอง?</p>
-            <p className="mt-2 text-sm text-[#8A7F72]">เลือกก่อน แล้วค่อยเลือกเสื้อผ้าจากแถบด้านซ้าย</p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <p className="mt-1 text-xl font-semibold text-[#332F29] sm:text-2xl md:text-3xl">ใครจะเป็นคนลอง?</p>
+            <p className="mt-2 text-sm text-[#8A7F72]">เลือกก่อน แล้วค่อยเลือกเสื้อผ้า
+              <span className="lg:hidden">{" "}(เลื่อนลงด้านล่าง)</span>
+              <span className="hidden lg:inline">{" "}จากแถบด้านซ้าย</span>
+            </p>
+            <div className="mt-5 grid w-full justify-items-center gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4">
               {(
                 [
                   { mode: "me", icon: <PersonIcon />, title: "ใช้รูปภาพของฉัน", desc: "ลองบนรูปร่างจริงของคุณ" },
@@ -163,7 +166,7 @@ export default function TryOnCanvas({
                   key={o.mode}
                   type="button"
                   onClick={() => onPickMode?.(o.mode)}
-                  className="group flex w-56 flex-col items-center gap-2 rounded-[24px] bg-white/85 px-6 py-8 shadow-[0_18px_40px_-24px_rgba(59,44,37,0.45)] ring-1 ring-inset ring-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(168,133,74,0.55)] hover:ring-[#C9A66B]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A66B]"
+                  className="group flex w-full max-w-[15rem] flex-col items-center gap-2 rounded-[24px] bg-white/85 px-5 py-6 text-center shadow-[0_18px_40px_-24px_rgba(59,44,37,0.45)] ring-1 ring-inset ring-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_-20px_rgba(168,133,74,0.55)] hover:ring-[#C9A66B]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A66B] sm:py-8"
                 >
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#FBF7EF] to-[#F0E2CC] text-secondary ring-1 ring-inset ring-[#C9A66B]/30 transition group-hover:from-[#C9A66B] group-hover:to-[#A8854A] group-hover:text-white">{o.icon}</span>
                   <span className="text-base font-semibold text-[#332F29]">{o.title}</span>
@@ -173,16 +176,16 @@ export default function TryOnCanvas({
             </div>
           </div>
         ) : shownView === "compare" && beforeUrl && resultUrl ? (
-          <div className="grid w-full grid-cols-2 gap-3">
+          <div className="grid w-full grid-cols-2 gap-2 sm:gap-3">
             {[
               { src: beforeUrl, label: "ก่อน", alt: `${subject?.name ?? ""} ก่อนลองใส่` },
               { src: resultUrl, label: "หลัง", alt: resultLabel ?? "ภาพจาก AI" },
             ].map((p) => (
-              <figure key={p.label} className="relative flex justify-center">
+              <figure key={p.label} className="relative flex min-w-0 justify-center">
                 <img
                   src={p.src}
                   alt={p.alt}
-                  className="max-h-[480px] w-full rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)]"
+                  className="max-h-[45svh] w-full max-w-full rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)] sm:max-h-[480px]"
                 />
                 <figcaption className="absolute left-3 top-3 rounded-full bg-white/85 px-3 py-1 text-xs text-[#332F29]">
                   {p.label}
@@ -191,11 +194,11 @@ export default function TryOnCanvas({
             ))}
           </div>
         ) : image ? (
-          <figure className="relative">
+          <figure className="relative min-w-0 max-w-full">
             <img
               src={image}
               alt={showBefore ? subject?.name : resultUrl ? resultLabel : subject?.name}
-              className={`max-h-[560px] w-auto rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)] transition ${
+              className={`max-h-[60svh] h-auto w-auto max-w-full rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)] transition sm:max-h-[560px] ${
                 generating ? "opacity-40" : ""
               }`}
             />
@@ -230,7 +233,7 @@ export default function TryOnCanvas({
       </div>
 
       {garments.length > 0 && (
-        <div className="mb-4 flex flex-wrap justify-center gap-3">
+        <div className="mb-4 flex flex-wrap justify-center gap-2 sm:gap-3">
           {garments.map((g) => {
             const colorId = colorOf(g, colorSelection);
             const thumb = garmentImage(g, colorId);
@@ -238,7 +241,7 @@ export default function TryOnCanvas({
             return (
               <div
                 key={g.id}
-                className="relative w-[112px] shrink-0 overflow-hidden rounded-[18px] border-2 border-white/70 bg-white/85 shadow-[0_3px_0_rgba(59,44,37,0.10)]"
+                className="relative w-[88px] shrink-0 overflow-hidden rounded-[18px] border-2 border-white/70 bg-white/85 shadow-[0_3px_0_rgba(59,44,37,0.10)] min-[360px]:w-[104px] sm:w-[112px]"
               >
                 <div className="aspect-square bg-[#F0E9DD]">
                   {thumb ? (
