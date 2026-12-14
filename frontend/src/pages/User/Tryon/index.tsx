@@ -404,7 +404,7 @@ export default function TryOnPage() {
       <div className="pointer-events-none absolute -left-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#E9DCC4]/60 blur-3xl" />
       <div className="pointer-events-none absolute -right-32 top-1/3 -z-10 h-[32rem] w-[32rem] rounded-full bg-[#F0E2CC]/60 blur-3xl" />
 
-    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-8 lg:py-12">
+    <div className="mx-auto max-w-7xl px-2 py-5 min-[340px]:px-3 min-[340px]:py-6 sm:px-6 sm:py-8 lg:py-12">
       <header className="flex flex-col gap-6 text-left lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.3em] text-[#A8854A]">AI Virtual Fitting</p>
@@ -443,9 +443,9 @@ export default function TryOnPage() {
         </ol>
       </header>
 
-      <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[400px_1fr]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[400px_minmax(0,1fr)]">
         {/* แถบเลือกเสื้อผ้า — บนมือถืออยู่ใต้พื้นที่ลองใส่ (order-2) ให้เห็นภาพก่อน */}
-        <aside className="order-2 flex min-w-0 flex-col rounded-[28px] bg-white/85 p-4 shadow-[0_20px_50px_-30px_rgba(59,44,37,0.35)] ring-1 ring-secondary/5 backdrop-blur sm:p-6 lg:order-1 lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:self-start">
+        <aside className="order-2 flex min-w-0 flex-col rounded-[28px] bg-white/85 p-3 min-[340px]:p-4 shadow-[0_20px_50px_-30px_rgba(59,44,37,0.35)] ring-1 ring-secondary/5 backdrop-blur sm:p-6 lg:order-1 lg:sticky lg:top-6 lg:h-[calc(100vh-48px)] lg:self-start">
           <GarmentPicker
             products={products}
             error={productsError}
@@ -457,7 +457,7 @@ export default function TryOnPage() {
           />
         </aside>
 
-        <main className="order-1 lg:order-2 lg:sticky lg:top-6 lg:self-start">
+        <main className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-6 lg:self-start">
           <TryOnCanvas
             subject={pending?.subject ?? subject}
             angle={pending?.angle ?? angle}

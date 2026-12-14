@@ -104,7 +104,7 @@ export default function TryOnCanvas({
       : `${subject?.name} · ${angleLabel}`;
 
   return (
-    <div className="relative isolate flex min-h-[400px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-br from-[#F3E9DE] via-[#EFE3D8] to-[#E6D5C3] p-4 shadow-[0_30px_60px_-35px_rgba(59,44,37,0.45)] ring-1 ring-[#C9A66B]/15 sm:p-6 lg:min-h-[720px]">
+    <div className="relative isolate flex min-h-[320px] flex-col overflow-hidden rounded-[28px] bg-gradient-to-br from-[#F3E9DE] via-[#EFE3D8] to-[#E6D5C3] p-3 shadow-[0_30px_60px_-35px_rgba(59,44,37,0.45)] ring-1 ring-[#C9A66B]/15 min-[340px]:p-4 min-[400px]:min-h-[400px] sm:p-6 lg:min-h-[720px]">
       {/* วงแหวนทองตกแต่ง */}
       <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full border border-[#C9A66B]/25" />
       <div className="pointer-events-none absolute -right-10 -top-10 -z-10 h-44 w-44 rounded-full border border-[#C9A66B]/20" />
@@ -185,7 +185,7 @@ export default function TryOnCanvas({
                 <img
                   src={p.src}
                   alt={p.alt}
-                  className="max-h-[45svh] w-full max-w-full rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)] sm:max-h-[480px]"
+                  className="max-h-[34svh] min-[340px]:max-h-[38svh] w-full max-w-full min-[400px]:max-h-[45svh] rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)] sm:max-h-[480px]"
                 />
                 <figcaption className="absolute left-3 top-3 rounded-full bg-white/85 px-3 py-1 text-xs text-[#332F29]">
                   {p.label}
@@ -198,7 +198,7 @@ export default function TryOnCanvas({
             <img
               src={image}
               alt={showBefore ? subject?.name : resultUrl ? resultLabel : subject?.name}
-              className={`max-h-[60svh] h-auto w-auto max-w-full rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)] transition sm:max-h-[560px] ${
+              className={`max-h-[42svh] min-[340px]:max-h-[50svh] h-auto w-auto max-w-full min-[400px]:max-h-[60svh] rounded-[20px] object-contain shadow-[0_18px_48px_rgba(51,47,41,0.12)] transition sm:max-h-[560px] ${
                 generating ? "opacity-40" : ""
               }`}
             />
@@ -241,7 +241,7 @@ export default function TryOnCanvas({
             return (
               <div
                 key={g.id}
-                className="relative w-[88px] shrink-0 overflow-hidden rounded-[18px] border-2 border-white/70 bg-white/85 shadow-[0_3px_0_rgba(59,44,37,0.10)] min-[360px]:w-[104px] sm:w-[112px]"
+                className="relative w-[76px] shrink-0 overflow-hidden rounded-[18px] border-2 border-white/70 bg-white/85 shadow-[0_3px_0_rgba(59,44,37,0.10)] min-[340px]:w-[88px] min-[360px]:w-[104px] sm:w-[112px]"
               >
                 <div className="aspect-square bg-[#F0E9DD]">
                   {thumb ? (

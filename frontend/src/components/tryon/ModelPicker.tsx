@@ -212,7 +212,7 @@ export default function ModelPicker({
   return (
     <fieldset disabled={disabled} className={`min-w-0 ${disabled ? "opacity-60" : ""}`}>
       {/* แถบหลัก: เลือกโมเดล | รูปของฉัน */}
-      <div role="tablist" aria-label="ผู้ลองใส่" className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 min-[400px]:gap-3">
+      <div role="tablist" aria-label="ผู้ลองใส่" className="grid grid-cols-2 gap-2 min-[400px]:gap-3">
         {MODES.map(({ value, title, desc, Icon }) => {
           const active = mode === value;
           return (
@@ -222,22 +222,22 @@ export default function ModelPicker({
               role="tab"
               aria-selected={active}
               onClick={() => onModeChange(value)}
-              className={`flex min-w-0 items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left transition-all duration-200 min-[400px]:px-4 min-[400px]:py-3 ${
+              className={`flex min-w-0 items-center justify-center gap-2 rounded-2xl border-2 px-2 py-2 text-left min-[340px]:justify-start min-[340px]:px-2.5 min-[400px]:gap-3 transition-all duration-200 min-[400px]:px-4 min-[400px]:py-3 ${
                 active
                   ? "border-[#3B2C25] bg-[#3B2C25] text-white shadow-[0_6px_16px_rgba(59,44,37,0.25)]"
                   : "border-white/80 bg-white/70 text-[#332F29] hover:-translate-y-0.5 hover:border-[#3B2C25]/40 hover:bg-white"
               }`}
             >
               <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-full min-[340px]:flex min-[400px]:h-10 min-[400px]:w-10 ${
                   active ? "bg-white/15" : "bg-[#F0E9DD]"
                 }`}
               >
                 <Icon />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">{title}</span>
-                <span className={`block truncate text-xs ${active ? "text-white/70" : "text-[#8A7F72]"}`}>
+                <span className="block truncate text-[13px] font-semibold min-[400px]:text-sm">{title}</span>
+                <span className={`hidden truncate text-xs min-[400px]:block ${active ? "text-white/70" : "text-[#8A7F72]"}`}>
                   {desc}
                 </span>
               </span>
@@ -248,7 +248,7 @@ export default function ModelPicker({
 
       {/* เลือกโมเดล → ชาย | หญิง */}
       {mode === "model" && (
-        <div role="tablist" aria-label="เพศของโมเดล" className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/70 p-1">
+        <div role="tablist" aria-label="เพศของโมเดล" className="mt-2 grid grid-cols-2 gap-1 rounded-full bg-white/70 p-1 min-[400px]:mt-3">
           {GENDERS.map((g) => {
             const active = gender === g.value;
             return (
@@ -258,7 +258,7 @@ export default function ModelPicker({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleGender(g.value)}
-                className={`rounded-full py-2 text-sm font-semibold transition-all duration-200 ${
+                className={`rounded-full py-1.5 text-sm font-semibold transition-all duration-200 min-[400px]:py-2 ${
                   active
                     ? "bg-white text-[#332F29] shadow-[0_2px_8px_rgba(59,44,37,0.18)]"
                     : "text-[#8A7F72] hover:text-[#332F29]"
@@ -294,7 +294,7 @@ export default function ModelPicker({
                   onSubjectChange(modelToSubject(m));
                   onAngleChange("front");
                 }}
-                className="group w-16 shrink-0 text-center"
+                className="group w-14 shrink-0 text-center min-[400px]:w-16"
               >
                 <span
                   className={`block aspect-[3/4] overflow-hidden rounded-xl border-2 bg-white transition-all ${
@@ -320,7 +320,7 @@ export default function ModelPicker({
 
       {/* มุมมอง */}
       {subject && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 grid grid-cols-4 items-center gap-1.5 min-[400px]:flex min-[400px]:flex-wrap min-[400px]:gap-2">
           {ANGLES.map((a) => {
             const src = subject.images[a.key];
             const active = angle === a.key;
@@ -329,24 +329,26 @@ export default function ModelPicker({
                 key={a.key}
                 type="button"
                 disabled={!src}
+                aria-label={a.label}
+                title={a.label}
                 onClick={() => onAngleChange(a.key)}
                 aria-pressed={active}
-                className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`flex min-w-0 items-center justify-center gap-1 rounded-full border p-1 text-xs min-[340px]:pr-2 transition min-[400px]:justify-start min-[400px]:gap-2 min-[400px]:pr-3 min-[400px]:text-sm disabled:cursor-not-allowed disabled:opacity-40 ${
                   active
                     ? "border-[#3B2C25] bg-white text-[#332F29]"
                     : "border-transparent bg-white/60 text-[#8A7F72] hover:border-[#3B2C25]"
                 }`}
               >
                 {src ? (
-                  <img src={src} alt="" className="h-8 w-8 rounded-full object-cover" />
+                  <img src={src} alt="" className="h-7 w-7 rounded-full object-cover min-[400px]:h-8 min-[400px]:w-8" />
                 ) : (
-                  <span className="h-8 w-8 rounded-full bg-[#E7DCCD]" />
+                  <span className="h-7 w-7 rounded-full bg-[#E7DCCD] min-[400px]:h-8 min-[400px]:w-8" />
                 )}
-                {a.label}
+                <span className="hidden min-[340px]:inline">{a.label}</span>
               </button>
             );
           })}
-          <span className="ml-1 min-w-0 max-w-full truncate text-xs text-[#8A7F72]">{subject.info}</span>
+          <span className="col-span-4 min-w-0 max-w-full truncate text-xs text-[#8A7F72] min-[400px]:ml-1 min-[400px]:col-auto">{subject.info}</span>
         </div>
       )}
 
