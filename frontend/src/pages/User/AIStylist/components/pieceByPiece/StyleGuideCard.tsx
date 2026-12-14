@@ -1,4 +1,5 @@
 import DressForm from "../DressForm";
+import { panelClass } from "../stylistTheme";
 import type { BodyZone } from "./pickerLogic";
 import type { StyleGuide } from "./styleGuide";
 
@@ -22,7 +23,7 @@ const DEFAULT_HINT = "ชี้ที่สินค้าแต่ละชิ�
 
 // ป้ายกำกับแผง — หัวข้อทั้ง 3 ระดับในกล่องนี้ใช้สไตล์เดียวกัน (12.5px ปกติ เว้นระยะกว้าง)
 const LABEL_CLASS =
-  "font-sans text-[12.5px] font-normal leading-none tracking-[0.14em] text-[#A08C7E]";
+  "font-sans text-[12.5px] font-normal leading-none tracking-[0.14em] text-[#A8854A]";
 
 function GuideList({
   title,
@@ -43,7 +44,7 @@ function GuideList({
           // คอลัมน์ซ้ายกว้างคงที่ 14px — บรรทัดที่สองของข้อความตรงกับบรรทัดแรก
           <li
             key={item}
-            className="grid grid-cols-[14px_1fr] items-start text-[13.5px] leading-[1.5] text-[#49352D]"
+            className="grid grid-cols-[14px_1fr] items-start text-[13.5px] leading-[1.5] text-secondary"
           >
             <span aria-hidden className={markClass}>
               {mark}
@@ -67,11 +68,11 @@ export default function StyleGuideCard({
 }: StyleGuideCardProps) {
   return (
     // text-left ทับ #root { text-align: center } ของทั้งแอป
-    <section className="rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3] px-[18px] py-4 text-left font-sans shadow-sm shadow-[#241C16]/5">
+    <section className={`px-[18px] py-4 text-left font-sans ${panelClass}`}>
       <p className={LABEL_CLASS}>คู่มือทรง{guide?.name ?? ""}</p>
 
       {/* แถวหุ่น: หุ่นซ้าย 62px + ข้อความขวา */}
-      <div className="mt-3 flex items-start gap-3 border-b border-dashed border-[#DCC3B3] pb-3">
+      <div className="mt-3 flex items-start gap-3 border-b border-dashed border-[#C9A66B]/35 pb-3">
         <DressForm
           compact
           highlightZone={activeZone}
@@ -81,7 +82,7 @@ export default function StyleGuideCard({
           bodyType={bodyType}
           className="h-auto w-[62px] shrink-0"
         />
-        <p className="pt-1 text-[13px] leading-[1.5] text-[#8A7465]" aria-live="polite">
+        <p className="pt-1 text-[13px] leading-[1.5] text-[#8A7F72]" aria-live="polite">
           {activeZone ? ZONE_HINT[activeZone] : DEFAULT_HINT}
         </p>
       </div>
@@ -92,7 +93,7 @@ export default function StyleGuideCard({
           <GuideList title="ควรเลี่ยง" items={guide.avoid} mark="✕" markClass="text-[#A35D50]" />
         </div>
       ) : (
-        <p className="mt-3.5 text-[13.5px] leading-[1.5] text-[#8A7465]">
+        <p className="mt-3.5 text-[13.5px] leading-[1.5] text-[#8A7F72]">
           ยังไม่มีคู่มือสำหรับรูปร่างนี้
         </p>
       )}

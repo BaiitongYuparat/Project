@@ -1,6 +1,8 @@
+import Button from "../../../../components/Button";
 import { useModalDismiss } from "../../../../hooks/useModalDismiss";
 import type { StylistLook } from "../../../../types/stylist";
 import { formatPrice, lookCategoryLabel, lookTotal } from "./lookUtils";
+import { focusRingClass, imageBgClass, itemCardClass, noticeClass } from "./stylistTheme";
 
 type LookDetailModalProps = {
   look: StylistLook;
@@ -28,21 +30,22 @@ export default function LookDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4 py-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#2A1F1A]/50 px-4 py-6 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={look.name}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col animate-login-pop overflow-hidden rounded-[28px] bg-[#FAF7F4] text-left shadow-[0_30px_60px_-30px_rgba(59,44,37,0.6)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#DCC3B3]/60 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-secondary/10 bg-white px-6 py-5">
           <div className="min-w-0">
-            <h3 className="text-lg font-bold text-[#49352D]">{look.name}</h3>
-            <p className="mt-0.5 text-xs text-[#9A8577]">
+            <p className="text-[10px] font-medium uppercase tracking-[0.3em] text-[#A8854A]">Your Look</p>
+            <h3 className="mt-1 text-lg font-semibold text-secondary">{look.name}</h3>
+            <p className="mt-0.5 text-xs text-[#8A7F72]">
               ลุค{occasion} · เหมาะกับ {bodyTypeLabel}
             </p>
           </div>
@@ -50,7 +53,7 @@ export default function LookDetailModal({
             type="button"
             onClick={onClose}
             aria-label="ปิด"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl text-[#49352D] transition hover:bg-[#F3E1D4]"
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xl text-secondary/60 transition hover:bg-primary hover:text-secondary ${focusRingClass}`}
           >
             ×
           </button>
@@ -58,7 +61,7 @@ export default function LookDetailModal({
 
         <div className="flex flex-col gap-5 overflow-y-auto px-6 py-5">
           {look.reason && (
-            <p className="rounded-xl bg-[#F3E1D4]/60 px-4 py-3 text-sm leading-relaxed text-[#685246]">
+            <p className={`px-4 py-3 leading-relaxed ${noticeClass}`}>
               {look.reason}
             </p>
           )}
@@ -71,8 +74,8 @@ export default function LookDetailModal({
                 className="group min-w-0 cursor-pointer"
                 onClick={() => onOpenProduct(item.id)}
               >
-                <div className="overflow-hidden rounded-2xl border border-[#DCC3B3] bg-white p-2 transition-all duration-300 hover:-translate-y-1 hover:border-[#C9A98F] hover:shadow-lg hover:shadow-[#3E2C25]/10">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#F3E1D4]">
+                <div className={itemCardClass}>
+                  <div className={`relative aspect-[4/3] overflow-hidden rounded-[16px] ${imageBgClass}`}>
                     {item.image_url ? (
                       <img
                         src={item.image_url}
@@ -104,20 +107,20 @@ export default function LookDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-4 border-t border-[#DCC3B3]/60 px-6 py-4">
-          <p className="text-sm text-[#685246]">
+        <div className="flex items-center justify-between gap-4 border-t border-secondary/10 bg-white px-6 py-4">
+          <p className="text-sm text-[#8A7F72]">
             รวม {look.items.length} ชิ้น
             {total > 0 && (
-              <span className="ml-2 text-base font-semibold text-[#49352D]">{formatPrice(total)}</span>
+              <span className="ml-2 text-base font-semibold text-secondary">{formatPrice(total)}</span>
             )}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="primary"
             onClick={() => onTryOn(look.items.map((item) => item.id))}
-            className="shrink-0 rounded-full bg-[#3E2C25] px-5 py-2 text-sm font-medium text-white transition hover:bg-[#5A443A]"
+            className="shrink-0"
           >
             ลองใส่ทั้งลุค
-          </button>
+          </Button>
         </div>
       </div>
     </div>

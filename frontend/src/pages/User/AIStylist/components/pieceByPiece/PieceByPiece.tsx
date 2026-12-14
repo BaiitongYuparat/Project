@@ -20,6 +20,7 @@ import {
   type StylistPickerState,
 } from "./pickerLogic";
 import CardSkeletonGrid from "../CardSkeletonGrid";
+import { activeClass, focusRingClass, imageBgClass, panelClass } from "../stylistTheme";
 import StyleGuideCard from "./StyleGuideCard";
 import { getStyleGuide } from "./styleGuide";
 
@@ -83,12 +84,12 @@ export default function PieceByPiece({
   const showSkeleton = loading || (!products && !error);
 
   return (
-    <section className="rounded-[20px] bg-[#F1E7DC] p-4 md:p-6">
+    <section className="text-left">
       <div className="flex flex-col gap-5 min-[1000px]:flex-row min-[1000px]:items-start">
         {/* ซ้าย: ประเภท + คู่มือทรง (sticky) — ต่ำกว่า 1000px ย้ายขึ้นด้านบน */}
         <aside className="flex w-full flex-col gap-4 min-[1000px]:sticky min-[1000px]:top-24 min-[1000px]:w-[270px] min-[1000px]:shrink-0">
-          <section className="rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3] p-3 shadow-sm shadow-[#241C16]/5 min-[1000px]:p-4">
-            <h3 className="mb-2 hidden text-sm font-semibold text-[#241C16] min-[1000px]:block">
+          <section className={`p-3 min-[1000px]:p-4 ${panelClass}`}>
+            <h3 className="mb-2 hidden text-sm font-semibold text-secondary min-[1000px]:block">
               ประเภท
             </h3>
             <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 min-[1000px]:mx-0 min-[1000px]:flex-col min-[1000px]:gap-1 min-[1000px]:overflow-visible min-[1000px]:px-0 min-[1000px]:pb-0">
@@ -99,15 +100,15 @@ export default function PieceByPiece({
                     <button
                       type="button"
                       onClick={() => dispatch({ type: "category", category: key })}
-                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition min-[1000px]:rounded-xl min-[1000px]:border-transparent min-[1000px]:px-3 ${
+                      className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-full px-4 py-2 text-sm transition min-[1000px]:rounded-xl min-[1000px]:px-3 ${focusRingClass} ${
                         active
-                          ? "border-[#241C16] bg-[#241C16] text-[#FCF8F3]"
-                          : "border-[#E8D6C5] bg-[#FCF8F3] text-[#241C16] hover:border-[#E8D6C5] hover:bg-[#F1E7DC]"
+                          ? activeClass
+                          : "bg-primary/50 text-secondary/75 hover:bg-primary hover:text-secondary min-[1000px]:bg-transparent"
                       }`}
                     >
                       <span>{label}</span>
                       <span
-                        className={`text-xs ${active ? "text-[#FCF8F3]/80" : "text-[#8A7465]"}`}
+                        className={`text-xs ${active ? "text-[#E3C891]" : "text-[#8A7F72]"}`}
                       >
                         {showSkeleton ? "–" : counts[key]}
                       </span>
@@ -130,10 +131,10 @@ export default function PieceByPiece({
 
         {/* ขวา: แถบเครื่องมือ + กริดสินค้า */}
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <div className="flex flex-col gap-3 rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3] px-4 py-3 shadow-sm shadow-[#241C16]/5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-[#8A7465]">
+          <div className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${panelClass}`}>
+            <p className="text-sm text-[#8A7F72]">
               พบ{" "}
-              <span className="font-semibold text-[#241C16]">
+              <span className="font-semibold text-secondary">
                 {showSkeleton ? "…" : items.length}
               </span>{" "}
               ชิ้น
@@ -148,7 +149,7 @@ export default function PieceByPiece({
                 aria-label="เรียงลำดับ"
                 value={state.sort}
                 onChange={(e) => dispatch({ type: "sort", sort: e.target.value as PickerSort })}
-                className="rounded-full border border-[#E8D6C5] bg-[#FCF8F3] px-4 py-2 text-sm text-[#241C16] outline-none focus:border-[#AE5C35]"
+                className="h-10 cursor-pointer rounded-full border-0 bg-white px-4 text-sm text-secondary outline-none ring-1 ring-inset ring-secondary/10 transition hover:ring-secondary/25 focus:ring-2 focus:ring-secondary/30"
               >
                 {PICKER_SORTS.map(({ key, label }) => (
                   <option key={key} value={key}>
@@ -163,20 +164,20 @@ export default function PieceByPiece({
             <CardSkeletonGrid
               count={SKELETON_COUNT}
               gridClassName="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1200px]:grid-cols-3"
-              cardClassName="rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3]"
-              barClassName="bg-[#F1E7DC]"
+              cardClassName="rounded-[22px] bg-white ring-1 ring-secondary/[0.07]"
+              barClassName={imageBgClass}
             />
           ) : error ? (
-            <div className="flex flex-col items-center gap-3 rounded-[20px] border border-[#E8D6C5] bg-[#FCF8F3] px-4 py-10 text-center">
-              <p className="text-sm font-semibold text-[#AE5C35]">{error}</p>
+            <div className={`flex flex-col items-center gap-3 px-4 py-10 text-center ${panelClass}`}>
+              <p className="text-sm font-semibold text-red-600">{error}</p>
               <Button variant="primary" size="sm" onClick={onRetry}>
                 ลองใหม่
               </Button>
             </div>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-[#E8D6C5] bg-[#FCF8F3] px-4 py-14 text-center">
-              <p className="text-base font-semibold text-[#241C16]">ไม่พบสินค้าที่ตรงกับตัวกรอง</p>
-              <p className="text-sm text-[#8A7465]">ลองเปลี่ยนประเภท ร้านค้า หรือโอกาส</p>
+            <div className="flex flex-col items-center gap-2 rounded-[24px] border border-dashed border-[#C9A66B]/40 bg-[#FBF7EF] px-4 py-14 text-center">
+              <p className="text-base font-semibold text-secondary">ไม่พบสินค้าที่ตรงกับตัวกรอง</p>
+              <p className="text-sm text-[#8A7F72]">ลองเปลี่ยนประเภท ร้านค้า หรือโอกาส</p>
               {(state.category !== "all" || state.shopId !== "all") && (
                 <Button
                   variant="primary"
