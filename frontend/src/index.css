@@ -65,7 +65,14 @@
 /* กันเนื้อหาล้นขอบจอ sideways — clip ไม่สร้าง scroll container จึงไม่กระทบ sticky */
 html,
 body {
-  overflow-x: clip;
+  overflow-x: hidden;
+}
+
+@supports (overflow: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
 }
 
 body {

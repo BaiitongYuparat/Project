@@ -151,7 +151,10 @@ export default function TryOnCanvas({
           <div className="w-full max-w-[34rem] text-center">
             <p className="font-display text-lg italic text-[#A8854A]">Step 01</p>
             <p className="mt-1 text-xl font-semibold text-[#332F29] sm:text-2xl md:text-3xl">ใครจะเป็นคนลอง?</p>
-            <p className="mt-2 text-sm text-[#8A7F72]">เลือกก่อน แล้วค่อยเลือกเสื้อผ้าที่ต้องการ</p>
+            <p className="mt-2 text-sm text-[#8A7F72]">เลือกก่อน แล้วค่อยเลือกเสื้อผ้า
+              <span className="lg:hidden">{" "}(เลื่อนลงด้านล่าง)</span>
+              <span className="hidden lg:inline">{" "}จากแถบด้านซ้าย</span>
+            </p>
             <div className="mt-5 grid w-full justify-items-center gap-3 sm:mt-6 sm:grid-cols-2 sm:gap-4">
               {(
                 [

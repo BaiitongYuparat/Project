@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import Button from "../Button";
 import FavoriteButton from "./FavoriteButton";
+import { colorOf, garmentImage } from "../tryon/types";
 
 interface ProductCardProps {
   product: Product;
@@ -37,7 +38,8 @@ export default function ProductCard({
 }: ProductCardProps) {
   const navigate = useNavigate();
 
-  const imageUrl = product.images?.[0]?.image_url;
+  // รูปหน้า (FRONT) ของสีแรก — ไม่ใช้ images[0] ตรง ๆ เพราะอาจเป็นรูปด้านข้าง/หลัง
+  const imageUrl = garmentImage(product, colorOf(product, {}));
   const genderLabel = product.gender ? genderLabels[product.gender] : undefined;
   const category = categoryLabel[product.category?.toLowerCase() ?? ""];
 

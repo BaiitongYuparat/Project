@@ -416,7 +416,10 @@ export default function AIStylistPage() {
             ลุคที่คัดมาให้เข้ากับรูปร่างและโอกาสของคุณ
           </p>
         </header>
+      </div>
 
+    <main className="min-h-screen bg-white text-center">
+      <div className="mx-auto max-w-[1400px] px-5 py-7 md:px-10 lg:px-14 flex flex-col gap-6">
         {/* Body Type Card */}
         {pageLoading || pageError ? (
           <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-white via-[#FBF7EF] to-[#F0E2CC] p-6 text-left shadow-[0_30px_60px_-40px_rgba(59,44,37,0.45)] ring-1 ring-[#C9A66B]/20 md:px-10 md:py-9 flex min-h-[240px] flex-col justify-center">

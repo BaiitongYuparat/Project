@@ -418,7 +418,7 @@ export default function TryOnPage() {
           </p>
         </div>
 
-        <ol className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 sm:gap-3" aria-label="ขั้นตอนการลองชุด">
+        <ol className="flex items-center gap-1.5 sm:gap-3" aria-label="ขั้นตอนการลองชุด">
           {steps.map((s, i) => {
             const active = i === currentStep;
             return (
