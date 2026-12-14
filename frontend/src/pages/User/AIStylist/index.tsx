@@ -304,7 +304,7 @@ export default function AIStylistPage() {
   };
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white text-center">
       <div className="mx-auto max-w-[1400px] px-5 py-7 md:px-10 lg:px-14 flex flex-col gap-6">
         {/* Body Type Card */}
         {pageLoading || pageError ? (

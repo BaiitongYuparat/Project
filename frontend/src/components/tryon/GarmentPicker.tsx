@@ -138,7 +138,7 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
         <h2 className="text-xl font-semibold text-[#332F29]">เลือกเสื้อผ้า</h2>
 
         {/* แถบเลือกหมวด — จอเล็กใช้ 3 คอลัมน์ (2 แถว) กันข้อความดันขอบ */}
-        <div className="-mx-1 mt-4 grid grid-cols-3 min-[400px]:flex min-[400px]:border-b min-[400px]:border-[#E7E0D5]">
+        <div className="-mx-1 mt-4 grid grid-cols-3 sm:flex sm:border-b sm:border-[#E7E0D5]">
           {TABS.map((t, i) => {
             const active = tab === t.value;
             const count = selectedCount[t.value];
@@ -148,8 +148,8 @@ export default function GarmentPicker({ products, error, selectedIds, onToggle, 
                 type="button"
                 onClick={() => setTab(t.value)}
                 aria-pressed={active}
-                className={`relative flex flex-col items-center justify-center gap-1 border-b border-[#E7E0D5] px-1 pb-3 pt-2 text-center text-[11px] font-medium leading-tight transition min-[400px]:min-w-0 min-[400px]:flex-1 min-[400px]:border-b-0 ${
-                  i > 0 ? "min-[400px]:border-l min-[400px]:border-[#E7E0D5]" : ""
+                className={`relative flex flex-col items-center justify-center gap-1 border-b border-[#E7E0D5] px-1 pb-3 pt-2 text-center text-[11px] font-medium leading-tight transition sm:min-w-0 sm:flex-1 sm:border-b-0 ${
+                  i > 0 ? "sm:border-l sm:border-[#E7E0D5]" : ""
                 } ${active ? "text-[#332F29]" : "text-[#8A7F72] hover:text-[#332F29]"}`}
               >
                 <span className="flex flex-wrap items-center justify-center gap-1">
